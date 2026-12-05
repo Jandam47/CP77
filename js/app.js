@@ -10,6 +10,7 @@
   const D = { venues: [], players: [], tournaments: [], matches: [], standings: [] };
   const M = {}; // lookup maps
   let session = null;
+  let me = null; // vlastní profil {user_id, nick}
 
   const $view = document.getElementById("view");
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -372,36 +373,76 @@
   }
 
   // ---------------------------------------------------------------- profile / auth
+  const NICK_RE = /^[\p{L}\p{N}_.\-]{3,20}$/u;
+  async function loadMe() {
+    me = null;
+    if (!sb || !session) return;
+    const { data, error } = await sb.from("profiles").select("user_id,nick").eq("user_id", session.user.id).maybeSingle();
+    if (!error) me = data;
+  }
+  async function saveNick(nick) {
+    nick = nick.trim();
+    if (!NICK_RE.test(nick)) return "Nick musí mít 3–20 znaků: písmena, čísla, _ . -";
+    const row = { user_id: session.user.id, nick, updated_at: new Date().toISOString() };
+    const { error } = await sb.from("profiles").upsert(row, { onConflict: "user_id" });
+    if (error) return error.code === "23505" ? "Tenhle nick už někdo má, zkus jiný." : "Uložení se nepovedlo, zkus to znovu.";
+    me = { user_id: session.user.id, nick };
+    return null;
+  }
+  function nickFormHTML(cur) {
+    return `<form id="nickForm" class="nickform">
+      <label for="nickInput">${cur ? "Změnit nick" : "Zvol si nick"}</label>
+      <div class="nickrow"><input id="nickInput" maxlength="20" autocomplete="off" spellcheck="false" value="${esc(cur || "")}" placeholder="např. Jandam47">
+      <button class="btn" type="submit">Uložit</button></div>
+      <small id="nickMsg">3–20 znaků, písmena, čísla, _ . -</small></form>`;
+  }
+  function bindNickForm() {
+    const f = document.getElementById("nickForm"); if (!f) return;
+    f.onsubmit = async e => {
+      e.preventDefault();
+      const msg = document.getElementById("nickMsg"); msg.textContent = "Ukládám…"; msg.className = "";
+      const err = await saveNick(document.getElementById("nickInput").value);
+      if (err) { msg.textContent = err; msg.className = "err"; return; }
+      updateUserChip(); viewProfile();
+    };
+  }
   function viewProfile() {
     if (!sb) {
       $view.innerHTML = `<h1>Profil</h1><div class="note">Přihlašování se zapne po připojení databáze.</div>`;
       return;
     }
     if (!session) {
-      $view.innerHTML = `<h1>Profil</h1><p class="sub">Přihlas se a spáruj svůj účet s nickem z melee.gg.</p>
+      $view.innerHTML = `<h1>Profil</h1><p class="sub">Přihlas se přes Discord a zvol si nick.</p>
         <button class="btn discord" id="loginDiscord">Přihlásit přes Discord</button>
-        <div class="note">Po přihlášení si vybereš svůj melee nick. Párování schvaluje admin, aby si nikdo nezabral cizí jméno.</div>`;
+        <div class="note">Po přihlášení si zvolíš nick, pod kterým tě uvidí ostatní.</div>`;
       document.getElementById("loginDiscord").onclick = () =>
         { store.set("afterLogin", "#/profil"); sb.auth.signInWithOAuth({ provider: "discord", options: { redirectTo: HOME } }); };
       return;
     }
     const u = session.user, meta = u.user_metadata || {};
     const linked = D.players.find(p => p.user_id === u.id);
-    $view.innerHTML = `<h1>${esc(meta.full_name || meta.name || u.email || "Profil")}</h1>
-      <p class="sub">Přihlášen přes Discord</p>
-      ${linked ? `<div class="note">Spárováno s melee nickem <b style="color:var(--y)">${esc(linked.melee_username)}</b>. <a href="#/hrac/${encodeURIComponent(linked.melee_username)}" style="color:var(--c)">Můj profil ▸</a></div>`
-        : `<div class="note">Párování s melee nickem připravujeme, zatím ho nastaví admin.</div>`}
-      <button class="btn ghost" id="logout">Odhlásit</button>`;
+    const discordName = meta.full_name || meta.name || "";
+    $view.innerHTML = me
+      ? `<h1>${esc(me.nick)}</h1>
+        <p class="sub">Přihlášen přes Discord${discordName ? ` (${esc(discordName)})` : ""}</p>
+        ${linked ? `<div class="note">Spárováno s melee nickem <b style="color:var(--y)">${esc(linked.melee_username)}</b>. <a href="#/hrac/${encodeURIComponent(linked.melee_username)}" style="color:var(--c)">Moje statistiky ▸</a></div>`
+          : `<div class="note">Párování s nickem z melee.gg připravujeme, pak se ti tu ukážou tvoje statistiky.</div>`}
+        <h2>Nick</h2>${nickFormHTML(me.nick)}
+        <h2>Účet</h2><button class="btn ghost" id="logout">Odhlásit</button>`
+      : `<h1>Vítej v Night City</h1>
+        <p class="sub">Přihlášen přes Discord${discordName ? ` (${esc(discordName)})` : ""}. Než začneš, vyber si, jak se budeš na CP77 jmenovat.</p>
+        ${nickFormHTML("")}
+        <h2>Účet</h2><button class="btn ghost" id="logout">Odhlásit</button>`;
+    bindNickForm();
     document.getElementById("logout").onclick = async () => { await sb.auth.signOut(); };
   }
   function updateUserChip() {
     const chip = document.getElementById("userChip"), nm = document.getElementById("userName");
     if (session) {
-      const meta = session.user.user_metadata || {};
-      const linked = D.players.find(p => p.user_id === session.user.id);
-      nm.textContent = linked?.melee_username || meta.full_name || meta.name || "Profil";
-      chip.classList.add("on");
-    } else { nm.textContent = "Přihlásit"; chip.classList.remove("on"); }
+      nm.textContent = me ? me.nick : "Zvol si nick";
+      chip.classList.toggle("on", !!me);
+      chip.classList.toggle("todo", !me);
+    } else { nm.textContent = "Přihlásit"; chip.classList.remove("on", "todo"); }
   }
 
   // ---------------------------------------------------------------- router
@@ -431,7 +472,14 @@
         store.set("afterLogin", null);
       }
       session = (await sb.auth.getSession()).data.session;
-      sb.auth.onAuthStateChange((_e, s) => { session = s; updateUserChip(); if (location.hash.startsWith("#/profil")) route(); });
+      await loadMe();
+      sb.auth.onAuthStateChange((_e, s) => {
+        const changed = (s?.user?.id || null) !== (session?.user?.id || null);
+        session = s;
+        if (!changed) return;
+        loadMe().then(() => { updateUserChip(); if (location.hash.startsWith("#/profil")) route(); });
+      });
+      if (session && !me && !location.hash.startsWith("#/profil")) location.hash = "#/profil";
     }
     updateUserChip();
     window.addEventListener("hashchange", route);
