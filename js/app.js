@@ -317,7 +317,7 @@
   function viewMeta() {
     const byFmt = f => D.tournaments.filter(t => t.format === f).length;
     const byVenue = D.venues.map(v => [v.name, D.tournaments.filter(t => t.venue_id === v.id).length]);
-    $view.innerHTML = `<h1>Meta</h1><p class="sub">Komunita v číslech</p>
+    $view.innerHTML = `<a class="back" href="#/meta">◂ Meta</a><h1>Komunita</h1><p class="sub">CP77 v číslech</p>
       <div class="tiles">
         <div class="tile"><b>${D.tournaments.length}</b><span>Turnajů</span></div>
         <div class="tile"><b>${D.matches.filter(m => m.kind === "normal").length}</b><span>Zápasů</span></div>
@@ -328,6 +328,99 @@
       </div>
       <h2>Připravujeme</h2>
       <div class="note">Decklisty k turnajům, nejhranější barvy a legendy, úspěšnost decků a card pool z limitedů (co se otevřelo a kdo si to vzal).</div>`;
+  }
+
+  // ---------------------------------------------------------------- meta: choose wheel + Meta News
+  function viewMetaWheel() {
+    const opts = [
+      { href: "#/meta/news", t: "Meta News", d: "Tier list, decky a turnaje ze světa", ico: "M3 4h18v12H7l-4 4V4Zm4 4v2h10V8H7Zm0 4v2h7v-2H7Z" },
+      { href: "#/meta/komunita", t: "Komunita", d: "CP77 v číslech", ico: "M3 21V11h4v10H3Zm7 0V3h4v18h-4Zm7 0v-7h4v7h-4Z" },
+    ];
+    $view.innerHTML = `<div class="wheel-wrap">
+      <div class="wheel" style="--n:${opts.length}">
+        <div class="wheel-core"><span>META</span><small>vyber</small></div>
+        ${opts.map((o, i) => `<a class="wheel-opt" href="${o.href}" style="--i:${i}">
+          <svg viewBox="0 0 24 24"><path d="${o.ico}"/></svg><b>${o.t}</b><small>${o.d}</small></a>`).join("")}
+      </div></div>`;
+  }
+
+  let RADAR = null;
+  async function loadRadar() {
+    if (RADAR) return RADAR;
+    const r = await fetch("data/meta-radar.json?d=" + new Date().toISOString().slice(0, 10), { cache: "no-cache" });
+    if (!r.ok) throw new Error("radar " + r.status);
+    RADAR = await r.json();
+    return RADAR;
+  }
+  const COLOR = { R: "Červená", Y: "Žlutá", B: "Modrá", G: "Zelená" };
+  const EMOJI = { R: "🟥", Y: "🟨", B: "🟦", G: "🟩" };
+  const dots = c => `<span class="cdots">${[...(c || "")].map(x => `<i class="cd ${x}" title="${COLOR[x] || x}"></i>`).join("")}</span>`;
+  function decklistText(deck, l) {
+    const sec = (name, arr) => arr?.length ? [`// ${name} (${arr.reduce((n, [c]) => n + c, 0)})`, ...arr.map(([c, n]) => `${c} ${n}`)] : [];
+    return [
+      `# ${[...(deck.colors || "")].map(x => EMOJI[x] || "").join("")} ${l.title || deck.name}`,
+      `// Legends (${(l.legends || []).length})`, ...(l.legends || []).map(n => `1 ${n}`),
+      ...sec("Units", l.units), ...sec("Gears", l.gear), ...sec("Programs", l.programs), ...sec("Sideboard", l.sideboard),
+    ].join("\n");
+  }
+
+  async function viewMetaNews() {
+    $view.innerHTML = `<a class="back" href="#/meta">◂ Meta</a><h1>Meta News</h1><div class="loading">Načítám meta z Night City…</div>`;
+    let R;
+    try { R = await loadRadar(); }
+    catch { $view.innerHTML = `<a class="back" href="#/meta">◂ Meta</a><h1>Meta News</h1><div class="note">Meta data se připravují. Objeví se po nejbližší denní aktualizaci.</div>`; return; }
+    const f = { color: "all", q: "", ...store.get("f-meta", {}) };
+    const tierName = { S: "S", A: "A", B: "B", N: "—" };
+    const render = () => {
+      const decks = (R.decks || []).filter(d =>
+        (f.color === "all" || (d.colors || "").includes(f.color)) &&
+        (!f.q || (d.name + " " + (d.legends || []).join(" ")).toLowerCase().includes(f.q.toLowerCase())));
+      const maxShare = Math.max(1, ...(R.decks || []).map(d => +d.share || 0));
+      const deckHTML = (d, di) => {
+        const delta = d.isNew ? `<span class="dl new">NOVÝ</span>` : (d.prevTier && d.prevTier !== d.tier)
+          ? `<span class="dl ${"SABN".indexOf(d.tier) < "SABN".indexOf(d.prevTier) ? "up" : "down"}">${tierName[d.prevTier]} → ${tierName[d.tier]}</span>` : "";
+        return `<div class="mdeck t${d.tier}${d.mine ? " mine" : ""}">
+          <div class="row"><div class="t">${esc(d.name)}</div>${dots(d.colors)}</div>
+          <div class="meta">${(d.legends || []).map(esc).join(" · ")}</div>
+          <div class="mbadges">${delta}${(d.ratings || []).map(r => `<span class="mb">${esc(r.src)} <b>${esc(r.label)}${r.value ? " " + esc(r.value) : ""}</b></span>`).join("")}${d.mine ? `<span class="mb mine">tvůj deck</span>` : ""}</div>
+          ${d.share != null || d.built != null ? `<div class="pop"><span>popularita</span><div class="bar"><i style="width:${Math.round(((+d.share || 0) / maxShare) * 100)}%"></i></div><span class="num">${d.share != null ? d.share + " %" : ""}${d.built != null ? ` · ${d.built} decků` : ""}</span></div>` : ""}
+          ${d.note ? `<details class="mnote"><summary>Detail</summary><p>${esc(d.note)}</p></details>` : ""}
+          ${(d.decklists || []).map((l, li) => `<details class="mlist"><summary>📋 ${esc(l.title || "Decklist")}${l.author ? ` · ${esc(l.author)}` : ""}</summary>
+            ${l.note ? `<p class="sub">${esc(l.note)}</p>` : ""}
+            <div class="mlist-act"><button class="btn small" data-copy="${di}:${li}">Kopírovat list</button>${l.url ? `<a href="${esc(l.url)}" target="_blank" rel="noopener">zdroj ↗</a>` : ""}<span class="copied" id="cp${di}_${li}"></span></div>
+            <pre>${esc(decklistText(d, l))}</pre></details>`).join("")}
+        </div>`;
+      };
+      const groups = ["S", "A", "B", "N"].map(t => [t, decks.map((d, i) => [d, R.decks.indexOf(d)]).filter(([d]) => (d.tier || "N") === t)]).filter(([, a]) => a.length);
+      const news = (R.changelog || []).slice(0, 5);
+      $view.innerHTML = `<a class="back" href="#/meta">◂ Meta</a>
+        <h1>Meta News</h1><p class="sub">Aktualizováno ${esc(R.updated ? dateCZ(R.updated) : "?")} · data z veřejných meta webů</p>
+        ${news.length ? `<h2>Novinky</h2>${news.map((c, i) => `<div class="news${i ? "" : " first"}"><span class="when">${esc(dateCZ(c.date))}</span>${esc(c.text)}</div>`).join("")}
+          ${(R.changelog || []).length > 5 ? `<details class="mnote"><summary>Starší novinky</summary>${R.changelog.slice(5).map(c => `<div class="news"><span class="when">${esc(dateCZ(c.date))}</span>${esc(c.text)}</div>`).join("")}</details>` : ""}` : ""}
+        <h2>Tier list</h2>
+        ${R.tierNote ? `<details class="mnote"><summary>Jak tier vzniká</summary><p>${esc(R.tierNote)}</p></details>` : ""}
+        <div class="filters"><div class="seg" id="mColor">${[["all", "Vše"], ["Y", "Žlutá"], ["R", "Červená"], ["B", "Modrá"], ["G", "Zelená"]].map(([v, l]) =>
+          `<button data-v="${v}" class="${f.color === v ? "on" : ""}">${v !== "all" ? `<i class="cd ${v}"></i> ` : ""}${l}</button>`).join("")}</div>
+          <input class="msearch" id="mQ" type="search" placeholder="Hledat legendu nebo deck" value="${esc(f.q)}"></div>
+        ${groups.length ? groups.map(([t, arr]) => `<div class="tierhead"><span class="tb t${t}">${tierName[t]}</span>${t === "N" ? "bez hodnocení, podle popularity" : `Tier ${t}`}</div>
+          ${arr.map(([d, i]) => deckHTML(d, i)).join("")}`).join("") : `<div class="empty">Nic neodpovídá filtru.</div>`}
+        <h2>Turnaje ve světě</h2>
+        ${R.tourNote ? `<details class="mnote"><summary>O turnajích</summary><p>${esc(R.tourNote)}</p></details>` : ""}
+        ${(R.tournaments || []).map(t => `<div class="card"><div class="row"><div class="t">${esc(t.name)}</div><span class="tag ${t.status === "done" ? "c" : t.status === "pending" ? "v" : "l"}">${{ done: "výsledky", pending: "čeká", upcoming: "brzy" }[t.status] || esc(t.status)}</span></div>
+          <div class="meta"><span>${esc(dateCZ(t.date))}</span>${t.where ? `<span>${esc(t.where)}</span>` : ""}${t.players ? `<span>${esc(t.players)} hráčů</span>` : ""}${t.url ? `<a href="${esc(t.url)}" target="_blank" rel="noopener" style="color:var(--c)">zdroj ↗</a>` : ""}</div>
+          ${(t.results || []).length ? `<table class="tbl mres"><tbody>${t.results.map(r => `<tr><td class="rank">${esc(r.place)}.</td><td class="name">${esc(r.player)}</td><td>${esc(r.deck)}</td></tr>`).join("")}</tbody></table>` : ""}</div>`).join("") || `<div class="empty">Zatím žádné turnaje.</div>`}
+        <h2>Zdroje</h2>
+        <details class="mnote"><summary>${(R.sources || []).length} zdrojů</summary>${(R.sources || []).map(s => `<div class="news"><a href="${esc(s.url)}" target="_blank" rel="noopener" style="color:var(--c)">${esc(s.name)} ↗</a> ${esc(s.what || "")}</div>`).join("")}</details>`;
+      document.getElementById("mColor").onclick = e => { const b = e.target.closest("button"); if (!b) return; f.color = b.dataset.v; store.set("f-meta", f); render(); };
+      const q = document.getElementById("mQ");
+      q.oninput = () => { f.q = q.value; store.set("f-meta", f); clearTimeout(q._t); q._t = setTimeout(() => { const pos = q.selectionStart; render(); const n = document.getElementById("mQ"); n.focus(); n.setSelectionRange(pos, pos); }, 250); };
+      $view.querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => {
+        const [di, li] = b.dataset.copy.split(":").map(Number), d = R.decks[di];
+        const txt = decklistText(d, d.decklists[li]), out = document.getElementById(`cp${di}_${li}`);
+        try { await navigator.clipboard.writeText(txt); out.textContent = "Zkopírováno ✓"; } catch { out.textContent = "Kopírování nejde, označ text ručně."; }
+      });
+    };
+    render();
   }
 
   // ---------------------------------------------------------------- tools: round timer
@@ -561,7 +654,7 @@
     const tab = { turnaj: "turnaje", hrac: "hraci", nastaveni: "profil" }[a] || a;
     document.querySelectorAll(".bottomnav a").forEach(x => x.classList.toggle("on", x.dataset.tab === tab));
     ({ turnaje: viewTournaments, turnaj: () => viewTournament(+b), hraci: viewPlayers, hrac: () => viewPlayer(b),
-       meta: viewMeta, tools: viewTools, profil: viewProfile, nastaveni: viewSettings }[a] || notFound)();
+       meta: () => b === "news" ? viewMetaNews() : b === "komunita" ? viewMeta() : viewMetaWheel(), tools: viewTools, profil: viewProfile, nastaveni: viewSettings }[a] || notFound)();
     $view.scrollTop = 0;
   }
 
