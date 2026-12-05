@@ -37,6 +37,7 @@ button { font: inherit; color: inherit; }
 .user-chip svg { width: 18px; height: 18px; fill: currentColor; flex: none; }
 .user-chip span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .user-chip.on { background: var(--y); border-color: var(--y); color: var(--k); }
+.user-chip.todo { border-color: var(--y); color: var(--y); animation: blink 1.4s steps(2) infinite; }
 
 /* ---------- main panel ---------- */
 .panel { position: relative; z-index: 1; flex: 1; overflow-y: auto; margin: 8px 6px; padding: 16px 14px 24px;
@@ -135,3 +136,13 @@ a.card:active, a.card:hover { border-color: var(--c); background: rgba(0,229,255
 .bottomnav svg { width: 26px; height: 26px; fill: currentColor; }
 .bottomnav a.on { background: var(--y); border-color: var(--y); color: var(--k); }
 @media (min-width: 520px) { .bottomnav a { font-size: 14px; } }
+
+/* ---------- nick form ---------- */
+.nickform { margin: 8px 0 4px; }
+.nickform label { display: block; color: var(--mute); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 6px; }
+.nickrow { display: flex; gap: 8px; }
+.nickrow input { flex: 1; min-width: 0; background: rgba(0,229,255,.05); border: 2px solid var(--c); color: var(--txt); font: inherit; font-size: 18px; font-weight: 700; padding: 8px 12px; outline: none;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
+.nickrow input:focus { border-color: var(--y); }
+.nickform small { display: block; color: var(--mute); margin-top: 6px; font-size: 13px; }
+.nickform small.err { color: var(--red); }
