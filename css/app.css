@@ -146,3 +146,10 @@ a.card:active, a.card:hover { border-color: var(--c); background: rgba(0,229,255
 .nickrow input:focus { border-color: var(--y); }
 .nickform small { display: block; color: var(--mute); margin-top: 6px; font-size: 13px; }
 .nickform small.err { color: var(--red); }
+
+/* ---------- profile header ---------- */
+.prof-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.gear { flex: none; width: 44px; height: 44px; display: grid; place-items: center; color: var(--y); border: 2px solid var(--y);
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
+.gear svg { width: 24px; height: 24px; fill: currentColor; }
+.gear:active, .gear:hover { background: var(--y); color: var(--k); }

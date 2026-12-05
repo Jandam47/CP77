@@ -396,14 +396,14 @@
       <button class="btn" type="submit">Uložit</button></div>
       <small id="nickMsg">3–20 znaků, písmena, čísla, _ . -</small></form>`;
   }
-  function bindNickForm() {
+  function bindNickForm(done) {
     const f = document.getElementById("nickForm"); if (!f) return;
     f.onsubmit = async e => {
       e.preventDefault();
       const msg = document.getElementById("nickMsg"); msg.textContent = "Ukládám…"; msg.className = "";
       const err = await saveNick(document.getElementById("nickInput").value);
       if (err) { msg.textContent = err; msg.className = "err"; return; }
-      updateUserChip(); viewProfile();
+      updateUserChip(); done ? done() : viewProfile();
     };
   }
   function viewProfile() {
@@ -422,19 +422,35 @@
     const u = session.user, meta = u.user_metadata || {};
     const linked = D.players.find(p => p.user_id === u.id);
     const discordName = meta.full_name || meta.name || "";
-    $view.innerHTML = me
-      ? `<h1>${esc(me.nick)}</h1>
-        <p class="sub">Přihlášen přes Discord${discordName ? ` (${esc(discordName)})` : ""}</p>
-        ${linked ? `<div class="note">Spárováno s melee nickem <b style="color:var(--y)">${esc(linked.melee_username)}</b>. <a href="#/hrac/${encodeURIComponent(linked.melee_username)}" style="color:var(--c)">Moje statistiky ▸</a></div>`
-          : `<div class="note">Párování s nickem z melee.gg připravujeme, pak se ti tu ukážou tvoje statistiky.</div>`}
-        <h2>Nick</h2>${nickFormHTML(me.nick)}
-        <h2>Účet</h2><button class="btn ghost" id="logout">Odhlásit</button>`
-      : `<h1>Vítej v Night City</h1>
+    if (!me) {
+      $view.innerHTML = `<h1>Vítej v Night City</h1>
         <p class="sub">Přihlášen přes Discord${discordName ? ` (${esc(discordName)})` : ""}. Než začneš, vyber si, jak se budeš na CP77 jmenovat.</p>
         ${nickFormHTML("")}
         <h2>Účet</h2><button class="btn ghost" id="logout">Odhlásit</button>`;
+    } else {
+      $view.innerHTML = `<div class="prof-head"><h1>${esc(me.nick)}</h1>
+          <a href="#/nastaveni" class="gear" aria-label="Nastavení profilu" title="Nastavení profilu">
+            <svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5L19.4 13ZM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z" transform="translate(-1 0)"/></svg>
+          </a></div>
+        <p class="sub">Přihlášen přes Discord${discordName ? ` (${esc(discordName)})` : ""}</p>
+        ${linked ? `<div class="note">Spárováno s melee nickem <b style="color:var(--y)">${esc(linked.melee_username)}</b>. <a href="#/hrac/${encodeURIComponent(linked.melee_username)}" style="color:var(--c)">Moje statistiky ▸</a></div>`
+          : `<div class="note">Párování s nickem z melee.gg připravujeme, pak se ti tu ukážou tvoje statistiky.</div>`}`;
+      return;
+    }
     bindNickForm();
     document.getElementById("logout").onclick = async () => { await sb.auth.signOut(); };
+  }
+  function viewSettings() {
+    if (!sb || !session) { location.hash = "#/profil"; return; }
+    if (!me) { location.hash = "#/profil"; return; }
+    $view.innerHTML = `<a class="back" href="#/profil">◂ Profil</a>
+      <h1>Nastavení profilu</h1>
+      <h2>Nick</h2>${nickFormHTML(me.nick)}
+      <h2>Párování s melee.gg</h2>
+      <div class="note">Připravujeme: propojení účtu s tvým nickem z melee.gg, aby se ti v profilu ukazovaly statistiky z turnajů.</div>
+      <h2>Účet</h2><button class="btn ghost" id="logout">Odhlásit</button>`;
+    bindNickForm(() => { location.hash = "#/profil"; });
+    document.getElementById("logout").onclick = async () => { await sb.auth.signOut(); location.hash = "#/profil"; };
   }
   function updateUserChip() {
     const chip = document.getElementById("userChip"), nm = document.getElementById("userName");
@@ -452,10 +468,10 @@
   function route() {
     clearInterval(timerInt);
     const [, a = "hraci", b] = (location.hash || "#/hraci").split("/").map(decodeURIComponent);
-    const tab = { turnaj: "turnaje", hrac: "hraci" }[a] || a;
+    const tab = { turnaj: "turnaje", hrac: "hraci", nastaveni: "profil" }[a] || a;
     document.querySelectorAll(".bottomnav a").forEach(x => x.classList.toggle("on", x.dataset.tab === tab));
     ({ turnaje: viewTournaments, turnaj: () => viewTournament(+b), hraci: viewPlayers, hrac: () => viewPlayer(b),
-       meta: viewMeta, tools: viewTools, profil: viewProfile }[a] || notFound)();
+       meta: viewMeta, tools: viewTools, profil: viewProfile, nastaveni: viewSettings }[a] || notFound)();
     $view.scrollTop = 0;
   }
 
