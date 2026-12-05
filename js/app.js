@@ -1,0 +1,431 @@
+/* CP77 – Cyberpunk TCG CZ */
+(() => {
+  "use strict";
+
+  const CFG = window.CP77_CONFIG || {};
+  const sb = CFG.supabaseUrl && CFG.supabaseKey && window.supabase
+    ? window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey) : null;
+
+  const D = { venues: [], players: [], tournaments: [], matches: [], standings: [] };
+  const M = {}; // lookup maps
+  let session = null;
+
+  const $view = document.getElementById("view");
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem("cp77:" + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem("cp77:" + k, JSON.stringify(v)); } catch { /* ignore */ } },
+  };
+
+  // ---------------------------------------------------------------- data
+  async function load() {
+    if (sb) {
+      const q = t => sb.from(t).select("*").limit(10000);
+      const [v, p, t, m, s] = await Promise.all(["venues", "players", "tournaments", "matches", "standings"].map(q));
+      for (const r of [v, p, t, m, s]) if (r.error) throw r.error;
+      Object.assign(D, { venues: v.data, players: p.data, tournaments: t.data, matches: m.data, standings: s.data });
+    } else {
+      Object.assign(D, await (await fetch("js/snapshot.json")).json());
+    }
+    D.tournaments.sort((a, b) => b.date.localeCompare(a.date));
+    M.venue = Object.fromEntries(D.venues.map(v => [v.id, v]));
+    M.player = Object.fromEntries(D.players.map(p => [p.id, p]));
+    M.playerByName = Object.fromEntries(D.players.map(p => [p.melee_username.toLowerCase(), p]));
+    M.tour = Object.fromEntries(D.tournaments.map(t => [t.id, t]));
+    M.matchesByT = {};
+    for (const m of D.matches) (M.matchesByT[m.tournament_id] ||= []).push(m);
+    for (const k in M.matchesByT) M.matchesByT[k].sort((a, b) => a.round_no - b.round_no || a.id - b.id);
+    M.standByT = {};
+    for (const s of D.standings) (M.standByT[s.tournament_id] ||= []).push(s);
+    for (const k in M.standByT) M.standByT[k].sort((a, b) => a.rank - b.rank);
+    for (const t of D.tournaments) { t._results = tournamentResults(t); t._winner = t._results[0]?.pid ?? null; }
+  }
+
+  const pname = id => M.player[id]?.display_name || M.player[id]?.melee_username || "?";
+  const plink = id => `<a href="#/hrac/${encodeURIComponent(M.player[id]?.melee_username)}">${esc(pname(id))}</a>`;
+
+  // outcome of a match from the view of player pid: {r:'W'|'L'|'D', gw, gl, opp, bye}
+  function outcome(m, pid) {
+    if (m.kind === "bye") return { r: "W", gw: 0, gl: 0, opp: null, bye: true };
+    if (m.kind === "forfeit") return { r: "L", gw: 0, gl: 0, opp: null, forfeit: true };
+    const me1 = m.p1_id === pid;
+    const gw = me1 ? m.p1_wins : m.p2_wins, gl = me1 ? m.p2_wins : m.p1_wins;
+    return { r: gw > gl ? "W" : gw < gl ? "L" : "D", gw, gl, opp: me1 ? m.p2_id : m.p1_id };
+  }
+  const pts = o => o.r === "W" ? 3 : o.r === "D" ? 1 : 0;
+  const involves = (m, pid) => m.p1_id === pid || m.p2_id === pid;
+
+  // final placements for a tournament (official standings first, top cut decides the winner)
+  function tournamentResults(t) {
+    const ms = M.matchesByT[t.id] || [];
+    const agg = {};
+    for (const m of ms) for (const pid of [m.p1_id, m.p2_id]) {
+      if (pid == null) continue;
+      const o = outcome(m, pid), a = (agg[pid] ||= { pid, p: 0, w: 0, l: 0, d: 0, gw: 0, gl: 0 });
+      if (!m.is_top_cut) a.p += pts(o);
+      a[o.r.toLowerCase()]++; a.gw += o.gw; a.gl += o.gl;
+    }
+    let order;
+    const st = M.standByT[t.id];
+    if (st?.length) order = st.map(s => ({ ...agg[s.player_id], pid: s.player_id, p: s.points, official: true }));
+    else order = Object.values(agg).sort((a, b) => b.p - a.p || (b.gw - b.gl) - (a.gw - a.gl) || b.gw - a.gw);
+    // top cut: final winner first, finalist second, semifinal losers next
+    const fin = ms.find(m => m.round_name === "Finále");
+    if (fin) {
+      const w = fin.p1_wins > fin.p2_wins ? fin.p1_id : fin.p2_id, l = w === fin.p1_id ? fin.p2_id : fin.p1_id;
+      const semis = ms.filter(m => m.round_name === "Semifinále").map(m => (m.p1_wins > m.p2_wins ? m.p2_id : m.p1_id));
+      const head = [w, l, ...semis];
+      order = [...head.map(id => order.find(o => o.pid === id)).filter(Boolean), ...order.filter(o => !head.includes(o.pid))];
+    }
+    return order;
+  }
+
+  // ---------------------------------------------------------------- filters / leaderboard
+  const quarterOf = d => `${d.slice(0, 4)}-Q${Math.floor((+d.slice(5, 7) - 1) / 3) + 1}`;
+  const qLabel = q => `${q.slice(-1)}. čtvrtletí ${q.slice(0, 4)}`;
+
+  function filterTournaments(f) {
+    return D.tournaments.filter(t =>
+      (f.venue === "all" || String(t.venue_id) === String(f.venue)) &&
+      (f.format === "all" || t.format === f.format) &&
+      (f.period === "all" || quarterOf(t.date) === f.period));
+  }
+
+  function leaderboard(ts) {
+    const rows = {};
+    for (const t of ts) {
+      for (const m of M.matchesByT[t.id] || []) for (const pid of [m.p1_id, m.p2_id]) {
+        if (pid == null) continue;
+        const o = outcome(m, pid), r = (rows[pid] ||= { pid, pts: 0, w: 0, d: 0, l: 0, gw: 0, gl: 0, ev: new Set(), wins: 0 });
+        r.pts += pts(o); r[o.r.toLowerCase()]++; r.gw += o.gw; r.gl += o.gl; r.ev.add(t.id);
+      }
+      if (t._winner != null && rows[t._winner]) rows[t._winner].wins++;
+    }
+    return Object.values(rows).sort((a, b) => b.pts - a.pts || b.wins - a.wins || (b.gw - b.gl) - (a.gw - a.gl) || a.ev.size - b.ev.size);
+  }
+
+  function segHTML(name, label, opts, cur) {
+    return `<div class="seg" data-f="${name}"><label>${label}</label>${opts.map(([v, l]) =>
+      `<button data-v="${esc(v)}" class="${String(v) === String(cur) ? "on" : ""}">${esc(l)}</button>`).join("")}</div>`;
+  }
+  function filtersHTML(f) {
+    const quarters = [...new Set(D.tournaments.map(t => quarterOf(t.date)))].sort().reverse();
+    return `<div class="filters">
+      ${segHTML("period", "Období", [["all", "Celkem"], ...quarters.map(q => [q, qLabel(q)])], f.period)}
+      ${segHTML("format", "Formát", [["all", "Vše"], ["constructed", "Constructed"], ["limited", "Limited"]], f.format)}
+      ${segHTML("venue", "Herna", [["all", "Všechny"], ...D.venues.map(v => [v.id, v.name])], f.venue)}
+    </div>`;
+  }
+  function bindFilters(f, key, rerender) {
+    $view.querySelectorAll(".seg").forEach(seg => seg.addEventListener("click", e => {
+      const b = e.target.closest("button"); if (!b) return;
+      f[seg.dataset.f] = b.dataset.v; store.set(key, f); rerender();
+    }));
+  }
+  const defaultFilters = () => ({ period: "all", format: "all", venue: "all" });
+
+  const fmtTag = f => f === "limited" ? `<span class="tag l">Limited</span>` : `<span class="tag c">Constructed</span>`;
+  const dateCZ = d => new Date(d + "T12:00:00").toLocaleDateString("cs-CZ", { day: "numeric", month: "numeric", year: "numeric" });
+  const monthCZ = d => new Date(d + "T12:00:00").toLocaleDateString("cs-CZ", { month: "long", year: "numeric" });
+
+  // ---------------------------------------------------------------- views
+  function viewPlayers() {
+    const f = { ...defaultFilters(), ...store.get("f-players", {}) };
+    const render = () => {
+      const ts = filterTournaments(f);
+      const rows = leaderboard(ts);
+      $view.innerHTML = `
+        <h1>Žebříček</h1>
+        <p class="sub">Výhra a bye 3 body · remíza 1 bod · počítá se i top cut</p>
+        ${filtersHTML(f)}
+        ${rows.length ? `<table class="tbl"><thead><tr>
+          <th>#</th><th>Hráč</th><th class="num">Body</th><th class="num">V-R-P</th><th class="num hide-sm">Hry</th><th class="num hide-sm">Eventy</th>
+        </tr></thead><tbody>
+        ${rows.map((r, i) => `<tr class="link" data-href="#/hrac/${encodeURIComponent(M.player[r.pid].melee_username)}">
+          <td class="rank">${i + 1}</td>
+          <td class="name">${esc(pname(r.pid))}${r.wins ? `<span class="trophy" title="Výhry turnajů">🏆${r.wins > 1 ? r.wins : ""}</span>` : ""}</td>
+          <td class="num pts">${r.pts}</td>
+          <td class="num">${r.w}-${r.d}-${r.l}</td>
+          <td class="num hide-sm">${r.gw}-${r.gl}</td>
+          <td class="num hide-sm">${r.ev.size}</td></tr>`).join("")}
+        </tbody></table>
+        <p class="sub" style="margin-top:12px">${ts.length} turnajů · ${rows.length} hráčů</p>`
+        : `<div class="empty">V tomhle výběru se nic nehrálo.</div>`}`;
+      bindFilters(f, "f-players", render);
+      bindRowLinks();
+    };
+    render();
+  }
+
+  function viewTournaments() {
+    const f = { ...defaultFilters(), ...store.get("f-tours", {}) };
+    const render = () => {
+      const ts = filterTournaments(f);
+      let lastMonth = "";
+      $view.innerHTML = `<h1>Turnaje</h1><p class="sub">Výsledky stažené z melee.gg</p>${filtersHTML(f)}
+        ${ts.map(t => {
+          const m = monthCZ(t.date), head = m !== lastMonth ? `<div class="month">${esc(m)}</div>` : "";
+          lastMonth = m;
+          return head + `<a class="card" href="#/turnaj/${t.id}">
+            <div class="row"><div class="t">${esc(shortName(t))}</div>${t._winner != null ? `<div class="win">🏆 ${esc(pname(t._winner))}</div>` : ""}</div>
+            <div class="meta"><span>${dateCZ(t.date)}</span><span>${esc(M.venue[t.venue_id]?.name)}</span><span>${t.player_count ?? "?"} hráčů</span>${fmtTag(t.format)}</div>
+          </a>`;
+        }).join("") || `<div class="empty">Žádné turnaje.</div>`}`;
+      bindFilters(f, "f-tours", render);
+    };
+    render();
+  }
+
+  function shortName(t) {
+    return t.name.replace(/\s*[-–|]\s*Wombat Games( Pardubice)?\s*$/i, "").replace(/\s*@Tolarie!?\s*$/i, "")
+      .replace(/^Cyberpunk TCG\s*[-–]\s*/i, "").replace(/ - Cyberpunk TCG$/i, "").replace(/ clone$/i, "").trim();
+  }
+
+  function viewTournament(id) {
+    const t = M.tour[id];
+    if (!t) return notFound();
+    const ms = M.matchesByT[t.id] || [];
+    const res = t._results;
+    const official = !!M.standByT[t.id]?.length;
+    const rounds = [...new Set(ms.map(m => m.round_name))];
+    $view.innerHTML = `
+      <a class="back" href="#/turnaje">◂ Turnaje</a>
+      <h1>${esc(shortName(t))}</h1>
+      <p class="sub">${dateCZ(t.date)} · ${esc(M.venue[t.venue_id]?.name)} · ${fmtTag(t.format)} ·
+        <a href="https://melee.gg/Tournament/View/${t.id}" target="_blank" rel="noopener" style="color:var(--c)">melee.gg ↗</a></p>
+      <h2>Pořadí</h2>
+      <table class="tbl"><thead><tr><th>#</th><th>Hráč</th><th class="num">Body</th><th class="num">V-R-P</th><th class="num hide-sm">Hry</th></tr></thead><tbody>
+      ${res.map((r, i) => `<tr class="link" data-href="#/hrac/${encodeURIComponent(M.player[r.pid].melee_username)}">
+        <td class="rank">${i + 1}</td><td class="name">${esc(pname(r.pid))}${i === 0 ? ' <span class="trophy">🏆</span>' : ""}</td>
+        <td class="num pts">${r.p ?? 0}</td><td class="num">${r.w ?? 0}-${r.d ?? 0}-${r.l ?? 0}</td><td class="num hide-sm">${r.gw ?? 0}-${r.gl ?? 0}</td></tr>`).join("")}
+      </tbody></table>
+      ${official ? "" : `<div class="note">Melee pro tenhle turnaj nezveřejnilo konečné pořadí, je dopočítané ze zápasů (body, pak rozdíl her).</div>`}
+      ${rounds.map(r => `<h2>${esc(r)}</h2>${ms.filter(m => m.round_name === r).map(matchHTML).join("")}`).join("")}`;
+    bindRowLinks();
+  }
+
+  function matchHTML(m) {
+    if (m.kind === "bye") return `<div class="match"><div class="bye">${plink(m.p1_id)} – volné kolo (bye, výhra)</div></div>`;
+    if (m.kind === "forfeit") return `<div class="match"><div class="bye">${plink(m.p1_id)} – prohra kontumací</div></div>`;
+    const w1 = m.p1_wins > m.p2_wins, w2 = m.p2_wins > m.p1_wins;
+    return `<div class="match"><div class="p r ${w1 ? "w" : ""}">${plink(m.p1_id)}</div>
+      <div class="s">${m.p1_wins} : ${m.p2_wins}${m.draws ? `<small style="color:var(--mute)"> (${m.draws})</small>` : ""}</div>
+      <div class="p ${w2 ? "w" : ""}">${plink(m.p2_id)}</div></div>`;
+  }
+
+  function viewPlayer(name) {
+    const p = M.playerByName[String(name).toLowerCase()];
+    if (!p) return notFound();
+    const pid = p.id;
+    const myTs = D.tournaments.filter(t => (M.matchesByT[t.id] || []).some(m => involves(m, pid)));
+    const all = leaderboard(D.tournaments);
+    const me = all.find(r => r.pid === pid) || { pts: 0, w: 0, d: 0, l: 0, gw: 0, gl: 0, ev: new Set(), wins: 0 };
+    const rankAll = all.findIndex(r => r.pid === pid) + 1;
+    const fmtStats = fmt => leaderboard(D.tournaments.filter(t => t.format === fmt)).find(r => r.pid === pid);
+    const c = fmtStats("constructed"), l = fmtStats("limited");
+    // head to head
+    const h2h = {};
+    for (const t of myTs) for (const m of M.matchesByT[t.id]) if (involves(m, pid)) {
+      const o = outcome(m, pid); if (o.opp == null) continue;
+      const h = (h2h[o.opp] ||= { opp: o.opp, w: 0, d: 0, l: 0 }); h[o.r.toLowerCase()]++;
+    }
+    const h2hRows = Object.values(h2h).sort((a, b) => (b.w + b.d + b.l) - (a.w + a.d + a.l) || b.w - a.w);
+    const ach = achievements(pid, myTs, all);
+
+    $view.innerHTML = `
+      <a class="back" href="#/hraci">◂ Žebříček</a>
+      <h1>${esc(pname(pid))}</h1>
+      <p class="sub">${rankAll ? `#${rankAll} v celkovém žebříčku` : "Zatím bez bodů"} · melee: ${esc(p.melee_username)}</p>
+      <div class="tiles">
+        <div class="tile"><b>${me.pts}</b><span>Body</span></div>
+        <div class="tile"><b>${me.ev.size}</b><span>Turnaje</span></div>
+        <div class="tile"><b>${me.wins}</b><span>Výhry turnajů</span></div>
+        <div class="tile"><b>${me.w}-${me.d}-${me.l}</b><span>V-R-P</span></div>
+        <div class="tile"><b>${winPct(me)}</b><span>Úspěšnost</span></div>
+      </div>
+      <div class="tiles">
+        <div class="tile"><b>${c ? c.pts : 0}</b><span>Constructed body</span></div>
+        <div class="tile"><b>${l ? l.pts : 0}</b><span>Limited body</span></div>
+      </div>
+      <h2>Achievementy</h2>
+      <div class="ach">${ach.map(a => `<div class="${a.ok ? "" : "off"}"><b>${a.ok ? "◆" : "◇"} ${esc(a.name)}</b><small>${esc(a.desc)}</small></div>`).join("")}</div>
+      <h2>Head-to-head</h2>
+      ${h2hRows.length ? `<table class="tbl"><thead><tr><th>Soupeř</th><th class="num">V</th><th class="num">R</th><th class="num">P</th></tr></thead><tbody>
+        ${h2hRows.map(h => `<tr class="link" data-href="#/hrac/${encodeURIComponent(M.player[h.opp].melee_username)}">
+          <td class="name">${esc(pname(h.opp))}</td>
+          <td class="num" style="color:var(--y)">${h.w}</td><td class="num">${h.d}</td><td class="num" style="color:var(--red)">${h.l}</td></tr>`).join("")}
+      </tbody></table>` : `<div class="empty">Zatím žádné zápasy.</div>`}
+      <h2>Turnaje</h2>
+      ${myTs.map(t => {
+        const pos = t._results.findIndex(r => r.pid === pid) + 1;
+        const rr = t._results.find(r => r.pid === pid) || {};
+        return `<a class="card" href="#/turnaj/${t.id}"><div class="row"><div class="t">${esc(shortName(t))}</div>
+          <div class="win">${pos === 1 ? "🏆 " : ""}${pos}. místo</div></div>
+          <div class="meta"><span>${dateCZ(t.date)}</span><span>${esc(M.venue[t.venue_id]?.name)}</span>${fmtTag(t.format)}<span>${rr.w ?? 0}-${rr.d ?? 0}-${rr.l ?? 0}</span></div></a>`;
+      }).join("")}`;
+    bindRowLinks();
+  }
+  const winPct = r => { const n = r.w + r.d + r.l; return n ? Math.round((r.w / n) * 100) + " %" : "–"; };
+
+  function achievements(pid, myTs, all) {
+    const chrono = [...myTs].sort((a, b) => a.date.localeCompare(b.date));
+    const venues = new Set(myTs.map(t => t.venue_id)), formats = new Set(myTs.map(t => t.format));
+    const wins = myTs.filter(t => t._winner === pid).length;
+    let flawless = false, ironman = false, topcut = false, revenge = false, giant = false;
+    const lostTo = new Set();
+    const leader = all[0]?.pid;
+    for (const t of chrono) {
+      const ms = (M.matchesByT[t.id] || []).filter(m => involves(m, pid));
+      const os = ms.map(m => outcome(m, pid));
+      const played = os.filter(o => !o.bye && !o.forfeit);
+      if (played.length >= 2 && played.every(o => o.r === "W" && o.gl === 0)) flawless = true;
+      if (played.length >= 5) ironman = true;
+      if (ms.some(m => m.is_top_cut)) topcut = true;
+      for (const o of os) {
+        if (o.opp == null) continue;
+        if (o.r === "W" && lostTo.has(o.opp)) revenge = true;
+        if (o.r === "W" && o.opp === leader && pid !== leader) giant = true;
+        if (o.r === "L") lostTo.add(o.opp);
+      }
+    }
+    return [
+      { name: "Choom", desc: "Odehraj první turnaj", ok: myTs.length >= 1 },
+      { name: "Regular", desc: "Odehraj 5 turnajů", ok: myTs.length >= 5 },
+      { name: "Veterán", desc: "Odehraj 10 turnajů", ok: myTs.length >= 10 },
+      { name: "Champion", desc: "Vyhraj turnaj", ok: wins >= 1 },
+      { name: "Legenda", desc: "Vyhraj 5 turnajů", ok: wins >= 5 },
+      { name: "Flawless", desc: "Turnaj bez jediné prohrané hry", ok: flawless },
+      { name: "Top Cut", desc: "Postup do top cutu", ok: topcut },
+      { name: "Revenge", desc: "Poraz hráče, se kterým jsi dřív prohrál", ok: revenge },
+      { name: "Giant Slayer", desc: "Poraz lídra celkového žebříčku", ok: giant },
+      { name: "Iron Merc", desc: "Odehraj 5+ zápasů na jednom turnaji", ok: ironman },
+      { name: "Both Worlds", desc: "Hraj constructed i limited", ok: formats.size >= 2 },
+      { name: "Tourist", desc: "Hraj ve dvou různých hernách", ok: venues.size >= 2 },
+    ];
+  }
+
+  function viewMeta() {
+    const byFmt = f => D.tournaments.filter(t => t.format === f).length;
+    const byVenue = D.venues.map(v => [v.name, D.tournaments.filter(t => t.venue_id === v.id).length]);
+    $view.innerHTML = `<h1>Meta</h1><p class="sub">Komunita v číslech</p>
+      <div class="tiles">
+        <div class="tile"><b>${D.tournaments.length}</b><span>Turnajů</span></div>
+        <div class="tile"><b>${D.matches.filter(m => m.kind === "normal").length}</b><span>Zápasů</span></div>
+        <div class="tile"><b>${D.players.length}</b><span>Hráčů</span></div>
+        <div class="tile"><b>${byFmt("constructed")}</b><span>Constructed</span></div>
+        <div class="tile"><b>${byFmt("limited")}</b><span>Limited</span></div>
+        ${byVenue.map(([n, c]) => `<div class="tile"><b>${c}</b><span>${esc(n)}</span></div>`).join("")}
+      </div>
+      <h2>Připravujeme</h2>
+      <div class="note">Decklisty k turnajům, nejhranější barvy a legendy, úspěšnost decků a card pool z limitedů (co se otevřelo a kdo si to vzal).</div>`;
+  }
+
+  // ---------------------------------------------------------------- tools: round timer
+  let timerInt = null;
+  function viewTools() {
+    const st = store.get("timer", { dur: 50 * 60, end: null, left: 50 * 60 });
+    const save = () => store.set("timer", st);
+    const left = () => st.end ? Math.max(0, Math.round((st.end - Date.now()) / 1000)) : st.left;
+    $view.innerHTML = `<h1>Tools</h1><p class="sub">Nástroje na turnaj</p>
+      <h2>Časomíra kola</h2>
+      <div class="timer">
+        <div class="clock" id="clock">--:--</div>
+        <div class="ctrl">
+          <button class="btn" id="tStart"></button>
+          <button class="btn ghost" id="tPlus">+1 min</button>
+          <button class="btn ghost" id="tReset">Reset</button>
+        </div>
+        <div class="seg" style="justify-content:center;margin-top:16px" id="tPresets">
+          ${[25, 30, 40, 50, 60].map(n => `<button data-v="${n}" class="${st.dur === n * 60 ? "on" : ""}">${n} min</button>`).join("")}
+        </div>
+      </div>
+      <div class="note">Časomíra běží i po zamčení telefonu nebo zavření stránky. Na konci kola zapípá.</div>
+      <h2>Připravujeme</h2>
+      <div class="note">Kontrola Gigů, kalkulačka streetcredu a automatický start časomíry podle kola na melee.</div>`;
+    const $c = document.getElementById("clock"), $s = document.getElementById("tStart");
+    let beeped = false;
+    const tick = () => {
+      const s = left();
+      $c.textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+      $c.classList.toggle("low", s <= 300 && s > 0 && !!st.end);
+      $s.textContent = st.end ? "Pauza" : (s === st.dur ? "Start kola" : "Pokračovat");
+      if (st.end && s === 0 && !beeped) { beeped = true; beep(); st.left = 0; st.end = null; save(); }
+    };
+    $s.onclick = () => { if (st.end) { st.left = left(); st.end = null; } else { if (left() === 0) st.left = st.dur; st.end = Date.now() + st.left * 1000; beeped = false; wake(); } save(); tick(); };
+    document.getElementById("tPlus").onclick = () => { if (st.end) st.end += 60000; else st.left += 60; save(); tick(); };
+    document.getElementById("tReset").onclick = () => { st.end = null; st.left = st.dur; save(); tick(); };
+    document.getElementById("tPresets").onclick = e => {
+      const b = e.target.closest("button"); if (!b) return;
+      st.dur = +b.dataset.v * 60; st.left = st.dur; st.end = null; save(); viewTools();
+    };
+    clearInterval(timerInt); timerInt = setInterval(tick, 250); tick();
+  }
+  async function wake() { try { await navigator.wakeLock?.request("screen"); } catch { /* ignore */ } }
+  function beep() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      [0, .35, .7].forEach(t => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = 880; o.connect(g); g.connect(ctx.destination);
+        g.gain.setValueAtTime(.3, ctx.currentTime + t); g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + t + .3); o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + .3); });
+      navigator.vibrate?.([300, 150, 300, 150, 300]);
+    } catch { /* ignore */ }
+  }
+
+  // ---------------------------------------------------------------- profile / auth
+  function viewProfile() {
+    if (!sb) {
+      $view.innerHTML = `<h1>Profil</h1><div class="note">Přihlašování se zapne po připojení databáze.</div>`;
+      return;
+    }
+    if (!session) {
+      $view.innerHTML = `<h1>Profil</h1><p class="sub">Přihlas se a spáruj svůj účet s nickem z melee.gg.</p>
+        <button class="btn discord" id="loginDiscord">Přihlásit přes Discord</button>
+        <div class="note">Po přihlášení si vybereš svůj melee nick. Párování schvaluje admin, aby si nikdo nezabral cizí jméno.</div>`;
+      document.getElementById("loginDiscord").onclick = () =>
+        sb.auth.signInWithOAuth({ provider: "discord", options: { redirectTo: location.origin + location.pathname + "#/profil" } });
+      return;
+    }
+    const u = session.user, meta = u.user_metadata || {};
+    const linked = D.players.find(p => p.user_id === u.id);
+    $view.innerHTML = `<h1>${esc(meta.full_name || meta.name || u.email || "Profil")}</h1>
+      <p class="sub">Přihlášen přes Discord</p>
+      ${linked ? `<div class="note">Spárováno s melee nickem <b style="color:var(--y)">${esc(linked.melee_username)}</b>. <a href="#/hrac/${encodeURIComponent(linked.melee_username)}" style="color:var(--c)">Můj profil ▸</a></div>`
+        : `<div class="note">Párování s melee nickem připravujeme, zatím ho nastaví admin.</div>`}
+      <button class="btn ghost" id="logout">Odhlásit</button>`;
+    document.getElementById("logout").onclick = async () => { await sb.auth.signOut(); };
+  }
+  function updateUserChip() {
+    const chip = document.getElementById("userChip"), nm = document.getElementById("userName");
+    if (session) {
+      const meta = session.user.user_metadata || {};
+      const linked = D.players.find(p => p.user_id === session.user.id);
+      nm.textContent = linked?.melee_username || meta.full_name || meta.name || "Profil";
+      chip.classList.add("on");
+    } else { nm.textContent = "Přihlásit"; chip.classList.remove("on"); }
+  }
+
+  // ---------------------------------------------------------------- router
+  function notFound() { $view.innerHTML = `<div class="empty">Tady nic není, choombo.<br><br><a class="btn ghost" href="#/hraci">Zpět</a></div>`; }
+  function bindRowLinks() { $view.querySelectorAll("tr[data-href]").forEach(tr => tr.addEventListener("click", e => { if (!e.target.closest("a")) location.hash = tr.dataset.href; })); }
+
+  function route() {
+    clearInterval(timerInt);
+    const [, a = "hraci", b] = (location.hash || "#/hraci").split("/").map(decodeURIComponent);
+    const tab = { turnaj: "turnaje", hrac: "hraci" }[a] || a;
+    document.querySelectorAll(".bottomnav a").forEach(x => x.classList.toggle("on", x.dataset.tab === tab));
+    ({ turnaje: viewTournaments, turnaj: () => viewTournament(+b), hraci: viewPlayers, hrac: () => viewPlayer(b),
+       meta: viewMeta, tools: viewTools, profil: viewProfile }[a] || notFound)();
+    $view.scrollTop = 0;
+  }
+
+  (async () => {
+    try { await load(); }
+    catch (e) { console.error(e); $view.innerHTML = `<div class="empty">Data se nepodařilo načíst. Zkus to za chvíli znovu.</div>`; return; }
+    if (sb) {
+      session = (await sb.auth.getSession()).data.session;
+      sb.auth.onAuthStateChange((_e, s) => { session = s; updateUserChip(); if (location.hash.startsWith("#/profil")) route(); });
+    }
+    updateUserChip();
+    window.addEventListener("hashchange", route);
+    route();
+  })();
+})();
