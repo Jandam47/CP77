@@ -30,6 +30,12 @@
       Object.assign(D, await (await fetch("js/snapshot.json")).json());
     }
     D.tournaments.sort((a, b) => b.date.localeCompare(a.date));
+    M.nickByUser = {};
+    const linkedIds = D.players.filter(p => p.user_id).map(p => p.user_id);
+    if (sb && linkedIds.length) {
+      const { data } = await sb.from("profiles").select("user_id,nick").in("user_id", linkedIds);
+      for (const r of data || []) M.nickByUser[r.user_id] = r.nick;
+    }
     M.venue = Object.fromEntries(D.venues.map(v => [v.id, v]));
     M.player = Object.fromEntries(D.players.map(p => [p.id, p]));
     M.playerByName = Object.fromEntries(D.players.map(p => [p.melee_username.toLowerCase(), p]));
@@ -44,6 +50,7 @@
   }
 
   const pname = id => M.player[id]?.display_name || M.player[id]?.melee_username || "?";
+  const verified = id => M.player[id]?.user_id ? `<span class="ver" title="Ověřený hráč">✓</span>` : "";
   const plink = id => `<a href="#/hrac/${encodeURIComponent(M.player[id]?.melee_username)}">${esc(pname(id))}</a>`;
 
   // outcome of a match from the view of player pid: {r:'W'|'L'|'D', gw, gl, opp, bye}
@@ -145,7 +152,7 @@
         </tr></thead><tbody>
         ${rows.map((r, i) => `<tr class="link" data-href="#/hrac/${encodeURIComponent(M.player[r.pid].melee_username)}">
           <td class="rank">${i + 1}</td>
-          <td class="name">${esc(pname(r.pid))}${r.wins ? `<span class="trophy" title="Výhry turnajů">🏆${r.wins > 1 ? r.wins : ""}</span>` : ""}</td>
+          <td class="name">${esc(pname(r.pid))}${verified(r.pid)}${r.wins ? `<span class="trophy" title="Výhry turnajů">🏆${r.wins > 1 ? r.wins : ""}</span>` : ""}</td>
           <td class="num pts">${r.pts}</td>
           <td class="num">${r.w}-${r.d}-${r.l}</td>
           <td class="num hide-sm">${r.gw}-${r.gl}</td>
@@ -237,7 +244,8 @@
     $view.innerHTML = `
       <a class="back" href="#/hraci">◂ Žebříček</a>
       <h1>${esc(pname(pid))}</h1>
-      <p class="sub">${rankAll ? `#${rankAll} v celkovém žebříčku` : "Zatím bez bodů"} · melee: ${esc(p.melee_username)}</p>
+      <p class="sub">${rankAll ? `#${rankAll} v celkovém žebříčku` : "Zatím bez bodů"} · melee: ${esc(p.melee_username)}
+        ${p.user_id ? `<br><span class="ver-line">✓ Ověřený hráč${M.nickByUser[p.user_id] && M.nickByUser[p.user_id] !== p.melee_username ? ` · na CP77 jako ${esc(M.nickByUser[p.user_id])}` : ""}</span>` : ""}</p>
       <div class="tiles">
         <div class="tile"><b>${me.pts}</b><span>Body</span></div>
         <div class="tile"><b>${me.ev.size}</b><span>Turnaje</span></div>
@@ -377,16 +385,18 @@
   async function loadMe() {
     me = null;
     if (!sb || !session) return;
-    const { data, error } = await sb.from("profiles").select("user_id,nick").eq("user_id", session.user.id).maybeSingle();
+    const { data, error } = await sb.from("profiles").select("user_id,nick,role").eq("user_id", session.user.id).maybeSingle();
     if (!error) me = data;
   }
   async function saveNick(nick) {
     nick = nick.trim();
     if (!NICK_RE.test(nick)) return "Nick musí mít 3–20 znaků: písmena, čísla, _ . -";
-    const row = { user_id: session.user.id, nick, updated_at: new Date().toISOString() };
-    const { error } = await sb.from("profiles").upsert(row, { onConflict: "user_id" });
+    const now = new Date().toISOString();
+    const { error } = me
+      ? await sb.from("profiles").update({ nick, updated_at: now }).eq("user_id", session.user.id)
+      : await sb.from("profiles").insert({ user_id: session.user.id, nick, updated_at: now });
     if (error) return error.code === "23505" ? "Tenhle nick už někdo má, zkus jiný." : "Uložení se nepovedlo, zkus to znovu.";
-    me = { user_id: session.user.id, nick };
+    me = { ...(me || {}), user_id: session.user.id, nick };
     return null;
   }
   function nickFormHTML(cur) {
@@ -429,29 +439,109 @@
         <h2>Účet</h2><button class="btn ghost" id="logout">Odhlásit</button>`;
     } else {
       $view.innerHTML = `<div class="prof-head"><h1>${esc(me.nick)}</h1>
-          <a href="#/nastaveni" class="gear" aria-label="Nastavení profilu" title="Nastavení profilu">
+          <a href="#/nastaveni" class="gear" aria-label="Nastavení profilu" title="Nastavení profilu"><b class="badge" id="gearBadge" hidden></b>
             <svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5L19.4 13ZM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z" transform="translate(-1 0)"/></svg>
           </a></div>
         <p class="sub">Přihlášen přes Discord${discordName ? ` (${esc(discordName)})` : ""}</p>
         ${linked ? `<div class="note">Spárováno s melee nickem <b style="color:var(--y)">${esc(linked.melee_username)}</b>. <a href="#/hrac/${encodeURIComponent(linked.melee_username)}" style="color:var(--c)">Moje statistiky ▸</a></div>`
-          : `<div class="note">Párování s nickem z melee.gg připravujeme, pak se ti tu ukážou tvoje statistiky.</div>`}`;
+          : `<div class="note">Spáruj svůj účet s nickem z melee.gg v <a href="#/nastaveni" style="color:var(--c)">Nastavení profilu</a> a ukážou se ti tu tvoje statistiky.</div>`}`;
+      if (me.role === "admin") pendingCount().then(n => { const b = document.getElementById("gearBadge"); if (b && n) { b.textContent = n; b.hidden = false; } });
       return;
     }
     bindNickForm();
     document.getElementById("logout").onclick = async () => { await sb.auth.signOut(); };
   }
+  async function pendingCount() {
+    const { count } = await sb.from("player_claims").select("id", { count: "exact", head: true }).eq("status", "pending");
+    return count || 0;
+  }
+  async function reloadData() { await load(); }
+
   function viewSettings() {
-    if (!sb || !session) { location.hash = "#/profil"; return; }
-    if (!me) { location.hash = "#/profil"; return; }
+    if (!sb || !session || !me) { location.hash = "#/profil"; return; }
     $view.innerHTML = `<a class="back" href="#/profil">◂ Profil</a>
       <h1>Nastavení profilu</h1>
       <h2>Nick</h2>${nickFormHTML(me.nick)}
-      <h2>Párování s melee.gg</h2>
-      <div class="note">Připravujeme: propojení účtu s tvým nickem z melee.gg, aby se ti v profilu ukazovaly statistiky z turnajů.</div>
+      <h2>Párování s melee.gg</h2><div id="claimBox"><div class="loading">Načítám…</div></div>
+      ${me.role === "admin" ? `<h2>Admin: žádosti o párování</h2><div id="adminBox"><div class="loading">Načítám…</div></div>` : ""}
       <h2>Účet</h2><button class="btn ghost" id="logout">Odhlásit</button>`;
     bindNickForm(() => { location.hash = "#/profil"; });
     document.getElementById("logout").onclick = async () => { await sb.auth.signOut(); location.hash = "#/profil"; };
+    renderClaimBox();
+    if (me.role === "admin") renderAdminBox();
   }
+
+  async function renderClaimBox() {
+    const box = document.getElementById("claimBox"); if (!box) return;
+    const linked = D.players.find(p => p.user_id === session.user.id);
+    if (linked) {
+      box.innerHTML = `<div class="note">Spárováno s melee nickem <b style="color:var(--y)">${esc(linked.melee_username)}</b> ✓
+        <a href="#/hrac/${encodeURIComponent(linked.melee_username)}" style="color:var(--c)">Moje statistiky ▸</a><br>
+        Pokud je to omyl, napiš adminovi.</div>`;
+      return;
+    }
+    const { data: claims } = await sb.from("player_claims").select("id,player_id,status,created_at").eq("user_id", session.user.id).order("created_at", { ascending: false }).limit(1);
+    const last = claims?.[0];
+    if (last?.status === "pending") {
+      box.innerHTML = `<div class="note">Žádost o spárování s <b style="color:var(--y)">${esc(M.player[last.player_id]?.melee_username)}</b> čeká na schválení adminem.</div>
+        <button class="btn ghost" id="cancelClaim">Zrušit žádost</button>`;
+      document.getElementById("cancelClaim").onclick = async () => {
+        await sb.from("player_claims").delete().eq("id", last.id); renderClaimBox();
+      };
+      return;
+    }
+    const free = D.players.filter(p => !p.user_id).sort((x, y) => x.melee_username.localeCompare(y.melee_username, "cs", { sensitivity: "base" }));
+    box.innerHTML = `${last?.status === "rejected" ? `<div class="note" style="border-color:var(--red)">Poslední žádost (${esc(M.player[last.player_id]?.melee_username)}) byla zamítnuta. Zkontroluj, že vybíráš svůj nick.</div>` : ""}
+      <p class="sub">Vyber svůj nick z melee.gg. Admin žádost ověří a po schválení se ti v profilu ukážou statistiky.</p>
+      <form id="claimForm" class="nickform">
+        <label for="claimInput">Můj nick na melee.gg</label>
+        <div class="nickrow"><input id="claimInput" list="claimList" autocomplete="off" spellcheck="false" placeholder="začni psát…">
+        <button class="btn" type="submit">Odeslat</button></div>
+        <datalist id="claimList">${free.map(p => `<option value="${esc(p.melee_username)}">`).join("")}</datalist>
+        <small id="claimMsg">Nenašel ses? Nejspíš jsi ještě nehrál turnaj, který je v CP77. Zkus to po dalším turnaji.</small>
+      </form>`;
+    document.getElementById("claimForm").onsubmit = async e => {
+      e.preventDefault();
+      const msg = document.getElementById("claimMsg");
+      const val = document.getElementById("claimInput").value.trim().toLowerCase();
+      const pl = free.find(p => p.melee_username.toLowerCase() === val);
+      if (!pl) { msg.textContent = "Vyber nick ze seznamu (případně už je spárovaný)."; msg.className = "err"; return; }
+      const meta = session.user.user_metadata || {};
+      const { error } = await sb.from("player_claims").insert({ player_id: pl.id, discord_name: meta.full_name || meta.name || null });
+      if (error) { msg.textContent = error.code === "23505" ? "Už máš otevřenou žádost nebo spárovaný účet." : "Odeslání se nepovedlo, zkus to znovu."; msg.className = "err"; return; }
+      renderClaimBox();
+    };
+  }
+
+  async function renderAdminBox() {
+    const box = document.getElementById("adminBox"); if (!box) return;
+    const { data: claims, error } = await sb.from("player_claims").select("id,user_id,player_id,discord_name,created_at").eq("status", "pending").order("created_at");
+    if (error) { box.innerHTML = `<div class="note">Žádosti se nepodařilo načíst.</div>`; return; }
+    const uids = [...new Set([...(claims || []).map(c => c.user_id), ...D.players.filter(p => p.user_id).map(p => p.user_id)])];
+    const nicks = {};
+    if (uids.length) { const { data } = await sb.from("profiles").select("user_id,nick").in("user_id", uids); for (const r of data || []) nicks[r.user_id] = r.nick; }
+    const linked = D.players.filter(p => p.user_id).sort((x, y) => x.melee_username.localeCompare(y.melee_username, "cs", { sensitivity: "base" }));
+    box.innerHTML = `${claims?.length ? claims.map(c => `<div class="card claim">
+        <div class="row"><div class="t">${esc(M.player[c.player_id]?.melee_username)}</div><div class="meta">${new Date(c.created_at).toLocaleDateString("cs-CZ")}</div></div>
+        <div class="meta"><span>CP77: <b>${esc(nicks[c.user_id] || "?")}</b></span><span>Discord: <b>${esc(c.discord_name || "?")}</b></span></div>
+        <div class="claim-btns"><button class="btn" data-ok="${c.id}">Schválit</button><button class="btn ghost" data-no="${c.id}">Zamítnout</button></div>
+        <small class="err" id="cerr${c.id}"></small></div>`).join("") : `<div class="empty" style="padding:16px">Žádné čekající žádosti.</div>`}
+      <h2>Spárovaní hráči</h2>
+      ${linked.length ? `<table class="tbl"><tbody>${linked.map(p => `<tr><td class="name">${esc(p.melee_username)} ✓</td><td>${esc(nicks[p.user_id] || "")}</td>
+        <td class="num"><button class="btn ghost small" data-unlink="${p.id}">Zrušit</button></td></tr>`).join("")}</tbody></table>` : `<div class="empty" style="padding:16px">Zatím nikdo.</div>`}`;
+    const act = async (fn, args, errEl) => {
+      const { error } = await sb.rpc(fn, args);
+      if (error) { if (errEl) errEl.textContent = error.message; return; }
+      await reloadData(); renderAdminBox();
+    };
+    box.querySelectorAll("[data-ok]").forEach(b => b.onclick = () => act("approve_claim", { claim_id: +b.dataset.ok }, document.getElementById("cerr" + b.dataset.ok)));
+    box.querySelectorAll("[data-no]").forEach(b => b.onclick = () => act("reject_claim", { claim_id: +b.dataset.no }, document.getElementById("cerr" + b.dataset.no)));
+    box.querySelectorAll("[data-unlink]").forEach(b => b.onclick = () => {
+      const p = M.player[+b.dataset.unlink];
+      if (confirm(`Opravdu zrušit párování hráče ${p.melee_username}?`)) act("unlink_player", { p_player_id: p.id });
+    });
+  }
+
   function updateUserChip() {
     const chip = document.getElementById("userChip"), nm = document.getElementById("userName");
     if (session) {

@@ -153,3 +153,12 @@ a.card:active, a.card:hover { border-color: var(--c); background: rgba(0,229,255
   clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
 .gear svg { width: 24px; height: 24px; fill: currentColor; }
 .gear:active, .gear:hover { background: var(--y); color: var(--k); }
+
+/* ---------- verified / claims ---------- */
+.ver { display: inline-block; margin-left: 5px; color: var(--c); font-size: 13px; font-weight: 700; }
+.ver-line { color: var(--c); font-weight: 700; }
+.gear { position: relative; overflow: visible; }
+.badge { position: absolute; top: 2px; right: 2px; min-width: 18px; height: 18px; padding: 0 4px; background: var(--red); color: #fff; font-size: 12px; line-height: 18px; text-align: center; border-radius: 9px; font-weight: 700; }
+.claim .claim-btns { display: flex; gap: 8px; margin-top: 10px; }
+.claim small.err, small.err { color: var(--red); display: block; margin-top: 6px; }
+.btn.small { padding: 6px 10px; font-size: 12px; }

@@ -1,0 +1,3 @@
+-- Spuštěno v Supabase 2026-12-05: role v profilu, žádosti o párování s melee hráčem,
+-- admin funkce approve_claim / reject_claim / unlink_player, zákaz zápisu do veřejných tabulek.
+-- Viz migrace "player_claims_and_roles" a "harden_public_tables" v Supabase.
