@@ -4,7 +4,8 @@
 
   const CFG = window.CP77_CONFIG || {};
   const sb = CFG.supabaseUrl && CFG.supabaseKey && window.supabase
-    ? window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey) : null;
+    ? window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { flowType: "pkce", detectSessionInUrl: true, persistSession: true } }) : null;
+  const HOME = location.origin + location.pathname;
 
   const D = { venues: [], players: [], tournaments: [], matches: [], standings: [] };
   const M = {}; // lookup maps
@@ -381,7 +382,7 @@
         <button class="btn discord" id="loginDiscord">Přihlásit přes Discord</button>
         <div class="note">Po přihlášení si vybereš svůj melee nick. Párování schvaluje admin, aby si nikdo nezabral cizí jméno.</div>`;
       document.getElementById("loginDiscord").onclick = () =>
-        sb.auth.signInWithOAuth({ provider: "discord", options: { redirectTo: location.origin + location.pathname + "#/profil" } });
+        { store.set("afterLogin", "#/profil"); sb.auth.signInWithOAuth({ provider: "discord", options: { redirectTo: HOME } }); };
       return;
     }
     const u = session.user, meta = u.user_metadata || {};
@@ -421,6 +422,14 @@
     try { await load(); }
     catch (e) { console.error(e); $view.innerHTML = `<div class="empty">Data se nepodařilo načíst. Zkus to za chvíli znovu.</div>`; return; }
     if (sb) {
+      // návrat z Discordu: ?code=... vymění supabase-js za session, pak adresu uklidíme
+      const back = new URLSearchParams(location.search);
+      if (back.has("code") || back.has("error")) {
+        const { data } = await sb.auth.getSession();
+        if (!data.session && back.has("code")) { try { await sb.auth.exchangeCodeForSession(back.get("code")); } catch (e) { console.warn(e); } }
+        history.replaceState(null, "", HOME + (store.get("afterLogin", "#/profil")));
+        store.set("afterLogin", null);
+      }
       session = (await sb.auth.getSession()).data.session;
       sb.auth.onAuthStateChange((_e, s) => { session = s; updateUserChip(); if (location.hash.startsWith("#/profil")) route(); });
     }
