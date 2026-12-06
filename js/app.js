@@ -349,15 +349,16 @@
   }
 
   function badgeSVG(b, size = 96) {
-    const col = RARITY[b.lvl].c, off = RARITY[0].c;
-    const dots = [0, 1, 2, 3, 4].map(i => {
-      const a = (-90 + i * 72) * Math.PI / 180, x = 60 + 50 * Math.cos(a), y = 60 + 50 * Math.sin(a), on = i < b.lvl;
-      return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7" fill="${on ? col : "none"}" stroke="${on ? col : off}" stroke-width="3"/>`;
+    const off = "#1c2a30", cur = b.lvl ? RARITY[b.lvl].c : RARITY[0].c;
+    const R = 50, gap = 9, pt = deg => { const r = deg * Math.PI / 180; return `${(60 + R * Math.cos(r)).toFixed(2)} ${(60 + R * Math.sin(r)).toFixed(2)}`; };
+    const segs = [0, 1, 2, 3, 4].map(i => {
+      const a0 = -90 + i * 72 + gap / 2, a1 = -90 + (i + 1) * 72 - gap / 2, on = i < b.lvl;
+      return `<path d="M${pt(a0)} A${R} ${R} 0 0 1 ${pt(a1)}" fill="none" stroke="${on ? RARITY[i + 1].c : off}" stroke-width="11" stroke-linecap="butt"/>`;
     }).join("");
     return `<svg viewBox="0 0 120 120" width="${size}" height="${size}" aria-hidden="true">
-      <circle cx="60" cy="60" r="34" fill="#0a1114" stroke="${b.lvl ? col : off}" stroke-width="${b.lvl === 5 ? 5 : 4}"/>
-      ${dots}
-      <g transform="translate(44 44) scale(1.333)" fill="${b.lvl ? col : off}"><path d="${ICON[b.id]}"/></g></svg>`;
+      ${segs}
+      <circle cx="60" cy="60" r="36" fill="${b.lvl ? cur : "#0a1114"}" stroke="${b.lvl ? cur : RARITY[0].c}" stroke-width="3"/>
+      <g transform="translate(42 42) scale(1.5)" fill="${b.lvl ? "#050607" : RARITY[0].c}"><path d="${ICON[b.id]}"/></g></svg>`;
   }
 
   function badgesHTML(list) {
