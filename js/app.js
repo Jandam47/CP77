@@ -388,17 +388,94 @@
   }
 
   // ---------------------------------------------------------------- meta: choose wheel + Meta News
+  // ---------------------------------------------------------------- choose wheel (převzato z BBXU)
+  const WICON = {
+    news: '<path class="i1" d="M4.5 5h11a1.5 1.5 0 0 1 1.5 1.5V19H6a1.5 1.5 0 0 1-1.5-1.5V5z"/><path class="i2" d="M17 9h2.5v8.5a1.5 1.5 0 0 1-3 0"/><path class="i1" d="M7.5 8.5h6M7.5 11.5h6M7.5 14.5h4"/>',
+    chart: '<path class="i1" d="M4.5 20.5h15M7 20.5V12M12 20.5V7M17 20.5v-5"/><path class="i2" d="m14.5 6.5 1.8 1.8 3.4-3.6"/>',
+  };
+  const wIcon = (name, x, y, s) => WICON[name] ? `<svg class="nicon" x="${x}" y="${y}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${WICON[name]}</svg>` : "";
+  const WR0 = 56, WR1 = 154, WC = 160, WGAP = 1.6;
+  const wrad = d => (d - 90) * Math.PI / 180;
+  const wpt = (r, d) => [WC + r * Math.cos(wrad(d)), WC + r * Math.sin(wrad(d))].map(v => v.toFixed(2));
+  function wsector(a0, a1) {
+    if (a1 - a0 >= 359.9) return `M${WC} ${WC - WR1}A${WR1} ${WR1} 0 1 1 ${WC - .01} ${WC - WR1}Z M${WC} ${WC - WR0}A${WR0} ${WR0} 0 1 0 ${WC + .01} ${WC - WR0}Z`;
+    const big = a1 - a0 > 180 ? 1 : 0;
+    const [x1, y1] = wpt(WR1, a0), [x2, y2] = wpt(WR1, a1), [x3, y3] = wpt(WR0, a1), [x4, y4] = wpt(WR0, a0);
+    return `M${x1} ${y1}A${WR1} ${WR1} 0 ${big} 1 ${x2} ${y2}L${x3} ${y3}A${WR0} ${WR0} 0 ${big} 0 ${x4} ${y4}Z`;
+  }
+  const wclip = (s, n) => s.length > n ? s.slice(0, n - 1) + "…" : s;
+
+  function openWheel(tree, { title = "", hint = "Kam chceš jít?", onClose } = {}) {
+    if (document.querySelector(".cw-overlay:not(.closing)")) return;
+    const stack = [tree];
+    const ov = document.createElement("div");
+    ov.className = "cw-overlay";
+    ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", title || tree.label);
+    const startHash = location.hash;
+    const close = (picked) => {
+      removeEventListener("keydown", key);
+      if (ov.dataset.closing) return;
+      ov.dataset.closing = "1"; ov.classList.add("closing");
+      const eat = e => { e.stopPropagation(); e.preventDefault(); };
+      for (const t of ["click", "pointerdown", "pointerup", "touchstart", "touchend", "mousedown", "mouseup"]) ov.addEventListener(t, eat, true);
+      setTimeout(() => ov.remove(), 450);
+      if (!picked && onClose && location.hash === startHash) onClose();
+    };
+    const key = e => {
+      if (e.key === "Escape") { e.preventDefault(); stack.length > 1 ? back() : close(); }
+      if ((e.key === "Enter" || e.key === " ") && e.target.matches?.(".cw-sec")) { e.preventDefault(); pick(+e.target.dataset.i); }
+    };
+    const back = () => { stack.pop(); draw(-1); };
+    const pick = i => {
+      const n = stack[stack.length - 1].children[i]; if (!n) return;
+      if (n.children) { stack.push({ ...n, color: n.color || stack[stack.length - 1].color }); return draw(1); }
+      close(true);
+      if (n.run) n.run(); else if (n.go) location.hash = n.go;
+    };
+    const draw = (dir = 0) => {
+      const node = stack[stack.length - 1], items = node.children, step = 360 / items.length;
+      const crumbs = stack.slice(1).map(s => s.label).join(" › ");
+      const secs = items.map((n, i) => {
+        const g = items.length > 1 ? WGAP / 2 : 0, a0 = (i - .5) * step + g, a1 = (i + .5) * step - g;
+        const rm = (WR0 + WR1) / 2 + 4, [lx, ly] = items.length === 1 ? [WC, WC - rm] : wpt(rm, i * step);
+        const name = n.short || n.label, small = items.length > 4 || name.length > 10;
+        return `<g class="cw-sec${n.children ? " has-sub" : ""}" data-i="${i}" tabindex="0" role="button" aria-label="${esc(n.label)}${n.children ? " – další volby" : ""}" style="--c:${n.color || node.color || "#00E5FF"}">
+          <title>${esc(n.label)}</title>
+          <path d="${wsector(a0, a1)}" fill-rule="evenodd"/>
+          ${wIcon(n.icon, (+lx - 13).toFixed(1), (+ly - 26).toFixed(1), 26)}
+          <text x="${lx}" y="${(+ly + 16).toFixed(1)}" class="${small ? "sm" : ""}">${esc(wclip(name, small ? 14 : 12))}</text>
+          ${n.children ? `<text x="${lx}" y="${(+ly + 30).toFixed(1)}" class="more">•••</text>` : ""}</g>`;
+      }).join("");
+      ov.innerHTML = `<div class="cw-box">
+        <p class="cw-title">${esc(stack.length > 1 ? crumbs : title)}</p>
+        <svg class="cw-wheel ${dir > 0 ? "in" : dir < 0 ? "out" : "open"}" viewBox="0 0 320 320" style="--c:${node.color || "#00E5FF"}">
+          ${secs}
+          <g class="cw-center" tabindex="0" role="button" aria-label="${stack.length > 1 ? "Zpět" : "Zavřít"}">
+            <circle cx="${WC}" cy="${WC}" r="${WR0 - 8}"/>
+            <text x="${WC}" y="${WC + 9}">${stack.length > 1 ? "←" : "✕"}</text>
+          </g></svg>
+        <p class="cw-hint">${stack.length > 1 ? "Střed = zpět" : esc(hint)}</p></div>`;
+      const c = ov.querySelector(".cw-center");
+      c.onclick = () => stack.length > 1 ? back() : close();
+      c.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); stack.length > 1 ? back() : close(); } };
+      ov.querySelectorAll(".cw-sec").forEach(g => { g.onclick = () => pick(+g.dataset.i); });
+      ov.querySelector(".cw-sec")?.focus({ preventScroll: true });
+    };
+    ov.addEventListener("click", e => { if (e.target === ov || e.target.classList.contains("cw-box")) close(); });
+    addEventListener("keydown", key);
+    document.body.append(ov);
+    draw();
+  }
+
+  const META_TREE = () => ({ label: "Meta", children: [
+    { label: "Meta News", short: "Meta News", icon: "news", color: "#00E5FF", go: "#/meta/news" },
+    { label: "Komunita", icon: "chart", color: "#FCE80A", go: "#/meta/komunita" },
+  ] });
+  const openMetaWheel = onClose => openWheel(META_TREE(), { title: "Meta", hint: "Kam chceš jít?", onClose });
+  // přímá adresa #/meta: kolečko nad žebříčkem, zavření bez volby = zpět na žebříček
   function viewMetaWheel() {
-    const opts = [
-      { href: "#/meta/news", t: "Meta News", d: "Tier list, decky a turnaje ze světa", ico: "M3 4h18v12H7l-4 4V4Zm4 4v2h10V8H7Zm0 4v2h7v-2H7Z" },
-      { href: "#/meta/komunita", t: "Komunita", d: "CP77 v číslech", ico: "M3 21V11h4v10H3Zm7 0V3h4v18h-4Zm7 0v-7h4v7h-4Z" },
-    ];
-    $view.innerHTML = `<div class="wheel-wrap">
-      <div class="wheel" style="--n:${opts.length}">
-        <div class="wheel-core"><span>META</span><small>vyber</small></div>
-        ${opts.map((o, i) => `<a class="wheel-opt" href="${o.href}" style="--i:${i}">
-          <svg viewBox="0 0 24 24"><path d="${o.ico}"/></svg><b>${o.t}</b><small>${o.d}</small></a>`).join("")}
-      </div></div>`;
+    viewPlayers();
+    openMetaWheel(() => location.replace("#/hraci"));
   }
 
   let RADAR = null;
@@ -738,6 +815,11 @@
       if (session && !me && !location.hash.startsWith("#/profil")) location.hash = "#/profil";
     }
     updateUserChip();
+    document.addEventListener("click", e => {
+      const a = e.target.closest('a[href="#/meta"]');
+      if (!a || location.hash === "#/meta") return;
+      e.preventDefault(); openMetaWheel();
+    });
     window.addEventListener("hashchange", route);
     route();
   })();
