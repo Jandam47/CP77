@@ -239,7 +239,7 @@
       const h = (h2h[o.opp] ||= { opp: o.opp, w: 0, d: 0, l: 0 }); h[o.r.toLowerCase()]++;
     }
     const h2hRows = Object.values(h2h).sort((a, b) => (b.w + b.d + b.l) - (a.w + a.d + a.l) || b.w - a.w);
-    const ach = achievements(pid, myTs, all);
+    const badges = badgeStats(pid, myTs, all);
 
     $view.innerHTML = `
       <a class="back" href="#/hraci">◂ Žebříček</a>
@@ -257,8 +257,8 @@
         <div class="tile"><b>${c ? c.pts : 0}</b><span>Constructed body</span></div>
         <div class="tile"><b>${l ? l.pts : 0}</b><span>Limited body</span></div>
       </div>
-      <h2>Achievementy</h2>
-      <div class="ach">${ach.map(a => `<div class="${a.ok ? "" : "off"}"><b>${a.ok ? "◆" : "◇"} ${esc(a.name)}</b><small>${esc(a.desc)}</small></div>`).join("")}</div>
+      <h2>Odznaky</h2>
+      ${badgesHTML(badges)}
       <h2>Head-to-head</h2>
       ${h2hRows.length ? `<table class="tbl"><thead><tr><th>Soupeř</th><th class="num">V</th><th class="num">R</th><th class="num">P</th></tr></thead><tbody>
         ${h2hRows.map(h => `<tr class="link" data-href="#/hrac/${encodeURIComponent(M.player[h.opp].melee_username)}">
@@ -277,41 +277,97 @@
   }
   const winPct = r => { const n = r.w + r.d + r.l; return n ? Math.round((r.w / n) * 100) + " %" : "–"; };
 
-  function achievements(pid, myTs, all) {
-    const chrono = [...myTs].sort((a, b) => a.date.localeCompare(b.date));
-    const venues = new Set(myTs.map(t => t.venue_id)), formats = new Set(myTs.map(t => t.format));
-    const wins = myTs.filter(t => t._winner === pid).length;
-    let flawless = false, ironman = false, topcut = false, revenge = false, giant = false;
-    const lostTo = new Set();
+  // ---------------------------------------------------------------- odznaky (5 úrovní)
+  const RARITY = [
+    { name: "Nezískáno", c: "#3a4a50" },
+    { name: "Common", c: "#9aa3a6" },
+    { name: "Uncommon", c: "#30a46c" },
+    { name: "Rare", c: "#3b82f6" },
+    { name: "Epic", c: "#a855f7" },
+    { name: "Legendary", c: "#f59e0b" },
+  ];
+  const ICON = {
+    regular: "M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7Zm-2 8h14v10H5V10Zm2 2v2h2v-2H7Zm4 0v2h2v-2h-2Zm4 0v2h2v-2h-2Z",
+    champion: "M6 2h12v3h3v3a5 5 0 0 1-5 5h-.3A6 6 0 0 1 13 15.9V19h4v3H7v-3h4v-3.1A6 6 0 0 1 8.3 13H8a5 5 0 0 1-5-5V5h3V2Zm0 5H5v1a3 3 0 0 0 1 2.2V7Zm12 0v3.2A3 3 0 0 0 19 8V7h-1Z",
+    merc: "M11 2h2v3.1A7 7 0 0 1 18.9 11H22v2h-3.1A7 7 0 0 1 13 18.9V22h-2v-3.1A7 7 0 0 1 5.1 13H2v-2h3.1A7 7 0 0 1 11 5.1V2Zm1 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0 3a2 2 0 1 1 0 4 2 2 0 0 1 0-4Z",
+    flawless: "M12 2 22 9l-10 13L2 9l10-7Zm0 3.2L6 9.4h12L12 5.2Zm-5.2 6.2L11 17v-5.6H6.8Zm6.2 0V17l4.2-5.6H13Z",
+    topcut: "M12 3 21 12h-5v3H8v-3H3l9-9Zm-4 14h8v2H8v-2Zm0 3h8v2H8v-2Z",
+    revenge: "M13 2 4 14h6l-1 8 9-12h-6l1-8Z",
+    giant: "M19 2h3v3l-9.5 9.5 1.5 1.5-1.5 1.5-1.5-1.5L8 18.5l1 1L7.5 21 3 16.5 4.5 15l1 1L8 13.5 6.5 12 8 10.5l1.5 1.5L19 2Z",
+    streak: "M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3-1-3 0-6 1-9Zm0 11c-1 1-2 2-2 3.5a2 2 0 0 0 4 0c0-1.5-1-2.5-2-3.5Z",
+    iron: "M12 2 20 5v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5l8-3Zm0 2.2L6 6.4V11c0 3.9 2.5 7.2 6 8.7 3.5-1.5 6-4.8 6-8.7V6.4l-6-2.2Z",
+    netrunner: "M12 2a3 3 0 0 1 1 5.8V10h5a2 2 0 0 1 2 2v2.2a3 3 0 1 1-2 0V12h-5v2.2a3 3 0 1 1-2 0V12H6v2.2a3 3 0 1 1-2 0V12a2 2 0 0 1 2-2h5V7.8A3 3 0 0 1 12 2Z",
+    limited: "M4 4h11l5 5v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4Zm2 2v14h12V10h-5V6H6Zm2 7h8v2H8v-2Zm0 3h6v2H8v-2Z",
+    tourist: "M12 2a7 7 0 0 1 7 7c0 5-7 13-7 13S5 14 5 9a7 7 0 0 1 7-7Zm0 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z",
+  };
+  const BADGES = [
+    { id: "regular", name: "Regular", desc: "Odehrané turnaje", unit: "turnajů", t: [1, 5, 10, 25, 50] },
+    { id: "champion", name: "Champion", desc: "Výhry turnajů", unit: "výher turnaje", t: [1, 3, 5, 10, 20] },
+    { id: "merc", name: "Mercenary", desc: "Vyhrané zápasy", unit: "vyhraných zápasů", t: [5, 15, 30, 60, 120] },
+    { id: "flawless", name: "Flawless", desc: "Turnaj bez prohrané hry", unit: "turnajů bez prohrané hry", t: [1, 2, 3, 5, 10] },
+    { id: "topcut", name: "Top Cut", desc: "Postupy do top cutu", unit: "postupů", t: [1, 2, 3, 5, 10] },
+    { id: "revenge", name: "Revenge", desc: "Výhra nad tím, kdo tě dřív porazil", unit: "odvet", t: [1, 3, 5, 10, 20] },
+    { id: "giant", name: "Giant Slayer", desc: "Výhra nad lídrem žebříčku", unit: "výher nad lídrem", t: [1, 2, 3, 5, 10] },
+    { id: "streak", name: "Streak", desc: "Nejdelší série vyhraných zápasů", unit: "výher v řadě", t: [3, 5, 7, 10, 15] },
+    { id: "iron", name: "Iron Merc", desc: "Nejvíc zápasů na jednom turnaji", unit: "zápasů na turnaji", t: [3, 4, 5, 6, 7] },
+    { id: "netrunner", name: "Netrunner", desc: "Různí soupeři", unit: "různých soupeřů", t: [3, 5, 10, 20, 40] },
+    { id: "limited", name: "Limited", desc: "Odehrané limited eventy", unit: "limited eventů", t: [1, 2, 3, 5, 10] },
+    { id: "tourist", name: "Tourist", desc: "Různé herny", unit: "heren", t: [1, 2, 3, 4, 5] },
+  ];
+
+  function badgeStats(pid, myTs, all) {
+    const chrono = [...myTs].sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
     const leader = all[0]?.pid;
+    const v = { regular: myTs.length, champion: myTs.filter(t => t._winner === pid).length, merc: 0, flawless: 0, topcut: 0,
+      revenge: 0, giant: 0, streak: 0, iron: 0, netrunner: 0, limited: myTs.filter(t => t.format === "limited").length,
+      tourist: new Set(myTs.map(t => t.venue_id)).size };
+    const lostTo = new Set(), opps = new Set();
+    let run = 0;
     for (const t of chrono) {
       const ms = (M.matchesByT[t.id] || []).filter(m => involves(m, pid));
-      const os = ms.map(m => outcome(m, pid));
-      const played = os.filter(o => !o.bye && !o.forfeit);
-      if (played.length >= 2 && played.every(o => o.r === "W" && o.gl === 0)) flawless = true;
-      if (played.length >= 5) ironman = true;
-      if (ms.some(m => m.is_top_cut)) topcut = true;
-      for (const o of os) {
-        if (o.opp == null) continue;
-        if (o.r === "W" && lostTo.has(o.opp)) revenge = true;
-        if (o.r === "W" && o.opp === leader && pid !== leader) giant = true;
-        if (o.r === "L") lostTo.add(o.opp);
+      const played = ms.map(m => [m, outcome(m, pid)]).filter(([, o]) => !o.bye && !o.forfeit);
+      if (played.length >= 2 && played.every(([, o]) => o.r === "W" && o.gl === 0)) v.flawless++;
+      if (ms.some(m => m.is_top_cut)) v.topcut++;
+      v.iron = Math.max(v.iron, played.length);
+      for (const [, o] of played) {
+        opps.add(o.opp);
+        if (o.r === "W") {
+          v.merc++; run++; v.streak = Math.max(v.streak, run);
+          if (lostTo.has(o.opp)) v.revenge++;
+          if (o.opp === leader && pid !== leader) v.giant++;
+        } else {
+          run = 0;
+          if (o.r === "L") lostTo.add(o.opp);
+        }
       }
     }
-    return [
-      { name: "Choom", desc: "Odehraj první turnaj", ok: myTs.length >= 1 },
-      { name: "Regular", desc: "Odehraj 5 turnajů", ok: myTs.length >= 5 },
-      { name: "Veterán", desc: "Odehraj 10 turnajů", ok: myTs.length >= 10 },
-      { name: "Champion", desc: "Vyhraj turnaj", ok: wins >= 1 },
-      { name: "Legenda", desc: "Vyhraj 5 turnajů", ok: wins >= 5 },
-      { name: "Flawless", desc: "Turnaj bez jediné prohrané hry", ok: flawless },
-      { name: "Top Cut", desc: "Postup do top cutu", ok: topcut },
-      { name: "Revenge", desc: "Poraz hráče, se kterým jsi dřív prohrál", ok: revenge },
-      { name: "Giant Slayer", desc: "Poraz lídra celkového žebříčku", ok: giant },
-      { name: "Iron Merc", desc: "Odehraj 5+ zápasů na jednom turnaji", ok: ironman },
-      { name: "Both Worlds", desc: "Hraj constructed i limited", ok: formats.size >= 2 },
-      { name: "Tourist", desc: "Hraj ve dvou různých hernách", ok: venues.size >= 2 },
-    ];
+    v.netrunner = opps.size;
+    return BADGES.map(b => {
+      const val = v[b.id], lvl = b.t.filter(x => val >= x).length;
+      return { ...b, val, lvl, next: b.t[lvl] ?? null };
+    });
+  }
+
+  function badgeSVG(b, size = 96) {
+    const col = RARITY[b.lvl].c, off = RARITY[0].c;
+    const dots = [0, 1, 2, 3, 4].map(i => {
+      const a = (-90 + i * 72) * Math.PI / 180, x = 60 + 50 * Math.cos(a), y = 60 + 50 * Math.sin(a), on = i < b.lvl;
+      return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7" fill="${on ? col : "none"}" stroke="${on ? col : off}" stroke-width="3"/>`;
+    }).join("");
+    return `<svg viewBox="0 0 120 120" width="${size}" height="${size}" aria-hidden="true">
+      <circle cx="60" cy="60" r="34" fill="#0a1114" stroke="${b.lvl ? col : off}" stroke-width="${b.lvl === 5 ? 5 : 4}"/>
+      ${dots}
+      <g transform="translate(44 44) scale(1.333)" fill="${b.lvl ? col : off}"><path d="${ICON[b.id]}"/></g></svg>`;
+  }
+
+  function badgesHTML(list) {
+    return `<div class="odznaky">${list.map(b => `<div class="odznak${b.lvl ? "" : " off"}" title="${esc(b.desc)}">
+      ${badgeSVG(b)}
+      <b style="color:${b.lvl ? RARITY[b.lvl].c : "var(--mute)"}">${esc(b.name)}</b>
+      <span class="lv">${b.lvl ? `${RARITY[b.lvl].name} · ${b.lvl}/5` : "Nezískáno"}</span>
+      <small>${esc(b.desc)}: <b>${b.val}</b></small>
+      <small class="nx">${b.next != null ? `Další úroveň: ${b.val}/${b.next} ${esc(b.unit)}` : "Maximální úroveň"}</small>
+    </div>`).join("")}</div>`;
   }
 
   function viewMeta() {
