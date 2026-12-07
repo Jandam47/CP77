@@ -399,6 +399,8 @@
     chart: '<path class="i1" d="M4.5 20.5h15M7 20.5V12M12 20.5V7M17 20.5v-5"/><path class="i2" d="m14.5 6.5 1.8 1.8 3.4-3.6"/>',
   };
   Object.assign(WICON, {
+    globe: '<circle class="i1" cx="12" cy="12" r="8.5"/><path class="i2" d="M3.5 12h17M12 3.5c2.5 2.4 3.6 5.2 3.6 8.5s-1.1 6.1-3.6 8.5c-2.5-2.4-3.6-5.2-3.6-8.5S9.5 5.9 12 3.5z"/>',
+    tier: '<path class="i1" d="M4 5h4v4H4zM4 10.5h4v4H4zM4 16h4v4H4z"/><path class="i2" d="M10.5 7h9.5M10.5 12.5h7M10.5 18h4.5"/>',
     medal: '<circle class="i1" cx="12" cy="14" r="6"/><path class="i2" d="M8.5 3.5 10.5 9M15.5 3.5 13.5 9"/><path class="i2" d="m12 11.3.9 1.8 2 .3-1.4 1.4.3 2-1.8-1-1.8 1 .3-2-1.4-1.4 2-.3z"/>',
     clock: '<circle class="i1" cx="12" cy="12" r="8.5"/><path class="i2" d="M12 7.5V12l3 2"/><path class="i1" d="M3.5 6.5 6 4M20.5 6.5 18 4"/>',
     gear: '<circle class="i2" cx="12" cy="12" r="2.8"/><path class="i1" d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4 18 18M6 18l1.6-1.6M16.4 7.6 18 6"/><circle class="i1" cx="12" cy="12" r="6"/>',
@@ -479,7 +481,11 @@
   }
 
   const META_TREE = () => ({ label: "Meta", children: [
-    { label: "Meta News", short: "Meta News", icon: "news", color: "#00E5FF", go: "#/meta/news" },
+    { label: "Meta News", short: "Meta News", icon: "news", color: "#00E5FF", children: [
+      { label: "News", icon: "news", go: "#/meta/news" },
+      { label: "Tier list", icon: "tier", go: "#/meta/tier" },
+      { label: "Other tournaments", short: "Tournaments", icon: "globe", go: "#/meta/turnaje" },
+    ] },
     { label: "Komunita", icon: "chart", color: "#FCE80A", go: "#/meta/komunita" },
   ] });
   const PROFILE_ITEMS = () => [
@@ -520,11 +526,12 @@
     ].join("\n");
   }
 
-  async function viewMetaNews() {
-    $view.innerHTML = `<a class="back" href="#/meta">◂ Meta</a><h1>Meta News</h1><div class="loading">Načítám meta z Night City…</div>`;
+  async function viewMetaNews(part = "news") {
+    const H = { tier: "Tier list", turnaje: "Other tournaments" }[part] || "Meta News";
+    $view.innerHTML = `<a class="back" href="#/meta">◂ Meta</a><h1>${H}</h1><div class="loading">Načítám meta z Night City…</div>`;
     let R;
     try { R = await loadRadar(); }
-    catch { $view.innerHTML = `<a class="back" href="#/meta">◂ Meta</a><h1>Meta News</h1><div class="note">Meta data se připravují. Objeví se po nejbližší denní aktualizaci.</div>`; return; }
+    catch { $view.innerHTML = `<a class="back" href="#/meta">◂ Meta</a><h1>${H}</h1><div class="note">Meta data se připravují. Objeví se po nejbližší denní aktualizaci.</div>`; return; }
     const f = { color: "all", q: "", ...store.get("f-meta", {}) };
     const tierName = { S: "S", A: "A", B: "B", N: "—" };
     const render = () => {
@@ -548,25 +555,35 @@
         </div>`;
       };
       const groups = ["S", "A", "B", "N"].map(t => [t, decks.map((d, i) => [d, R.decks.indexOf(d)]).filter(([d]) => (d.tier || "N") === t)]).filter(([, a]) => a.length);
-      const news = (R.changelog || []).slice(0, 5);
+      const sub = `<p class="sub">Aktualizováno ${esc(R.updated ? dateCZ(R.updated) : "?")} · data z veřejných meta webů</p>`;
+      const sources = `<h2>Zdroje</h2>
+        <details class="mnote"><summary>${(R.sources || []).length} zdrojů</summary>${(R.sources || []).map(s => `<div class="news"><a href="${esc(s.url)}" target="_blank" rel="noopener" style="color:var(--c)">${esc(s.name)} ↗</a> ${esc(s.what || "")}</div>`).join("")}</details>`;
+      if (part === "turnaje") {
+        $view.innerHTML = `<a class="back" href="#/meta">◂ Meta</a><h1>Other tournaments</h1>${sub}
+        ${R.tourNote ? `<details class="mnote"><summary>O turnajích</summary><p>${esc(R.tourNote)}</p></details>` : ""}
+        ${(R.tournaments || []).map(t => `<div class="card"><div class="row"><div class="t">${esc(t.name)}</div><span class="tag ${t.status === "done" ? "c" : t.status === "pending" ? "v" : "l"}">${{ done: "výsledky", pending: "čeká", upcoming: "brzy" }[t.status] || esc(t.status)}</span></div>
+          <div class="meta"><span>${esc(dateCZ(t.date))}</span>${t.where ? `<span>${esc(t.where)}</span>` : ""}${t.players ? `<span>${esc(t.players)} hráčů</span>` : ""}${t.url ? `<a href="${esc(t.url)}" target="_blank" rel="noopener" style="color:var(--c)">zdroj ↗</a>` : ""}</div>
+          ${(t.results || []).length ? `<table class="tbl mres"><tbody>${t.results.map(r => `<tr><td class="rank">${esc(r.place)}.</td><td class="name">${esc(r.player)}</td><td>${esc(r.deck)}</td></tr>`).join("")}</tbody></table>` : ""}</div>`).join("") || `<div class="empty">Zatím žádné turnaje.</div>`}
+        ${sources}`;
+        return;
+      }
+      if (part === "news") {
+        const all = R.changelog || [];
+        $view.innerHTML = `<a class="back" href="#/meta">◂ Meta</a><h1>Meta News</h1>${sub}
+          ${all.length ? all.map((c, i) => `<div class="news${i ? "" : " first"}"><span class="when">${esc(dateCZ(c.date))}</span>${esc(c.text)}</div>`).join("") : `<div class="empty">Zatím žádné novinky.</div>`}
+          <p style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn ghost" href="#/meta/tier">Tier list ▸</a><a class="btn ghost" href="#/meta/turnaje">Other tournaments ▸</a></p>
+          ${sources}`;
+        return;
+      }
       $view.innerHTML = `<a class="back" href="#/meta">◂ Meta</a>
-        <h1>Meta News</h1><p class="sub">Aktualizováno ${esc(R.updated ? dateCZ(R.updated) : "?")} · data z veřejných meta webů</p>
-        ${news.length ? `<h2>Novinky</h2>${news.map((c, i) => `<div class="news${i ? "" : " first"}"><span class="when">${esc(dateCZ(c.date))}</span>${esc(c.text)}</div>`).join("")}
-          ${(R.changelog || []).length > 5 ? `<details class="mnote"><summary>Starší novinky</summary>${R.changelog.slice(5).map(c => `<div class="news"><span class="when">${esc(dateCZ(c.date))}</span>${esc(c.text)}</div>`).join("")}</details>` : ""}` : ""}
-        <h2>Tier list</h2>
+        <h1>Tier list</h1>${sub}
         ${R.tierNote ? `<details class="mnote"><summary>Jak tier vzniká</summary><p>${esc(R.tierNote)}</p></details>` : ""}
         <div class="filters"><div class="seg" id="mColor">${[["all", "Vše"], ["Y", "Žlutá"], ["R", "Červená"], ["B", "Modrá"], ["G", "Zelená"]].map(([v, l]) =>
           `<button data-v="${v}" class="${f.color === v ? "on" : ""}">${v !== "all" ? `<i class="cd ${v}"></i> ` : ""}${l}</button>`).join("")}</div>
           <input class="msearch" id="mQ" type="search" placeholder="Hledat legendu nebo deck" value="${esc(f.q)}"></div>
         ${groups.length ? groups.map(([t, arr]) => `<div class="tierhead"><span class="tb t${t}">${tierName[t]}</span>${t === "N" ? "bez hodnocení, podle popularity" : `Tier ${t}`}</div>
           ${arr.map(([d, i]) => deckHTML(d, i)).join("")}`).join("") : `<div class="empty">Nic neodpovídá filtru.</div>`}
-        <h2>Turnaje ve světě</h2>
-        ${R.tourNote ? `<details class="mnote"><summary>O turnajích</summary><p>${esc(R.tourNote)}</p></details>` : ""}
-        ${(R.tournaments || []).map(t => `<div class="card"><div class="row"><div class="t">${esc(t.name)}</div><span class="tag ${t.status === "done" ? "c" : t.status === "pending" ? "v" : "l"}">${{ done: "výsledky", pending: "čeká", upcoming: "brzy" }[t.status] || esc(t.status)}</span></div>
-          <div class="meta"><span>${esc(dateCZ(t.date))}</span>${t.where ? `<span>${esc(t.where)}</span>` : ""}${t.players ? `<span>${esc(t.players)} hráčů</span>` : ""}${t.url ? `<a href="${esc(t.url)}" target="_blank" rel="noopener" style="color:var(--c)">zdroj ↗</a>` : ""}</div>
-          ${(t.results || []).length ? `<table class="tbl mres"><tbody>${t.results.map(r => `<tr><td class="rank">${esc(r.place)}.</td><td class="name">${esc(r.player)}</td><td>${esc(r.deck)}</td></tr>`).join("")}</tbody></table>` : ""}</div>`).join("") || `<div class="empty">Zatím žádné turnaje.</div>`}
-        <h2>Zdroje</h2>
-        <details class="mnote"><summary>${(R.sources || []).length} zdrojů</summary>${(R.sources || []).map(s => `<div class="news"><a href="${esc(s.url)}" target="_blank" rel="noopener" style="color:var(--c)">${esc(s.name)} ↗</a> ${esc(s.what || "")}</div>`).join("")}</details>`;
+        ${sources}`;
       document.getElementById("mColor").onclick = e => { const b = e.target.closest("button"); if (!b) return; f.color = b.dataset.v; store.set("f-meta", f); render(); };
       const q = document.getElementById("mQ");
       q.oninput = () => { f.q = q.value; store.set("f-meta", f); clearTimeout(q._t); q._t = setTimeout(() => { const pos = q.selectionStart; render(); const n = document.getElementById("mQ"); n.focus(); n.setSelectionRange(pos, pos); }, 250); };
@@ -826,7 +843,7 @@
     const tab = { turnaj: "turnaje", hrac: "hraci", nastaveni: "profil" }[a] || a;
     document.querySelectorAll(".bottomnav a").forEach(x => x.classList.toggle("on", x.dataset.tab === tab));
     ({ turnaje: viewTournaments, turnaj: () => viewTournament(+b), hraci: viewPlayers, hrac: () => viewPlayer(b),
-       meta: () => b === "news" ? viewMetaNews() : b === "komunita" ? viewMeta() : viewMetaWheel(), tools: viewTools, profil: () => b ? viewMine(b) : viewProfile(), nastaveni: viewSettings }[a] || notFound)();
+       meta: () => ["news", "tier", "turnaje"].includes(b) ? viewMetaNews(b) : b === "komunita" ? viewMeta() : viewMetaWheel(), tools: viewTools, profil: () => b ? viewMine(b) : viewProfile(), nastaveni: viewSettings }[a] || notFound)();
     $view.scrollTop = 0;
   }
 
