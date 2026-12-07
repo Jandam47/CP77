@@ -381,3 +381,50 @@ a.card:active, a.card:hover { border-color: var(--c); background: rgba(0,229,255
 .cd-adj.drop { outline: none; }
 .cd-stats small { font-size: 13px; color: var(--mute); margin-left: 1px; }
 .cd-stats .gg.full b { color: var(--y); }
+
+/* ---------- CyberDice: vizuál z návrhu (9-slice rámy + obrázkové pozadí) ---------- */
+.cyd { background: #040404; }
+.cd-half { margin: 0 2px; gap: 4px; grid-template-columns: 56px 1fr 62px; border: 0 solid transparent; clip-path: none; background: none; }
+.cd-half.op { border-width: 22px 12px 8px; border-image: url("../assets/cd-frame-top.webp") 66 34 22 / 22px 12px 8px stretch; }
+.cd-half.me { border-width: 12px 12px 46px; border-image: url("../assets/cd-frame-bot.webp") 34 34 138 / 12px 12px 46px stretch; }
+.cd-half.me { border-color: transparent; }
+.cd-tray, .cd-stats { margin: 4px 0; border: 1.5px solid rgba(252,232,10,.6); background: rgba(4,5,6,.92);
+  clip-path: polygon(0 8px, 8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%); }
+.cd-stats { justify-content: stretch; }
+.cd-stats > div { flex: 1; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.cd-stats > div + div { border-top: 1px solid rgba(252,232,10,.28); }
+.cd-mid { margin: 4px 0; border: 1px solid rgba(252,232,10,.35);
+  background: linear-gradient(90deg, rgba(4,5,6,.6), rgba(4,5,6,.15) 65%), #05060a url("../assets/cd-art.webp") 78% center / cover no-repeat; }
+.cd-field.drop { background: rgba(252,232,10,.1); }
+.cd-svg .sh > * { fill: color-mix(in srgb, var(--dc) 13%, #050607); stroke-width: 5.5; }
+.cd-slot .cd-svg text { font-size: 31px; }
+.cd-slot[data-t="20"] .cd-svg text { fill: #fff; }
+.cd-empty { position: relative; padding: 10px 20px; max-width: 220px; color: #e6f7fa; font-size: 15px; background: rgba(4,5,6,.55); }
+.cd-empty::before, .cd-empty::after { content: ""; position: absolute; top: 0; bottom: 0; width: 8px; border: 2px solid var(--y); }
+.cd-empty::before { left: 0; border-right: 0; } .cd-empty::after { right: 0; border-left: 0; }
+.cd-adjrow { gap: 10px; padding: 0 10px 10px; }
+.cd-adj { height: 46px; border: 2px solid; font-size: 26px; font-weight: 700;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
+.cd-adj.minus { color: #ff3b5f; border-color: #ff2e57; text-shadow: 0 0 8px rgba(255,46,87,.7);
+  background: repeating-linear-gradient(-45deg, rgba(255,46,87,.45) 0 2px, transparent 2px 7px) left top / 30% 100% no-repeat,
+    repeating-linear-gradient(-45deg, rgba(255,46,87,.45) 0 2px, transparent 2px 7px) right top / 22% 100% no-repeat, rgba(90,6,20,.55); }
+.cd-adj.plus { color: #3dff8a; border-color: #2bd96e; text-shadow: 0 0 8px rgba(48,208,124,.7);
+  background: repeating-linear-gradient(-45deg, rgba(48,208,124,.45) 0 2px, transparent 2px 7px) left top / 22% 100% no-repeat,
+    repeating-linear-gradient(-45deg, rgba(48,208,124,.45) 0 2px, transparent 2px 7px) right top / 30% 100% no-repeat, rgba(6,70,30,.55); }
+.cd-adj.minus.drop { background-color: rgba(255,46,87,.4); } .cd-adj.plus.drop { background-color: rgba(48,208,124,.4); }
+.cd-bar { height: 58px; padding: 0; gap: 0; grid-template-columns: 1fr 88px 1fr;
+  background: url("../assets/cd-bar-mid.webp") center / auto 100% no-repeat, url("../assets/cd-bar-strip.webp") 0 0 / auto 100% repeat-x; }
+.cd-mode, .cd-name { align-self: center; height: 32px; padding: 0 16px; display: grid; place-items: center; font-size: 14px; letter-spacing: .16em; color: var(--y);
+  background: #0c0d07; border: 2px solid var(--y); box-shadow: inset 0 0 0 2px #0c0d07, inset 0 0 0 3px rgba(252,232,10,.35); }
+.cd-mode { justify-self: start; margin-left: 6px; clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%); padding-right: 22px; }
+.cd-name { justify-self: end; margin-right: 6px; clip-path: polygon(12px 0, 100% 0, 100% 100%, 12px 100%, 0 50%); padding-left: 22px; }
+.cd-name i { color: var(--y); }
+.cd-gear { width: 84px; height: 52px; background: transparent; box-shadow: none; clip-path: polygon(22% 0, 78% 0, 100% 50%, 78% 100%, 22% 100%, 0 50%); }
+.cd-gear svg { opacity: 0; }
+.cd-gear:active { background: rgba(255,255,255,.18); }
+.cd-gear:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+.cd-mode, .cd-name { white-space: nowrap; font-size: 13px; letter-spacing: .12em; padding: 0 10px; }
+.cd-mode { padding-right: 18px; } .cd-name { padding-left: 18px; }
+.cd-mid { background-position: 0 0, right center; }
+.cd-mode, .cd-name { display: flex; align-items: center; }
+.cd-mid { background-position: 0 0, 88% center; }
