@@ -428,3 +428,23 @@ a.card:active, a.card:hover { border-color: var(--c); background: rgba(0,229,255
 .cd-mid { background-position: 0 0, right center; }
 .cd-mode, .cd-name { display: flex; align-items: center; }
 .cd-mid { background-position: 0 0, 88% center; }
+.cd-undo { cursor: pointer; font: inherit; font-weight: 700; }
+.cd-undo:disabled { opacity: .45; cursor: default; }
+.cd-undo:not(:disabled):active { background: var(--y); color: var(--k); }
+.cd-toast { position: absolute; left: 50%; top: 50%; transform: translate(-50%, 34px); z-index: 7; max-width: 90%; padding: 8px 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background: rgba(4,5,6,.95); border: 1.5px solid var(--y); color: var(--y); font-weight: 700; font-size: 14px; letter-spacing: .04em; pointer-events: none; animation: cdfade .15s; }
+.cd-hist { position: absolute; inset: 0; z-index: 8; display: flex; flex-direction: column; gap: 10px; padding: calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));
+  background: rgba(3,4,5,.97); --dc: var(--y); animation: cdfade .15s; }
+.cd-hhead { display: flex; align-items: baseline; justify-content: space-between; border-bottom: 2px solid var(--y); padding-bottom: 6px; }
+.cd-hhead h2 { margin: 0; color: var(--y); font-size: 24px; letter-spacing: .1em; text-transform: uppercase; }
+.cd-hhead span { color: var(--mute); font-size: 13px; letter-spacing: .1em; }
+.cd-hist ol { flex: 1; min-height: 0; overflow-y: auto; margin: 0; padding: 0; list-style: none; touch-action: pan-y; overscroll-behavior: contain; }
+.cd-hist li { display: grid; grid-template-columns: auto auto 1fr; gap: 10px; align-items: baseline; padding: 9px 4px; border-bottom: 1px solid rgba(0,229,255,.1); font-size: 16px; }
+.cd-hist li.last { background: rgba(252,232,10,.06); }
+.cd-hist time { color: var(--mute); font-size: 12px; font-variant-numeric: tabular-nums; }
+.cd-hist .who { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; padding: 1px 6px; color: var(--k); background: var(--y); }
+.cd-hist li.op .who { background: var(--c); }
+.cd-hist li.none { display: block; color: var(--mute); text-align: center; border: 0; padding: 30px 0; }
+.cd-hist .cd-ract { justify-content: center; flex-wrap: wrap; }
+.cd-ract button:disabled { opacity: .4; }
+.cyd { touch-action: auto; } .cd-half, .cd-bar { touch-action: none; }

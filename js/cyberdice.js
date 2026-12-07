@@ -42,10 +42,25 @@
 
   function open(api) {
     if (root) return;
-    const S = Object.assign({ mode: "sim", players: 2, flip: false, anim: true, dice: [] }, api.store.get("cyberdice", {}));
+    const S = Object.assign({ mode: "sim", players: 2, flip: false, anim: true, dice: [], hist: [] }, api.store.get("cyberdice", {}));
+    if (!Array.isArray(S.hist)) S.hist = [];
     S.dice = (S.dice || []).filter(d => TYPES.includes(d.t) && d.v >= 1 && d.v <= d.t);
     let seq = S.dice.reduce((m, d) => Math.max(m, d.id), 0), fresh = null, busy = false;
     const save = () => api.store.set("cyberdice", S);
+    const who = side => S.players === 1 ? "" : side === "me" ? "Já" : "Soupeř";
+    // každá změna stolu jde přes act(): uloží snímek pro „Zpět“ a řádek do historie
+    function act(side, text, fn) {
+      const before = JSON.parse(JSON.stringify(S.dice));
+      fn();
+      S.hist.push({ at: Date.now(), side, text, before });
+      if (S.hist.length > 60) S.hist.splice(0, S.hist.length - 60);
+      save(); render();
+    }
+    function undo() {
+      const h = S.hist.pop(); if (!h) return;
+      S.dice = h.before; save(); render(); navigator.vibrate?.(15);
+      return h;
+    }
     const sideEl = side => root.querySelector(`.cd-half.${side}`);
     const owned = (side, t) => S.dice.some(d => d.owner === side && d.t === t);
     const locked = side => !owned(side, 20) && TYPES.slice(0, 5).some(t => !owned(side, t));
@@ -90,7 +105,7 @@
       root.innerHTML = `${S.players === 2 ? half("op") : ""}
         <div class="cd-bar"><span class="cd-mode">${S.mode === "sim" ? "SIMULÁTOR" : "TRACKER"}</span>
           <button class="cd-gear" type="button" aria-label="Nastavení CyberDice">${GEAR}</button>
-          <span class="cd-name">CYBER<i>DICE</i></span></div>
+          <button class="cd-name cd-undo" type="button" ${S.hist.length ? "" : "disabled"} aria-label="Zpět o krok${S.hist.length ? ": " + esc(S.hist[S.hist.length - 1].text) : ""}">↶ ZPĚT</button></div>
         ${half("me")}`;
       fresh = null;
     }
@@ -155,7 +170,7 @@
         show(v); spinning = false;
         ov.classList.remove("spinning"); ov.classList.add("landed");
         navigator.vibrate?.([20, 40, 30]);
-        setTimeout(() => done(() => opts.onPick(v)), 650);
+        setTimeout(() => done(() => opts.onPick(v, true)), 650);
       }
 
       const born = performance.now();
@@ -172,7 +187,7 @@
           return done(opts.onCancel);
         }
         const s = e.target.closest(".sec");
-        if (s) { show(+s.dataset.v); ov.classList.add("landed"); return setTimeout(() => done(() => opts.onPick(+s.dataset.v)), 220); }
+        if (s) { show(+s.dataset.v); ov.classList.add("landed"); return setTimeout(() => done(() => opts.onPick(+s.dataset.v, false)), 220); }
         if (e.target === ov) done(opts.onCancel);
       });
       if (opts.roll) spin();
@@ -181,7 +196,9 @@
     // ------------------------------------------------ akce
     function place(side, t) {
       if (owned(side, t) || (t === 20 && locked(side))) return;
-      const add = v => { const d = { id: ++seq, t, owner: side, side, v }; S.dice.push(d); fresh = d.id; save(); render(); };
+      const add = (v, rolled = S.mode === "sim") => act(side, `d${t}: ${rolled ? "hod" : "nastaveno"} ${v}`, () => {
+        const d = { id: ++seq, t, owner: side, side, v }; S.dice.push(d); fresh = d.id;
+      });
       if (S.mode === "sim") {
         if (!S.anim) return add(rand(t));
         return ring(side, t, { roll: true, onPick: add });
@@ -191,8 +208,8 @@
     function edit(d) {
       ring(d.side, d.t, {
         value: d.v,
-        onPick: v => { d.v = v; fresh = d.id; save(); render(); },
-        onRemove: () => { S.dice = S.dice.filter(x => x !== d); save(); render(); },
+        onPick: (v, rolled) => act(d.side, `d${d.t}: ${d.v} → ${v}${rolled ? " (přehozeno)" : ""}`, () => { d.v = v; fresh = d.id; }),
+        onRemove: () => act(d.side, `d${d.t} (${d.v}) vrácena do zásobníku`, () => { S.dice = S.dice.filter(x => x !== d); }),
       });
     }
 
@@ -245,10 +262,13 @@
       if (tg.zone === "adj") {
         const v = Math.min(d.t, Math.max(1, d.v + tg.d));
         if (v === d.v) { navigator.vibrate?.([10, 30, 10]); return; }
-        d.v = v; fresh = d.id; save(); render(); navigator.vibrate?.(15); return;
+        act(d.side, `d${d.t}: ${d.v} → ${v} (${tg.d > 0 ? "+1" : "−1"})`, () => { d.v = v; fresh = d.id; }); navigator.vibrate?.(15); return;
       }
-      if (tg.zone === "tray") { S.dice = S.dice.filter(x => x !== d); save(); return render(); }
-      if (tg.side !== d.side) { d.side = tg.side; fresh = d.id; save(); render(); navigator.vibrate?.(25); }
+      if (tg.zone === "tray") return act(d.side, `d${d.t} (${d.v}) vrácena do zásobníku`, () => { S.dice = S.dice.filter(x => x !== d); });
+      if (tg.side !== d.side) {
+        act(tg.side, `d${d.t} (${d.v}) ${d.owner === tg.side ? "vzata zpět" : "ukradena"}`, () => { d.side = tg.side; fresh = d.id; });
+        navigator.vibrate?.(25);
+      }
     });
     root.addEventListener("pointercancel", reset);
     root.addEventListener("contextmenu", e => e.preventDefault());
@@ -262,7 +282,9 @@
 
     // ------------------------------------------------ ozubené kolečko → choose wheel
     root.addEventListener("click", e => {
-      if (!e.target.closest(".cd-gear") || busy) return;
+      if (busy) return;
+      if (e.target.closest(".cd-undo")) { const h = undo(); if (h) toast(`Vráceno: ${h.text}`); return; }
+      if (!e.target.closest(".cd-gear")) return;
       const set = fn => () => { fn(); save(); render(); };
       const items = [
         { label: "Režim", short: S.mode === "sim" ? "Simulátor" : "Tracker", icon: "dice", color: "#00E5FF", children: [
@@ -275,13 +297,44 @@
         ] },
         S.players === 2 && { label: "Otočit horní část", short: "Otočit", icon: "flip", color: "#a855f7", run: set(() => { S.flip = !S.flip; }) },
         { label: S.anim ? "Animace zapnutá" : "Animace vypnutá", short: S.anim ? "Animace ZAP" : "Animace VYP", icon: "play", color: "#30a46c", run: set(() => { S.anim = !S.anim; }) },
+        { label: "Historie", icon: "clock", color: "#f59e0b", run: history },
         { label: "Restart", icon: "restart", color: "#FF2E57", children: [
-          { label: "Smazat všechny kostky", short: "Ano, restart", icon: "restart", color: "#FF2E57", run: set(() => { S.dice = []; seq = 0; }) },
+          { label: "Smazat všechny kostky", short: "Ano, restart", icon: "restart", color: "#FF2E57", run: () => act("", "Restart stolu", () => { S.dice = []; }) },
         ] },
         { label: "Zavřít CyberDice", short: "Zavřít", icon: "exit", color: "#7d9aa1", run: () => { close(); api.onExit(); } },
       ].filter(Boolean);
       api.openWheel({ label: "CyberDice", children: items }, { title: "CyberDice", hint: "Nastavení" });
     });
+
+    function toast(msg) {
+      root.querySelector(".cd-toast")?.remove();
+      const t = document.createElement("div"); t.className = "cd-toast"; t.textContent = msg; t.setAttribute("role", "status");
+      root.append(t); setTimeout(() => t.remove(), 1800);
+    }
+
+    function history() {
+      busy = true;
+      const ov = document.createElement("div");
+      ov.className = "cd-hist"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "Historie");
+      const time = ms => new Date(ms).toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      const draw = () => {
+        const rows = S.hist.slice().reverse().map((h, i) => `<li class="${h.side || "all"}${i === 0 ? " last" : ""}">
+          <time>${time(h.at)}</time>${who(h.side) ? `<span class="who">${who(h.side)}</span>` : ""}<span class="txt">${esc(h.text)}</span></li>`).join("");
+        ov.innerHTML = `<div class="cd-hhead"><h2>Historie</h2><span>${S.hist.length} ${S.hist.length === 1 ? "krok" : S.hist.length < 5 && S.hist.length ? "kroky" : "kroků"}</span></div>
+          <ol>${rows || `<li class="none">Zatím žádný hod ani změna.</li>`}</ol>
+          <div class="cd-ract"><button type="button" data-a="undo" ${S.hist.length ? "" : "disabled"}>↶ Zpět o krok</button>
+          <button type="button" data-a="clear" ${S.hist.length ? "" : "disabled"}>Vymazat</button>
+          <button type="button" data-a="x">Zavřít</button></div>`;
+      };
+      ov.addEventListener("click", e => {
+        e.stopPropagation();
+        const a = e.target.closest("button")?.dataset.a; if (!a) return;
+        if (a === "undo") { undo(); draw(); return; }
+        if (a === "clear") { S.hist = []; save(); render(); draw(); return; }
+        ov.remove(); busy = false;
+      });
+      draw(); root.append(ov);
+    }
 
     render();
   }
