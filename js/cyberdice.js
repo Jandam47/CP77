@@ -46,7 +46,7 @@
     const S = Object.assign({ mode: "sim", players: 2, flip: false, anim: true, dice: [], hist: [] }, api.store.get("cyberdice", {}));
     if (!Array.isArray(S.hist)) S.hist = [];
     S.dice = (S.dice || []).filter(d => TYPES.includes(d.t) && d.v >= 1 && d.v <= d.t);
-    let seq = S.dice.reduce((m, d) => Math.max(m, d.id), 0), fresh = null, busy = false;
+    let seq = S.dice.reduce((m, d) => Math.max(m, d.id), 0), fresh = null, busy = false, hov = null;
     const save = () => api.store.set("cyberdice", S);
     const who = side => S.players === 1 ? "" : side === "me" ? "Já" : "Soupeř";
     // každá změna stolu jde přes act(): uloží snímek pro „Zpět“ a řádek do historie
@@ -84,7 +84,7 @@
       }).join("");
       const dice = mine.map(d => `<div class="cd-die${d.v % 2 ? " odd" : " even"}${d.owner !== side ? " stolen" : ""}${d.id === fresh ? " fresh" : ""}"
           data-id="${d.id}" role="button" tabindex="0" aria-label="d${d.t}, hodnota ${d.v}${d.owner !== side ? ", ukradená" : ""}">
-          <span class="cd-pe">${d.v % 2 ? "LICHÁ" : "SUDÁ"}</span>${dieSVG(d.t, d.v)}${d.owner !== side ? '<span class="cd-st" title="Ukradená soupeři">⇄</span>' : ""}</div>`).join("");
+          <span class="cd-pe">${d.v % 2 ? "LICHÁ" : "SUDÁ"}</span>${dieSVG(d.t, d.v)}${d.owner !== side ? '<span class="cd-st" title="Ukradená soupeři">⇄</span>' : ""}<span class="cd-dt" style="color:${COL[d.t]}">D${d.t}</span></div>`).join("");
       const hint = S.mode === "sim" ? "Přetáhni kostku zleva sem a hoď" : "Přetáhni kostku zleva sem a nastav hodnotu";
       return `<section class="cd-half ${side}" data-side="${side}">
         <div class="cd-tray">${slots}</div>
@@ -110,6 +110,8 @@
           <button class="cd-name cd-undo" type="button" ${S.hist.length ? "" : "disabled"} aria-label="Zpět o krok${S.hist.length ? ": " + esc(S.hist[S.hist.length - 1].text) : ""}">↶ ZPĚT</button></div>
         ${half("me")}`;
       fresh = null;
+      if (hov) root.append(hov); // otevřená historie musí přežít překreslení
+      else if (busy && !root.querySelector(".cd-ring")) busy = false;
     }
 
     // ------------------------------------------------ kolo s výsečemi (hod / ruční volba)
@@ -232,6 +234,7 @@
     const reset = () => { ghost?.remove(); ghost = null; mark(null); drag?.src.classList.remove("dragging"); drag = null; };
 
     root.addEventListener("pointerdown", e => {
+      if (busy && !hov && !root.querySelector(".cd-ring")) busy = false; // pojistka proti zaseknutí
       if (busy || drag || e.button > 0) return;
       const src = e.target.closest(".cd-slot:not(.used):not(.lock), .cd-die");
       if (!src) return;
@@ -284,6 +287,7 @@
 
     // ------------------------------------------------ ozubené kolečko → choose wheel
     root.addEventListener("click", e => {
+      if (busy && !hov && !root.querySelector(".cd-ring")) busy = false;
       if (busy) return;
       if (e.target.closest(".cd-undo")) { const h = undo(); if (h) toast(`Vráceno: ${h.text}`); return; }
       if (!e.target.closest(".cd-gear")) return;
@@ -316,7 +320,7 @@
 
     function history() {
       busy = true;
-      const ov = document.createElement("div");
+      const ov = hov = document.createElement("div");
       ov.className = "cd-hist"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "Historie");
       const time = ms => new Date(ms).toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
       const draw = () => {
@@ -333,7 +337,7 @@
         const a = e.target.closest("button")?.dataset.a; if (!a) return;
         if (a === "undo") { undo(); draw(); return; }
         if (a === "clear") { S.hist = []; save(); render(); draw(); return; }
-        ov.remove(); busy = false;
+        ov.remove(); hov = null; busy = false;
       });
       draw(); root.append(ov);
     }
