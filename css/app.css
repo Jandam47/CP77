@@ -10,7 +10,7 @@
   --mute: #7d9aa1;
   --red: #FF2E57;
   --nav-h: 76px;
-  --top-h: 64px;
+  --top-h: 78px;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--k); color: var(--txt);
@@ -28,7 +28,7 @@ button { font: inherit; color: inherit; }
 /* ---------- top bar ---------- */
 .topbar { position: relative; z-index: 2; height: var(--top-h); flex: none; display: flex; align-items: center; gap: 10px; padding: 6px 10px 0 14px; }
 .brand { height: 100%; display: flex; align-items: center; }
-.brand img { height: 52px; width: auto; display: block; }
+.brand img { height: 70px; width: auto; display: block; }
 .topbar-deco { display: flex; gap: 5px; margin-left: 4px; flex: 1; }
 .topbar-deco i { width: 9px; height: 16px; background: var(--y); transform: skewX(-30deg); opacity: .9; }
 .user-chip { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px 0 12px; border: 2px solid var(--c);
@@ -269,3 +269,21 @@ a.card:active, a.card:hover { border-color: var(--c); background: rgba(0,229,255
 .pbadge { position: absolute; top: 8px; right: 10px; min-width: 20px; height: 20px; padding: 0 5px; background: var(--y); color: #0a0a0a; font-style: normal; font-weight: 700; font-size: 12px; line-height: 20px; text-align: center; border-radius: 10px; }
 .cw-badge circle { fill: var(--y); stroke: #0a1114; stroke-width: 2; }
 .cw-badge text { fill: #0a0a0a; font-weight: 700; font-size: 11px; text-anchor: middle; pointer-events: none; }
+
+/* ---------- unofficial ---------- */
+.topbar-mid { flex: 1; display: flex; align-items: center; min-width: 0; overflow: hidden; padding: 0 6px; }
+.unoff { display: inline-block; color: var(--y); border: 1.5px solid var(--y); padding: 2px 8px; font-weight: 700; font-size: 11px; letter-spacing: .18em;
+  transform: skewX(-12deg); white-space: nowrap; }
+@media (max-width: 400px) { .unoff { font-size: 9px; letter-spacing: .08em; padding: 2px 5px; } }
+@media (max-width: 350px) { .unoff { font-size: 8px; letter-spacing: .04em; } }
+.disclaimer { margin-top: 22px; font-size: 13px; color: var(--mute); border-top: 1px solid var(--c-dim); padding-top: 10px; }
+
+/* ---------- banner v záhlaví ---------- */
+.topbar { height: auto; display: block; padding: 6px 6px 0; }
+.topbar .brand { display: block; height: auto; }
+.topbar .brand img { display: block; width: 100%; height: auto; }
+.topbar .user-chip { position: absolute; top: 12px; right: 12px; height: 32px; font-size: 12px; padding: 0 10px 0 8px; max-width: 48%;
+  background: rgba(5,6,7,.82); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+.topbar .user-chip.on { background: var(--y); }
+.topbar .user-chip svg { width: 15px; height: 15px; }
+@media (min-width: 560px) { .topbar .user-chip { top: 16px; right: 18px; height: 36px; font-size: 14px; } }

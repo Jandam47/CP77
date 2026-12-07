@@ -389,7 +389,8 @@
         ${byVenue.map(([n, c]) => `<div class="tile"><b>${c}</b><span>${esc(n)}</span></div>`).join("")}
       </div>
       <h2>Připravujeme</h2>
-      <div class="note">Decklisty k turnajům, nejhranější barvy a legendy, úspěšnost decků a card pool z limitedů (co se otevřelo a kdo si to vzal).</div>`;
+      <div class="note">Decklisty k turnajům, nejhranější barvy a legendy, úspěšnost decků a card pool z limitedů (co se otevřelo a kdo si to vzal).</div>
+      <p class="disclaimer">CP77 je neoficiální fanouškovský web české komunity. Není spojený s vydavatelem Cyberpunk TCG ani se společností CD PROJEKT; názvy a značky Cyberpunk patří jejich vlastníkům. Výsledky turnajů pocházejí z melee.gg.</p>`;
   }
 
   // ---------------------------------------------------------------- meta: choose wheel + Meta News
