@@ -448,3 +448,7 @@ a.card:active, a.card:hover { border-color: var(--c); background: rgba(0,229,255
 .cd-hist .cd-ract { justify-content: center; flex-wrap: wrap; }
 .cd-ract button:disabled { opacity: .4; }
 .cyd { touch-action: auto; } .cd-half, .cd-bar { touch-action: none; }
+/* CyberDice: žádný výběr textu ani „Klepnutím vyhledat“ (Android) – ani v CyberDice, ani ve stránce pod ním */
+html.cd-open, html.cd-open body, .cyd, .cyd * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+html.cd-open .shell { visibility: hidden; }
+.cyd * { -webkit-tap-highlight-color: transparent; }

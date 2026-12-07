@@ -36,6 +36,7 @@
 
   function close() {
     root?.remove(); root = null;
+    document.documentElement.classList.remove("cd-open");
     document.querySelector(".cd-ghost")?.remove();
     lock?.release?.().catch(() => {}); lock = null;
   }
@@ -69,6 +70,7 @@
     root.setAttribute("role", "application");
     root.setAttribute("aria-label", "CyberDice");
     document.body.append(root);
+    document.documentElement.classList.add("cd-open");
     navigator.wakeLock?.request("screen").then(l => { lock = l; }).catch(() => {});
 
     function half(side) {
