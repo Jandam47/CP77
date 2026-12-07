@@ -71,12 +71,17 @@
       const hint = S.mode === "sim" ? "Přetáhni kostku zleva sem a hoď" : "Přetáhni kostku zleva sem a nastav hodnotu";
       return `<section class="cd-half ${side}" data-side="${side}">
         <div class="cd-tray">${slots}</div>
-        <div class="cd-field">${dice || `<p class="cd-empty">${hint}</p>`}</div>
+        <div class="cd-mid">
+          <div class="cd-field">${dice || `<p class="cd-empty">${hint}</p>`}</div>
+          <div class="cd-adjrow">
+            <div class="cd-adj minus" data-d="-1" title="Přetáhni sem kostku: −1"><b>−1</b></div>
+            <div class="cd-adj plus" data-d="1" title="Přetáhni sem kostku: +1"><b>+1</b></div>
+          </div></div>
         <div class="cd-stats">
           <div class="sc"><i>⭐</i><b>${sum}</b><span>SC</span></div>
           <div><b>${odd}</b><span>Liché</span></div>
           <div><b>${mine.length - odd}</b><span>Sudé</span></div>
-          <div><b>${mine.length}</b><span>Gigy</span></div>
+          <div class="gg${mine.length >= 7 ? " full" : ""}"><b>${mine.length}<small>/7</small></b><span>Gigy</span></div>
         </div></section>`;
     }
 
@@ -192,9 +197,16 @@
     let drag = null, ghost = null, over = null;
     const target = (x, y) => {
       const el = document.elementFromPoint(x, y), h = el?.closest?.(".cd-half");
-      return h ? { side: h.dataset.side, zone: el.closest(".cd-tray") ? "tray" : "field", el: h.querySelector(".cd-field") } : null;
+      if (!h) return null;
+      const adj = el.closest(".cd-adj");
+      if (adj) return { side: h.dataset.side, zone: "adj", d: +adj.dataset.d, el: adj };
+      return { side: h.dataset.side, zone: el.closest(".cd-tray") ? "tray" : "field", el: h.querySelector(".cd-field") };
     };
-    const mark = tg => { if (over && over !== tg?.el) over.classList.remove("drop"); over = tg?.zone === "field" ? tg.el : null; over?.classList.add("drop"); };
+    const mark = tg => {
+      const el = tg && (tg.zone === "field" || (tg.zone === "adj" && drag?.src.classList.contains("cd-die"))) ? tg.el : null;
+      if (over && over !== el) over.classList.remove("drop");
+      over = el; over?.classList.add("drop");
+    };
     const reset = () => { ghost?.remove(); ghost = null; mark(null); drag?.src.classList.remove("dragging"); drag = null; };
 
     root.addEventListener("pointerdown", e => {
@@ -227,6 +239,11 @@
       if (!moved) return d ? edit(d) : place(side, +src.dataset.t);
       if (!tg) return;
       if (!d) { if (tg.side === side && tg.zone === "field") place(side, +src.dataset.t); return; }
+      if (tg.zone === "adj") {
+        const v = Math.min(d.t, Math.max(1, d.v + tg.d));
+        if (v === d.v) { navigator.vibrate?.([10, 30, 10]); return; }
+        d.v = v; fresh = d.id; save(); render(); navigator.vibrate?.(15); return;
+      }
       if (tg.zone === "tray") { S.dice = S.dice.filter(x => x !== d); save(); return render(); }
       if (tg.side !== d.side) { d.side = tg.side; fresh = d.id; save(); render(); navigator.vibrate?.(25); }
     });

@@ -315,7 +315,8 @@ a.card:active, a.card:hover { border-color: var(--c); background: rgba(0,229,255
 .cd-svg .sh.in > * { fill: none; stroke-width: 2; opacity: .35; filter: none; }
 .cd-svg text { fill: #fff; font: 700 38px "Rajdhani", sans-serif; text-anchor: middle; dominant-baseline: central; }
 .cd-slot .cd-svg text { fill: var(--dc); font-size: 30px; }
-.cd-field { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 18px 12px; padding: 16px 6px 8px; overflow: hidden; transition: background .15s; }
+.cd-mid { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.cd-field { flex: 1; min-height: 0; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 18px 12px; padding: 16px 6px 8px; overflow: hidden; transition: background .15s; }
 .cd-field.drop { background: rgba(252,232,10,.07); outline: 2px dashed var(--y); outline-offset: -6px; }
 .cd-die { position: relative; width: clamp(52px, 15vw, 76px); aspect-ratio: 1; cursor: pointer; }
 .cd-die.dragging, .cd-slot.dragging { opacity: .2; }
@@ -367,3 +368,16 @@ a.card:active, a.card:hover { border-color: var(--c); background: rgba(0,229,255
 @keyframes cdland { 0%, 100% { transform: scale(1); } 45% { transform: scale(1.22); } }
 @keyframes cdfade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .cd-ring.spinning .spin-ring, .cd-die.fresh .cd-svg, .cd-ring.landed .ctr { animation: none; } }
+
+.cd-adjrow { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 8px 8px; }
+.cd-adj { height: 44px; display: grid; place-items: center; border: 1.5px dashed; font-size: 20px; letter-spacing: .06em; transition: background .12s, transform .12s;
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
+.cd-adj.minus { color: var(--red); border-color: rgba(255,46,87,.6); background: rgba(255,46,87,.05); }
+.cd-adj.plus { color: #30d07c; border-color: rgba(48,208,124,.6); background: rgba(48,208,124,.05); }
+.cd-adj.drop { transform: scale(1.04); border-style: solid; }
+.cd-adj.minus.drop { background: rgba(255,46,87,.25); }
+.cd-adj.plus.drop { background: rgba(48,208,124,.25); }
+.cd-adj.drop, .cd-field.drop { outline-offset: -6px; }
+.cd-adj.drop { outline: none; }
+.cd-stats small { font-size: 13px; color: var(--mute); margin-left: 1px; }
+.cd-stats .gg.full b { color: var(--y); }
