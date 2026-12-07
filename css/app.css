@@ -287,3 +287,10 @@ a.card:active, a.card:hover { border-color: var(--c); background: rgba(0,229,255
 .topbar .user-chip.on { background: var(--y); }
 .topbar .user-chip svg { width: 15px; height: 15px; }
 @media (min-width: 560px) { .topbar .user-chip { top: 16px; right: 18px; height: 36px; font-size: 14px; } }
+
+/* ---------- rámeček z návrhu (obrázek) ---------- */
+.shell::before { display: none; }
+.frame { position: relative; z-index: 1; flex: 1; min-height: 0; display: flex; margin: 4px 0 6px;
+  background: #020405 url("../assets/cp77-frame.webp") center / 100% 100% no-repeat;
+  padding: clamp(24px, 5.5vw, 40px) clamp(20px, 7vw, 50px) clamp(22px, 4.5vw, 36px) clamp(22px, 7.5vw, 54px); }
+.frame > .panel { flex: 1; margin: 0; border: 0; clip-path: none; background: none; padding: 6px 4px 16px; }
