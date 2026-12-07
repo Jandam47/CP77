@@ -222,57 +222,62 @@
       <div class="p ${w2 ? "w" : ""}">${plink(m.p2_id)}</div></div>`;
   }
 
-  function viewPlayer(name) {
-    const p = M.playerByName[String(name).toLowerCase()];
-    if (!p) return notFound();
-    const pid = p.id;
+  // ---------------------------------------------------------------- hráč: data + sekce
+  function playerData(pid) {
     const myTs = D.tournaments.filter(t => (M.matchesByT[t.id] || []).some(m => involves(m, pid)));
     const all = leaderboard(D.tournaments);
     const me = all.find(r => r.pid === pid) || { pts: 0, w: 0, d: 0, l: 0, gw: 0, gl: 0, ev: new Set(), wins: 0 };
     const rankAll = all.findIndex(r => r.pid === pid) + 1;
     const fmtStats = fmt => leaderboard(D.tournaments.filter(t => t.format === fmt)).find(r => r.pid === pid);
-    const c = fmtStats("constructed"), l = fmtStats("limited");
-    // head to head
     const h2h = {};
     for (const t of myTs) for (const m of M.matchesByT[t.id]) if (involves(m, pid)) {
       const o = outcome(m, pid); if (o.opp == null) continue;
       const h = (h2h[o.opp] ||= { opp: o.opp, w: 0, d: 0, l: 0 }); h[o.r.toLowerCase()]++;
     }
-    const h2hRows = Object.values(h2h).sort((a, b) => (b.w + b.d + b.l) - (a.w + a.d + a.l) || b.w - a.w);
-    const badges = badgeStats(pid, myTs, all);
+    return { pid, myTs, all, me, rankAll, c: fmtStats("constructed"), l: fmtStats("limited"),
+      h2hRows: Object.values(h2h).sort((a, b) => (b.w + b.d + b.l) - (a.w + a.d + a.l) || b.w - a.w) };
+  }
+  const statsHTML = d => `<div class="tiles">
+      <div class="tile"><b>${d.me.pts}</b><span>Body</span></div>
+      <div class="tile"><b>${d.rankAll || "–"}</b><span>Pořadí</span></div>
+      <div class="tile"><b>${d.me.ev.size}</b><span>Turnaje</span></div>
+      <div class="tile"><b>${d.me.wins}</b><span>Výhry turnajů</span></div>
+      <div class="tile"><b>${d.me.w}-${d.me.d}-${d.me.l}</b><span>V-R-P</span></div>
+      <div class="tile"><b>${winPct(d.me)}</b><span>Úspěšnost</span></div>
+      <div class="tile"><b>${d.c ? d.c.pts : 0}</b><span>Constructed</span></div>
+      <div class="tile"><b>${d.l ? d.l.pts : 0}</b><span>Limited</span></div>
+    </div>`;
+  const h2hHTML = d => d.h2hRows.length ? `<table class="tbl"><thead><tr><th>Soupeř</th><th class="num">V</th><th class="num">R</th><th class="num">P</th></tr></thead><tbody>
+      ${d.h2hRows.map(h => `<tr class="link" data-href="#/hrac/${encodeURIComponent(M.player[h.opp].melee_username)}">
+        <td class="name">${esc(pname(h.opp))}${verified(h.opp)}</td>
+        <td class="num" style="color:var(--y)">${h.w}</td><td class="num">${h.d}</td><td class="num" style="color:var(--red)">${h.l}</td></tr>`).join("")}
+    </tbody></table>` : `<div class="empty">Zatím žádné zápasy.</div>`;
+  const historyHTML = d => d.myTs.length ? d.myTs.map(t => {
+      const pos = t._results.findIndex(r => r.pid === d.pid) + 1, rr = t._results.find(r => r.pid === d.pid) || {};
+      return `<a class="card" href="#/turnaj/${t.id}"><div class="row"><div class="t">${esc(shortName(t))}</div>
+        <div class="win">${pos === 1 ? "🏆 " : ""}${pos}. místo</div></div>
+        <div class="meta"><span>${dateCZ(t.date)}</span><span>${esc(M.venue[t.venue_id]?.name)}</span>${fmtTag(t.format)}<span>${rr.w ?? 0}-${rr.d ?? 0}-${rr.l ?? 0}</span></div></a>`;
+    }).join("") : `<div class="empty">Zatím žádné turnaje.</div>`;
+  const VERIFIED_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 20 5v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5l8-3Z"/><path class="tick" d="m8.2 12.2 2.6 2.6 5-5.2"/></svg>';
+  const verifiedEmblem = on => `<span class="vemb${on ? " on" : ""}" title="${on ? "Ověřený profil" : "Neověřený profil"}" role="img" aria-label="${on ? "Ověřený profil" : "Neověřený profil"}">${VERIFIED_SVG}</span>`;
+  const grp = (title, body, open = false) => `<details class="grp"${open ? " open" : ""}><summary>${title}</summary><div class="grp-body">${body}</div></details>`;
 
-    $view.innerHTML = `
-      <a class="back" href="#/hraci">◂ Žebříček</a>
-      <h1>${esc(pname(pid))}</h1>
-      <p class="sub">${rankAll ? `#${rankAll} v celkovém žebříčku` : "Zatím bez bodů"} · melee: ${esc(p.melee_username)}
-        ${p.user_id ? `<br><span class="ver-line">✓ Ověřený hráč${M.nickByUser[p.user_id] && M.nickByUser[p.user_id] !== p.melee_username ? ` · na CP77 jako ${esc(M.nickByUser[p.user_id])}` : ""}</span>` : ""}</p>
-      <div class="tiles">
-        <div class="tile"><b>${me.pts}</b><span>Body</span></div>
-        <div class="tile"><b>${me.ev.size}</b><span>Turnaje</span></div>
-        <div class="tile"><b>${me.wins}</b><span>Výhry turnajů</span></div>
-        <div class="tile"><b>${me.w}-${me.d}-${me.l}</b><span>V-R-P</span></div>
-        <div class="tile"><b>${winPct(me)}</b><span>Úspěšnost</span></div>
-      </div>
-      <div class="tiles">
-        <div class="tile"><b>${c ? c.pts : 0}</b><span>Constructed body</span></div>
-        <div class="tile"><b>${l ? l.pts : 0}</b><span>Limited body</span></div>
-      </div>
-      <h2>Odznaky</h2>
-      ${badgesHTML(badges)}
-      <h2>Head-to-head</h2>
-      ${h2hRows.length ? `<table class="tbl"><thead><tr><th>Soupeř</th><th class="num">V</th><th class="num">R</th><th class="num">P</th></tr></thead><tbody>
-        ${h2hRows.map(h => `<tr class="link" data-href="#/hrac/${encodeURIComponent(M.player[h.opp].melee_username)}">
-          <td class="name">${esc(pname(h.opp))}</td>
-          <td class="num" style="color:var(--y)">${h.w}</td><td class="num">${h.d}</td><td class="num" style="color:var(--red)">${h.l}</td></tr>`).join("")}
-      </tbody></table>` : `<div class="empty">Zatím žádné zápasy.</div>`}
-      <h2>Turnaje</h2>
-      ${myTs.map(t => {
-        const pos = t._results.findIndex(r => r.pid === pid) + 1;
-        const rr = t._results.find(r => r.pid === pid) || {};
-        return `<a class="card" href="#/turnaj/${t.id}"><div class="row"><div class="t">${esc(shortName(t))}</div>
-          <div class="win">${pos === 1 ? "🏆 " : ""}${pos}. místo</div></div>
-          <div class="meta"><span>${dateCZ(t.date)}</span><span>${esc(M.venue[t.venue_id]?.name)}</span>${fmtTag(t.format)}<span>${rr.w ?? 0}-${rr.d ?? 0}-${rr.l ?? 0}</span></div></a>`;
-      }).join("")}`;
+  function playerHead(p, d, back) {
+    const nick = p.user_id && M.nickByUser[p.user_id];
+    return `${back || ""}<div class="phead"><div><h1>${esc(pname(p.id))}</h1>
+        <p class="sub">${d.rankAll ? `#${d.rankAll} v celkovém žebříčku` : "Zatím bez bodů"} · melee: ${esc(p.melee_username)}${nick && nick !== p.melee_username ? ` · na CP77 jako ${esc(nick)}` : ""}</p></div>
+        ${verifiedEmblem(!!p.user_id)}</div>`;
+  }
+
+  function viewPlayer(name) {
+    const p = M.playerByName[String(name).toLowerCase()];
+    if (!p) return notFound();
+    const d = playerData(p.id);
+    $view.innerHTML = playerHead(p, d, `<a class="back" href="#/hraci">◂ Žebříček</a>`) +
+      grp("Statistika", statsHTML(d)) +
+      (p.user_id ? grp("Odznaky", badgesHTML(badgeStats(p.id, d.myTs, d.all))) : "") +
+      grp("Head-to-head", h2hHTML(d)) +
+      grp(`Turnaje <small>${d.myTs.length}</small>`, historyHTML(d));
     bindRowLinks();
   }
   const winPct = r => { const n = r.w + r.d + r.l; return n ? Math.round((r.w / n) * 100) + " %" : "–"; };
@@ -393,6 +398,11 @@
     news: '<path class="i1" d="M4.5 5h11a1.5 1.5 0 0 1 1.5 1.5V19H6a1.5 1.5 0 0 1-1.5-1.5V5z"/><path class="i2" d="M17 9h2.5v8.5a1.5 1.5 0 0 1-3 0"/><path class="i1" d="M7.5 8.5h6M7.5 11.5h6M7.5 14.5h4"/>',
     chart: '<path class="i1" d="M4.5 20.5h15M7 20.5V12M12 20.5V7M17 20.5v-5"/><path class="i2" d="m14.5 6.5 1.8 1.8 3.4-3.6"/>',
   };
+  Object.assign(WICON, {
+    medal: '<circle class="i1" cx="12" cy="14" r="6"/><path class="i2" d="M8.5 3.5 10.5 9M15.5 3.5 13.5 9"/><path class="i2" d="m12 11.3.9 1.8 2 .3-1.4 1.4.3 2-1.8-1-1.8 1 .3-2-1.4-1.4 2-.3z"/>',
+    clock: '<circle class="i1" cx="12" cy="12" r="8.5"/><path class="i2" d="M12 7.5V12l3 2"/><path class="i1" d="M3.5 6.5 6 4M20.5 6.5 18 4"/>',
+    gear: '<circle class="i2" cx="12" cy="12" r="2.8"/><path class="i1" d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4 18 18M6 18l1.6-1.6M16.4 7.6 18 6"/><circle class="i1" cx="12" cy="12" r="6"/>',
+  });
   const wIcon = (name, x, y, s) => WICON[name] ? `<svg class="nicon" x="${x}" y="${y}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${WICON[name]}</svg>` : "";
   const WR0 = 56, WR1 = 154, WC = 160, WGAP = 1.6;
   const wrad = d => (d - 90) * Math.PI / 180;
@@ -444,7 +454,8 @@
           <path d="${wsector(a0, a1)}" fill-rule="evenodd"/>
           ${wIcon(n.icon, (+lx - 13).toFixed(1), (+ly - 26).toFixed(1), 26)}
           <text x="${lx}" y="${(+ly + 16).toFixed(1)}" class="${small ? "sm" : ""}">${esc(wclip(name, small ? 14 : 12))}</text>
-          ${n.children ? `<text x="${lx}" y="${(+ly + 30).toFixed(1)}" class="more">•••</text>` : ""}</g>`;
+          ${n.children ? `<text x="${lx}" y="${(+ly + 30).toFixed(1)}" class="more">•••</text>` : ""}
+          ${n.badge ? `<g class="cw-badge" aria-hidden="true"><circle cx="${(+lx + 16).toFixed(1)}" cy="${(+ly - 26).toFixed(1)}" r="10"/><text x="${(+lx + 16).toFixed(1)}" y="${(+ly - 22).toFixed(1)}">${n.badge > 9 ? "9+" : n.badge}</text></g>` : ""}</g>`;
       }).join("");
       ov.innerHTML = `<div class="cw-box">
         <p class="cw-title">${esc(stack.length > 1 ? crumbs : title)}</p>
@@ -471,6 +482,17 @@
     { label: "Meta News", short: "Meta News", icon: "news", color: "#00E5FF", go: "#/meta/news" },
     { label: "Komunita", icon: "chart", color: "#FCE80A", go: "#/meta/komunita" },
   ] });
+  const PROFILE_ITEMS = () => [
+    { id: "ach", label: "Odznaky", icon: "medal", color: "#FCE80A", go: "#/profil/odznaky" },
+    { id: "stat", label: "Statistika", icon: "chart", color: "#00E5FF", go: "#/profil/statistika" },
+    { id: "hist", label: "Historie", icon: "clock", color: "#a855f7", go: "#/profil/historie" },
+    { id: "set", label: "Nastavení", icon: "gear", color: "#FF2E57", go: "#/nastaveni" },
+  ];
+  async function openProfileWheel() {
+    const items = PROFILE_ITEMS();
+    if (me?.role === "admin") { const n = await pendingCount(); if (n) items[3].badge = n; }
+    openWheel({ label: "Profil", children: items }, { title: me?.nick || "Profil", hint: "Kam chceš jít?" });
+  }
   const openMetaWheel = onClose => openWheel(META_TREE(), { title: "Meta", hint: "Kam chceš jít?", onClose });
   // přímá adresa #/meta: kolečko nad žebříčkem, zavření bez volby = zpět na žebříček
   function viewMetaWheel() {
@@ -665,13 +687,11 @@
         ${nickFormHTML("")}
         <h2>Účet</h2><button class="btn ghost" id="logout">Odhlásit</button>`;
     } else {
-      $view.innerHTML = `<div class="prof-head"><h1>${esc(me.nick)}</h1>
-          <a href="#/nastaveni" class="gear" aria-label="Nastavení profilu" title="Nastavení profilu"><b class="badge" id="gearBadge" hidden></b>
-            <svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5L19.4 13ZM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z" transform="translate(-1 0)"/></svg>
-          </a></div>
-        <p class="sub">Přihlášen přes Discord${discordName ? ` (${esc(discordName)})` : ""}</p>
-        ${linked ? `<div class="note">Spárováno s melee nickem <b style="color:var(--y)">${esc(linked.melee_username)}</b>. <a href="#/hrac/${encodeURIComponent(linked.melee_username)}" style="color:var(--c)">Moje statistiky ▸</a></div>`
-          : `<div class="note">Spáruj svůj účet s nickem z melee.gg v <a href="#/nastaveni" style="color:var(--c)">Nastavení profilu</a> a ukážou se ti tu tvoje statistiky.</div>`}`;
+      const p = myPlayer();
+      $view.innerHTML = `<div class="phead"><div><h1>${esc(me.nick)}</h1>
+          <p class="sub">Přihlášen přes Discord${discordName ? ` (${esc(discordName)})` : ""}${p ? ` · melee: ${esc(p.melee_username)}` : ""}</p></div>${verifiedEmblem(!!p)}</div>
+        ${p ? "" : `<div class="note">Spáruj svůj účet s nickem z melee.gg v <a href="#/nastaveni" style="color:var(--c)">Nastavení</a>, odemkneš odznaky a statistiky.</div>`}
+        <div class="plinks">${PROFILE_ITEMS().map(i => `<a class="plink" href="${i.go}" style="--c:${i.color}">${wIcon(i.icon, 0, 0, 26)}<b>${i.label}</b>${i.id === "set" ? `<i class="pbadge" id="gearBadge" hidden></i>` : ""}</a>`).join("")}</div>`;
       if (me.role === "admin") pendingCount().then(n => { const b = document.getElementById("gearBadge"); if (b && n) { b.textContent = n; b.hidden = false; } });
       return;
     }
@@ -683,6 +703,24 @@
     return count || 0;
   }
   async function reloadData() { await load(); }
+
+  function myPlayer() { return session ? D.players.find(p => p.user_id === session.user.id) : null; }
+  function viewMine(part) {
+    if (!sb || !session || !me) { location.hash = "#/profil"; return; }
+    const p = myPlayer();
+    const back = `<a class="back" href="#/profil">◂ Profil</a>`;
+    const titles = { odznaky: "Odznaky", statistika: "Statistika", historie: "Historie" };
+    if (!p) {
+      $view.innerHTML = `${back}<h1>${titles[part]}</h1><div class="note">Tvůj účet ještě není spárovaný s nickem z melee.gg. Spáruj ho v <a href="#/nastaveni" style="color:var(--c)">Nastavení</a> a po schválení se ti tu ukáže ${part === "odznaky" ? "všechno, co jsi získal" : "tvoje statistika z turnajů"}.</div>`;
+      return;
+    }
+    const d = playerData(p.id);
+    const body = part === "odznaky" ? badgesHTML(badgeStats(p.id, d.myTs, d.all))
+      : part === "statistika" ? statsHTML(d) + `<h2>Head-to-head</h2>` + h2hHTML(d)
+      : historyHTML(d);
+    $view.innerHTML = `${back}<div class="phead"><div><h1>${titles[part]}</h1><p class="sub">${esc(me.nick)} · melee: ${esc(p.melee_username)}</p></div>${verifiedEmblem(true)}</div>${body}`;
+    bindRowLinks();
+  }
 
   function viewSettings() {
     if (!sb || !session || !me) { location.hash = "#/profil"; return; }
@@ -788,7 +826,7 @@
     const tab = { turnaj: "turnaje", hrac: "hraci", nastaveni: "profil" }[a] || a;
     document.querySelectorAll(".bottomnav a").forEach(x => x.classList.toggle("on", x.dataset.tab === tab));
     ({ turnaje: viewTournaments, turnaj: () => viewTournament(+b), hraci: viewPlayers, hrac: () => viewPlayer(b),
-       meta: () => b === "news" ? viewMetaNews() : b === "komunita" ? viewMeta() : viewMetaWheel(), tools: viewTools, profil: viewProfile, nastaveni: viewSettings }[a] || notFound)();
+       meta: () => b === "news" ? viewMetaNews() : b === "komunita" ? viewMeta() : viewMetaWheel(), tools: viewTools, profil: () => b ? viewMine(b) : viewProfile(), nastaveni: viewSettings }[a] || notFound)();
     $view.scrollTop = 0;
   }
 
@@ -816,6 +854,8 @@
     }
     updateUserChip();
     document.addEventListener("click", e => {
+      const pr = e.target.closest('a[href="#/profil"]');
+      if (pr && session && me && !pr.classList.contains("back")) { e.preventDefault(); openProfileWheel(); return; }
       const a = e.target.closest('a[href="#/meta"]');
       if (!a || location.hash === "#/meta") return;
       e.preventDefault(); openMetaWheel();

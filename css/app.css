@@ -240,3 +240,32 @@ a.card:active, a.card:hover { border-color: var(--c); background: rgba(0,229,255
 .odznak small { font-size: 12.5px; color: var(--mute); line-height: 1.3; }
 .odznak small b { color: var(--txt); }
 .odznak small.nx { color: var(--c); margin-top: 2px; }
+
+/* ---------- profil: hlavička, ověření, skupiny ---------- */
+.phead { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.phead h1 { margin-bottom: 2px; }
+.vemb { flex: none; width: 52px; height: 52px; display: grid; place-items: center; }
+.vemb svg { width: 46px; height: 46px; fill: #0a1114; stroke: #3a4a50; stroke-width: 1.6; stroke-linejoin: round; }
+.vemb svg .tick { fill: none; stroke: #3a4a50; stroke-width: 2.2; stroke-linecap: round; }
+.vemb.on svg { fill: rgba(0,229,255,.15); stroke: var(--c); filter: drop-shadow(0 0 6px var(--c)) drop-shadow(0 0 14px rgba(0,229,255,.6)); animation: vglow 2.4s ease-in-out infinite; }
+.vemb.on svg .tick { stroke: var(--y); }
+@keyframes vglow { 50% { filter: drop-shadow(0 0 3px var(--c)) drop-shadow(0 0 8px rgba(0,229,255,.35)); } }
+@media (prefers-reduced-motion: reduce) { .vemb.on svg { animation: none; } }
+.grp { border: 1.5px solid var(--c-dim); margin: 10px 0; background: rgba(0,229,255,.02);
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px)); }
+.grp > summary { list-style: none; cursor: pointer; padding: 12px 14px; color: var(--c); font-weight: 700; font-size: 17px; letter-spacing: .1em; text-transform: uppercase; display: flex; align-items: center; gap: 10px; }
+.grp > summary::-webkit-details-marker { display: none; }
+.grp > summary::before { content: "▸"; color: var(--y); transition: transform .15s; }
+.grp[open] > summary::before { transform: rotate(90deg); }
+.grp > summary small { color: var(--mute); font-size: 13px; letter-spacing: 0; }
+.grp-body { padding: 0 12px 12px; }
+.plinks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.plink { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 8px; border: 2px solid var(--c); color: var(--c);
+  background: color-mix(in srgb, var(--c) 10%, #0a1114);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
+.plink b { color: var(--txt); font-size: 16px; letter-spacing: .06em; text-transform: uppercase; }
+.plink .nicon { width: 28px; height: 28px; }
+.plink .nicon .i1, .plink .nicon .i2 { stroke: var(--c); }
+.pbadge { position: absolute; top: 8px; right: 10px; min-width: 20px; height: 20px; padding: 0 5px; background: var(--y); color: #0a0a0a; font-style: normal; font-weight: 700; font-size: 12px; line-height: 20px; text-align: center; border-radius: 10px; }
+.cw-badge circle { fill: var(--y); stroke: #0a1114; stroke-width: 2; }
+.cw-badge text { fill: #0a0a0a; font-weight: 700; font-size: 11px; text-anchor: middle; pointer-events: none; }
