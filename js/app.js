@@ -406,6 +406,14 @@
     clock: '<circle class="i1" cx="12" cy="12" r="8.5"/><path class="i2" d="M12 7.5V12l3 2"/><path class="i1" d="M3.5 6.5 6 4M20.5 6.5 18 4"/>',
     gear: '<circle class="i2" cx="12" cy="12" r="2.8"/><path class="i1" d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4 18 18M6 18l1.6-1.6M16.4 7.6 18 6"/><circle class="i1" cx="12" cy="12" r="6"/>',
   });
+  Object.assign(WICON, {
+    dice: '<path class="i1" d="M5 5h14v14H5z"/><circle class="i2" cx="9" cy="9" r="1.2"/><circle class="i2" cx="15" cy="15" r="1.2"/><circle class="i2" cx="15" cy="9" r="1.2"/><circle class="i2" cx="9" cy="15" r="1.2"/>',
+    players: '<circle class="i1" cx="9" cy="8" r="3.2"/><path class="i1" d="M3 20c.4-3.6 2.8-5.5 6-5.5s5.6 1.9 6 5.5"/><path class="i2" d="M16 5.2a3 3 0 0 1 0 5.6M18 14.8c1.8.7 2.8 2.4 3 5.2"/>',
+    flip: '<path class="i1" d="M5 9a7 7 0 0 1 12.5-3.5L19 7"/><path class="i2" d="M19 3v4h-4"/><path class="i1" d="M19 15a7 7 0 0 1-12.5 3.5L5 17"/><path class="i2" d="M5 21v-4h4"/>',
+    play: '<circle class="i1" cx="12" cy="12" r="8.5"/><path class="i2" d="M10 8.5v7l5.5-3.5z"/>',
+    restart: '<path class="i1" d="M5.5 12a6.5 6.5 0 1 0 2-4.7"/><path class="i2" d="M5 3.5v4.5h4.5"/>',
+    exit: '<path class="i1" d="M14 4.5H6v15h8"/><path class="i2" d="M11 12h9M17 8.5l3.5 3.5-3.5 3.5"/>',
+  });
   const wIcon = (name, x, y, s) => WICON[name] ? `<svg class="nicon" x="${x}" y="${y}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${WICON[name]}</svg>` : "";
   const WR0 = 56, WR1 = 154, WC = 160, WGAP = 1.6;
   const wrad = d => (d - 90) * Math.PI / 180;
@@ -499,6 +507,16 @@
     const items = PROFILE_ITEMS();
     if (me?.role === "admin") { const n = await pendingCount(); if (n) items[3].badge = n; }
     openWheel({ label: "Profil", children: items }, { title: me?.nick || "Profil", hint: "Kam chceš jít?" });
+  }
+  const TOOLS_TREE = () => ({ label: "Tools", children: [
+    { label: "CyberDice", icon: "dice", color: "#FCE80A", go: "#/tools/cyberdice" },
+    { label: "Časomíra kola", short: "Časomíra", icon: "clock", color: "#00E5FF", go: "#/tools/casomira" },
+  ] });
+  const openToolsWheel = onClose => openWheel(TOOLS_TREE(), { title: "Tools", hint: "Co potřebuješ?", onClose });
+  let diceFrom = "#/tools/casomira";
+  function viewDice() {
+    if (window.CyberDice?.isOpen()) return;
+    window.CyberDice?.open({ openWheel, store, onExit: () => { location.hash = diceFrom; } });
   }
   const openMetaWheel = onClose => openWheel(META_TREE(), { title: "Meta", hint: "Kam chceš jít?", onClose });
   // přímá adresa #/meta: kolečko nad žebříčkem, zavření bez volby = zpět na žebříček
@@ -603,8 +621,7 @@
     const st = store.get("timer", { dur: 50 * 60, end: null, left: 50 * 60 });
     const save = () => store.set("timer", st);
     const left = () => st.end ? Math.max(0, Math.round((st.end - Date.now()) / 1000)) : st.left;
-    $view.innerHTML = `<h1>Tools</h1><p class="sub">Nástroje na turnaj</p>
-      <h2>Časomíra kola</h2>
+    $view.innerHTML = `<a class="back" href="#/tools">◂ Tools</a><h1>Časomíra kola</h1><p class="sub">Nástroje na turnaj</p>
       <div class="timer">
         <div class="clock" id="clock">--:--</div>
         <div class="ctrl">
@@ -841,10 +858,11 @@
   function route() {
     clearInterval(timerInt);
     const [, a = "hraci", b] = (location.hash || "#/hraci").split("/").map(decodeURIComponent);
+    if (!(a === "tools" && b === "cyberdice")) window.CyberDice?.close();
     const tab = { turnaj: "turnaje", hrac: "hraci", nastaveni: "profil" }[a] || a;
     document.querySelectorAll(".bottomnav a").forEach(x => x.classList.toggle("on", x.dataset.tab === tab));
     ({ turnaje: viewTournaments, turnaj: () => viewTournament(+b), hraci: viewPlayers, hrac: () => viewPlayer(b),
-       meta: () => ["news", "tier", "turnaje"].includes(b) ? viewMetaNews(b) : b === "komunita" ? viewMeta() : viewMetaWheel(), tools: viewTools, profil: () => b ? viewMine(b) : viewProfile(), nastaveni: viewSettings }[a] || notFound)();
+       meta: () => ["news", "tier", "turnaje"].includes(b) ? viewMetaNews(b) : b === "komunita" ? viewMeta() : viewMetaWheel(), tools: () => b === "cyberdice" ? viewDice() : b === "casomira" ? viewTools() : (viewTools(), openToolsWheel(() => location.replace("#/tools/casomira"))), profil: () => b ? viewMine(b) : viewProfile(), nastaveni: viewSettings }[a] || notFound)();
     $view.scrollTop = 0;
   }
 
@@ -874,6 +892,8 @@
     document.addEventListener("click", e => {
       const pr = e.target.closest('a[href="#/profil"]');
       if (pr && session && me && !pr.classList.contains("back")) { e.preventDefault(); openProfileWheel(); return; }
+      const tl = e.target.closest('a[href="#/tools"]');
+      if (tl && location.hash !== "#/tools") { e.preventDefault(); if (!location.hash.startsWith("#/tools/cyberdice")) diceFrom = location.hash || "#/hraci"; openToolsWheel(); return; }
       const a = e.target.closest('a[href="#/meta"]');
       if (!a || location.hash === "#/meta") return;
       e.preventDefault(); openMetaWheel();
