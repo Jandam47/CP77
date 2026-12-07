@@ -158,8 +158,11 @@
         setTimeout(() => done(() => opts.onPick(v)), 650);
       }
 
+      const born = performance.now();
       ov.addEventListener("click", e => {
         e.stopPropagation();
+        // „duchový“ klik z ťuknutí, které kolo otevřelo, nesmí rovnou vybrat hodnotu ani přeskočit hod
+        if (performance.now() - born < 450) return;
         if (spinning) { skip = true; return; }
         if (ov.classList.contains("landed")) return;
         const b = e.target.closest("button");
