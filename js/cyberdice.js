@@ -51,7 +51,8 @@
     S.dice = (S.dice || []).filter(d => TYPES.includes(d.t) && d.v >= 1 && d.v <= d.t);
     let seq = S.dice.reduce((m, d) => Math.max(m, d.id), 0), fresh = null, busy = false, hov = null;
     const save = () => api.store.set("cyberdice", S);
-    const who = side => S.players === 1 ? "" : side === "me" ? "Já" : "Soupeř";
+    const L = (cs, en) => S.lang === "en" ? en : cs; // překlad CZ / EN
+    const who = side => S.players === 1 ? "" : side === "me" ? L("Já", "Me") : L("Soupeř", "Rival");
     // každá změna stolu jde přes act(): uloží snímek pro „Zpět“ a řádek do historie
     function act(side, text, fn) {
       const before = JSON.parse(JSON.stringify({ dice: S.dice, turns: S.turns }));
@@ -78,7 +79,7 @@
     const warnOT = () => T().on && !T().ot && ((T().prevEmpty && T().startEmpty) || T().n === 13);
     // 1 hráč: soupeř hraje fyzicky mimo aplikaci → jeho tah se jen odklikne „SOUPEŘ DOHRÁL“
     const solo = () => S.players === 1;
-    const sideName = side => solo() ? (side === "me" ? "já" : "soupeř") : (side === "me" ? "dolní hráč" : "horní hráč");
+    const sideName = side => solo() ? (side === "me" ? L("já", "me") : L("soupeř", "rival")) : (side === "me" ? L("dolní hráč", "bottom player") : L("horní hráč", "top player"));
     // s tahy: brát kostku smí jen hráč na tahu a jen jednu za tah; END OF TURN až po ní (nebo když už nemá co brát)
     const trayOff = side => T().on && (side !== T().cur || !!T().took);
     const canEnd = () => (solo() && T().cur === "op") || !!T().took || fixerEmpty(T().cur);
@@ -97,33 +98,33 @@
       const slots = TYPES.map(t => {
         const used = owned(side, t), l = t === 20 && lk;
         return `<div class="cd-slot${used ? " used" : ""}${l ? " lock" : ""}${off && !used ? " off" : ""}" data-t="${t}" role="button" tabindex="0"
-          aria-label="Kostka d${t}${used ? " – už je na stole" : off ? " – teď nelze, kostku bere jen hráč na tahu a jen jednu za tah" : l ? " – zamčená, nejdřív polož ostatní" : ""}">${dieSVG(t, l ? "🔒" : "d" + t)}</div>`;
+          aria-label="${L("Kostka", "Die")} d${t}${used ? L(" – už je na stole", " – already on the table") : off ? L(" – teď nelze, kostku bere jen hráč na tahu a jen jednu za tah", " – not now, only the active player takes one die per turn") : l ? L(" – zamčená, nejdřív polož ostatní", " – locked, place the other dice first") : ""}">${dieSVG(t, l ? "🔒" : "d" + t)}</div>`;
       }).join("");
       const dice = mine.map(d => `<div class="cd-die${d.v % 2 ? " odd" : " even"}${d.owner !== side ? " stolen" : ""}${d.id === fresh ? " fresh" : ""}"
-          data-id="${d.id}" role="button" tabindex="0" aria-label="d${d.t}, hodnota ${d.v}${d.owner !== side ? ", ukradená" : ""}">
-          <span class="cd-pe">${d.v % 2 ? "LICHÁ" : "SUDÁ"}</span>${dieSVG(d.t, d.v)}${d.owner !== side ? '<span class="cd-st" title="Ukradená soupeři">⇄</span>' : ""}<span class="cd-dt" style="color:${COL[d.t]}">D${d.t}</span></div>`).join("");
-      const hint = S.mode === "sim" ? "Přetáhni kostku zleva sem a hoď" : "Přetáhni kostku zleva sem a nastav hodnotu";
+          data-id="${d.id}" role="button" tabindex="0" aria-label="d${d.t}, ${L("hodnota", "value")} ${d.v}${d.owner !== side ? L(", ukradená", ", stolen") : ""}">
+          <span class="cd-pe">${d.v % 2 ? L("LICHÁ", "ODD") : L("SUDÁ", "EVEN")}</span>${dieSVG(d.t, d.v)}${d.owner !== side ? '<span class="cd-st" title="${L("Ukradená soupeři", "Stolen from rival")}">⇄</span>' : ""}<span class="cd-dt" style="color:${COL[d.t]}">D${d.t}</span></div>`).join("");
+      const hint = S.mode === "sim" ? L("Přetáhni kostku zleva sem a hoď", "Drag a die here from the left to roll") : L("Přetáhni kostku zleva sem a nastav hodnotu", "Drag a die here from the left and set its value");
       const tOn = T().on, act_ = tOn && T().cur === side, oppTurn = tOn && solo() && side === "me" && T().cur === "op";
       const eot = !tOn ? "" : oppTurn
-        ? `<button class="cd-eot opp" type="button" aria-label="Soupeř dohrál – jsem na tahu">SOUPEŘ<br>DOHRÁL</button>`
+        ? `<button class="cd-eot opp" type="button" aria-label="${L("Soupeř dohrál – jsem na tahu", "Rival is done – my turn")}">${L("SOUPEŘ<br>DOHRÁL", "RIVAL<br>DONE")}</button>`
         : act_
         ? (canEnd()
-          ? `<button class="cd-eot" type="button" aria-label="Konec tahu – předat prioritu">END<br>OF TURN</button>`
-          : `<div class="cd-eot need" role="note" aria-label="Nejdřív hoď kostkou, pak můžeš ukončit tah">NEJDŘÍV<br>HOĎ</div>`)
-        : `<div class="cd-eot wait" aria-hidden="true">ČEKÁ</div>`;
+          ? `<button class="cd-eot" type="button" aria-label="${L("Konec tahu – předat prioritu", "End of turn – pass priority")}">END<br>OF TURN</button>`
+          : `<div class="cd-eot need" role="note" aria-label="${L("Nejdřív hoď kostkou, pak můžeš ukončit tah", "Roll a die first, then you can end your turn")}">${L("NEJDŘÍV<br>HOĎ", "ROLL<br>FIRST")}</div>`)
+        : `<div class="cd-eot wait" aria-hidden="true">${L("ČEKÁ", "WAIT")}</div>`;
       return `<section class="cd-half ${side}${tOn ? (act_ ? " turn" : " wait") : ""}" data-side="${side}">
         <div class="cd-tray">${slots}</div>
         <div class="cd-mid">
           <div class="cd-field">${dice || `<p class="cd-empty">${hint}</p>`}</div>
           <div class="cd-adjrow">
-            <div class="cd-adj minus" data-d="-1" title="Přetáhni sem kostku: −1"><b>−1</b></div>
-            <div class="cd-adj plus" data-d="1" title="Přetáhni sem kostku: +1"><b>+1</b></div>
+            <div class="cd-adj minus" data-d="-1" title="${L("Přetáhni sem kostku", "Drop a die here")}: −1"><b>−1</b></div>
+            <div class="cd-adj plus" data-d="1" title="${L("Přetáhni sem kostku", "Drop a die here")}: +1"><b>+1</b></div>
           </div></div>
         <div class="cd-stats">
           <div class="sc"><i>⭐</i><b>${sum}</b><span>SC</span></div>
-          <div><b>${odd}</b><span>Liché</span></div>
-          <div><b>${mine.length - odd}</b><span>Sudé</span></div>
-          <div class="gg${mine.length >= 7 ? " full" : ""}"><b>${mine.length}<small>/7</small></b><span>Gigy</span></div>
+          <div><b>${odd}</b><span>${L("Liché", "Odd")}</span></div>
+          <div><b>${mine.length - odd}</b><span>${L("Sudé", "Even")}</span></div>
+          <div class="gg${mine.length >= 7 ? " full" : ""}"><b>${mine.length}<small>/7</small></b><span>${L("Gigy", "Gigs")}</span></div>
           ${eot}
         </div></section>`;
     }
@@ -134,12 +135,12 @@
       const tapeTxt = t.on && (t.ot || warn) ? (t.ot ? "OVERTIME" : "ONE TURN TO OVERTIME") : "";
       const tape = tapeTxt ? `<div class="cd-tape ${t.ot ? "ot" : "warn"}" role="status"><div class="cd-tape-in">${`<span>${tapeTxt}</span><i>✕</i>`.repeat(12)}</div></div>` : "";
       const left = t.on
-        ? `<span class="cd-mode cd-round" aria-label="Kolo ${t.round}, na tahu ${sideName(t.cur)}">KOLO ${t.round} <b>${solo() ? (t.cur === "op" ? "SOUPEŘ" : "JÁ") : t.cur === "op" ? "▲" : "▼"}</b></span>`
-        : `<span class="cd-mode">${S.mode === "sim" ? "SIMULÁTOR" : "TRACKER"}</span>`;
+        ? `<span class="cd-mode cd-round" aria-label="${L("Kolo", "Turn")} ${t.round}, ${L("na tahu", "active")}: ${sideName(t.cur)}">${L("KOLO", "TURN")} ${t.round} <b>${solo() ? (t.cur === "op" ? L("SOUPEŘ", "RIVAL") : L("JÁ", "ME")) : t.cur === "op" ? "▲" : "▼"}</b></span>`
+        : `<span class="cd-mode">${S.mode === "sim" ? L("SIMULÁTOR", "SIMULATOR") : "TRACKER"}</span>`;
       root.innerHTML = `${S.players === 2 ? half("op") : ""}${tape}
         <div class="cd-bar">${left}
-          <button class="cd-gear" type="button" aria-label="Nastavení CyberDice">${GEAR}</button>
-          <button class="cd-name cd-undo" type="button" ${S.hist.length ? "" : "disabled"} aria-label="Zpět o krok${S.hist.length ? ": " + esc(S.hist[S.hist.length - 1].text) : ""}">↶ ZPĚT</button></div>
+          <button class="cd-gear" type="button" aria-label="${L("Nastavení CyberDice", "CyberDice settings")}">${GEAR}</button>
+          <button class="cd-name cd-undo" type="button" ${S.hist.length ? "" : "disabled"} aria-label="${L("Zpět o krok", "Undo")}${S.hist.length ? ": " + esc(S.hist[S.hist.length - 1].text) : ""}">↶ ${L("ZPĚT", "UNDO")}</button></div>
         ${half("me")}`;
       fresh = null;
       if (hov) root.append(hov); // otevřená historie musí přežít překreslení
@@ -167,16 +168,16 @@
           <path d="${sector(i * step - step / 2 + gap, i * step + step / 2 - gap)}"/>
           <text x="${lx}" y="${ly}" class="${t > 12 ? "sm" : ""}">${i + 1}</text></g>`;
       }).join("");
-      ov.innerHTML = `<p class="cd-rt">d${t}${opts.roll ? " · hod" : opts.onRemove ? " · změň hodnotu" : " · zvol hodnotu"}</p>
+      ov.innerHTML = `<p class="cd-rt">d${t}${opts.roll ? L(" · hod", " · roll") : opts.onRemove ? L(" · změň hodnotu", " · change value") : L(" · zvol hodnotu", " · pick value")}</p>
         <svg class="rw" viewBox="0 0 320 320">
           <circle class="spin-ring" cx="${C}" cy="${C}" r="${R1 + 5}"/>
           ${secs}
           <g class="ctr">${dieSVG(t, opts.value ?? "?", `x="${C - 62}" y="${C - 62}" width="124" height="124"`)}</g>
         </svg>
         <div class="cd-ract">
-          ${S.mode === "sim" ? `<button type="button" data-a="roll">🎲 Hodit</button>` : ""}
-          ${opts.onRemove ? `<button type="button" data-a="rm">Vrátit</button>` : ""}
-          <button type="button" data-a="x">Zrušit</button></div>`;
+          ${S.mode === "sim" ? `<button type="button" data-a="roll">🎲 ${L("Hodit", "Roll")}</button>` : ""}
+          ${opts.onRemove ? `<button type="button" data-a="rm">${L("Vrátit", "Return")}</button>` : ""}
+          <button type="button" data-a="x">${L("Zrušit", "Cancel")}</button></div>`;
       host.append(ov);
       const $secs = [...ov.querySelectorAll(".sec")], $val = ov.querySelector(".ctr text");
       let spinning = false, skip = false;
@@ -232,7 +233,7 @@
     // ------------------------------------------------ akce
     function place(side, t) {
       if (owned(side, t) || (t === 20 && locked(side)) || trayOff(side)) return;
-      const add = (v, rolled = S.mode === "sim") => act(side, `d${t}: ${rolled ? "hod" : "nastaveno"} ${v}`, () => {
+      const add = (v, rolled = S.mode === "sim") => act(side, `d${t}: ${rolled ? L("hod", "roll") : L("nastaveno", "set")} ${v}`, () => {
         const d = { id: ++seq, t, owner: side, side, v }; S.dice.push(d); fresh = d.id;
         if (T().on) T().took = true;
       });
@@ -245,8 +246,8 @@
     function edit(d) {
       ring(d.side, d.t, {
         value: d.v,
-        onPick: (v, rolled) => act(d.side, `d${d.t}: ${d.v} → ${v}${rolled ? " (přehozeno)" : ""}`, () => { d.v = v; fresh = d.id; }),
-        onRemove: () => act(d.side, `d${d.t} (${d.v}) vrácena do zásobníku`, () => { S.dice = S.dice.filter(x => x !== d); }),
+        onPick: (v, rolled) => act(d.side, `d${d.t}: ${d.v} → ${v}${rolled ? L(" (přehozeno)", " (rerolled)") : ""}`, () => { d.v = v; fresh = d.id; }),
+        onRemove: () => act(d.side, `d${d.t} (${d.v}) ${L("vrácena do zásobníku", "returned to tray")}`, () => { S.dice = S.dice.filter(x => x !== d); }),
       });
     }
 
@@ -302,9 +303,9 @@
         if (v === d.v) { navigator.vibrate?.([10, 30, 10]); return; }
         act(d.side, `d${d.t}: ${d.v} → ${v} (${tg.d > 0 ? "+1" : "−1"})`, () => { d.v = v; fresh = d.id; }); navigator.vibrate?.(15); return;
       }
-      if (tg.zone === "tray") return act(d.side, `d${d.t} (${d.v}) vrácena do zásobníku`, () => { S.dice = S.dice.filter(x => x !== d); });
+      if (tg.zone === "tray") return act(d.side, `d${d.t} (${d.v}) ${L("vrácena do zásobníku", "returned to tray")}`, () => { S.dice = S.dice.filter(x => x !== d); });
       if (tg.side !== d.side) {
-        act(tg.side, `d${d.t} (${d.v}) ${d.owner === tg.side ? "vzata zpět" : "ukradena"}`, () => { d.side = tg.side; fresh = d.id; });
+        act(tg.side, `d${d.t} (${d.v}) ${d.owner === tg.side ? L("vzata zpět", "taken back") : L("ukradena", "stolen")}`, () => { d.side = tg.side; fresh = d.id; });
         navigator.vibrate?.(25);
       }
     });
@@ -322,31 +323,36 @@
     root.addEventListener("click", e => {
       if (busy && !hov && !root.querySelector(".cd-ring")) busy = false;
       if (busy) return;
-      if (e.target.closest(".cd-undo")) { const h = undo(); if (h) toast(`Vráceno: ${h.text}`); return; }
+      if (e.target.closest(".cd-undo")) { const h = undo(); if (h) toast(`${L("Vráceno", "Undone")}: ${h.text}`); return; }
       if (e.target.closest("button.cd-eot")) return endTurn();
       if (!e.target.closest(".cd-gear")) return;
       const set = fn => () => { fn(); save(); render(); };
       const items = [
-        { label: "Režim", short: S.mode === "sim" ? "Simulátor" : "Tracker", icon: "dice", color: "#00E5FF", children: [
-          { label: "Dice simulator", short: "Simulátor", icon: "dice", run: set(() => { S.mode = "sim"; }) },
+        { label: L("Režim", "Mode"), short: S.mode === "sim" ? L("Simulátor", "Simulator") : "Tracker", icon: "dice", color: "#00E5FF", children: [
+          { label: "Dice simulator", short: L("Simulátor", "Simulator"), icon: "dice", run: set(() => { S.mode = "sim"; }) },
           { label: "Dice tracker", short: "Tracker", icon: "tier", run: set(() => { S.mode = "track"; }) },
         ] },
-        { label: "Hráči", short: `Hráči: ${S.players}`, icon: "players", color: "#FCE80A", children: [
-          { label: "1 hráč", icon: "players", run: set(() => { S.players = 1; }) },
-          { label: "2 hráči", icon: "players", run: set(() => { S.players = 2; }) },
+        { label: L("Hráči", "Players"), short: `${L("Hráči", "Players")}: ${S.players}`, icon: "players", color: "#FCE80A", children: [
+          { label: L("1 hráč", "1 player"), icon: "players", run: set(() => { S.players = 1; }) },
+          { label: L("2 hráči", "2 players"), icon: "players", run: set(() => { S.players = 2; }) },
         ] },
-        S.players === 2 && { label: "Otočit horní část", short: "Otočit", icon: "flip", color: "#a855f7", run: set(() => { S.flip = !S.flip; }) },
-        { label: S.anim ? "Animace zapnutá" : "Animace vypnutá", short: S.anim ? "Animace ZAP" : "Animace VYP", icon: "play", color: "#30a46c", run: set(() => { S.anim = !S.anim; }) },
-        { label: T().on ? "End of turn zapnutý" : "End of turn vypnutý", short: T().on ? "Tahy ZAP" : "Tahy VYP", icon: "tier", color: "#00E5FF",
-          run: () => T().on ? act("", "Tahy vypnuté", () => { S.turns = { on: false }; }) : askStarter() },
-        { label: "Historie", icon: "clock", color: "#f59e0b", run: history },
+        S.players === 2 && { label: L("Otočit horní část", "Flip top half"), short: L("Otočit", "Flip"), icon: "flip", color: "#a855f7", run: set(() => { S.flip = !S.flip; }) },
+        { label: L("Nastavení", "Settings"), icon: "gear", color: "#30a46c", children: [
+          { label: S.anim ? L("Animace zapnutá", "Animation on") : L("Animace vypnutá", "Animation off"), short: S.anim ? L("Animace ZAP", "Anim ON") : L("Animace VYP", "Anim OFF"),
+            icon: "play", color: "#30a46c", run: set(() => { S.anim = !S.anim; }) },
+          { label: S.lang === "en" ? "Language: English" : "Jazyk: čeština", short: S.lang === "en" ? "EN → CZ" : "CZ → EN",
+            icon: "globe", color: "#00E5FF", run: set(() => { S.lang = S.lang === "en" ? "cs" : "en"; }) },
+        ] },
+        { label: T().on ? L("End of turn zapnutý", "End of turn on") : L("End of turn vypnutý", "End of turn off"), short: T().on ? L("Tahy ZAP", "Turns ON") : L("Tahy VYP", "Turns OFF"), icon: "tier", color: "#00E5FF",
+          run: () => T().on ? act("", L("Tahy vypnuté", "Turns off"), () => { S.turns = { on: false }; }) : askStarter() },
+        { label: L("Historie", "History"), icon: "clock", color: "#f59e0b", run: history },
         { label: "Restart", icon: "restart", color: "#FF2E57", children: [
-          { label: T().on ? "Nová hra (kdo začíná?)" : "Smazat všechny kostky", short: "Ano, restart", icon: "restart", color: "#FF2E57",
-            run: () => T().on ? askStarter() : act("", "Restart stolu", () => { S.dice = []; }) },
+          { label: T().on ? L("Nová hra (kdo začíná?)", "New game (who starts?)") : L("Smazat všechny kostky", "Clear all dice"), short: L("Ano, restart", "Yes, restart"), icon: "restart", color: "#FF2E57",
+            run: () => T().on ? askStarter() : act("", L("Restart stolu", "Table reset"), () => { S.dice = []; }) },
         ] },
-        { label: "Zavřít CyberDice", short: "Zavřít", icon: "exit", color: "#7d9aa1", run: () => { close(); api.onExit(); } },
+        { label: L("Zavřít CyberDice", "Close CyberDice"), short: L("Zavřít", "Close"), icon: "exit", color: "#7d9aa1", run: () => { close(); api.onExit(); } },
       ].filter(Boolean);
-      api.openWheel({ label: "CyberDice", children: items }, { title: "CyberDice", hint: "Nastavení" });
+      api.openWheel({ label: "CyberDice", children: items }, { title: "CyberDice", hint: L("Nastavení", "Settings") });
     });
 
     let lastEnd = 0;
@@ -355,7 +361,7 @@
       lastEnd = performance.now();
       const t = T(), was = { ot: !!t.ot, warn: warnOT() };
       if (!canEnd()) return;
-      act(t.cur, `Konec tahu – kolo ${t.n + 1}`, () => {
+      act(t.cur, `${L("Konec tahu – kolo", "End of turn – turn")} ${t.n + 1}`, () => {
         const willOT = (t.prevEmpty && t.startEmpty) || t.n + 1 >= 14;
         t.n++; t.prevEmpty = t.startEmpty;
         if (willOT) t.ot = true;
@@ -366,30 +372,32 @@
       navigator.vibrate?.(30);
       if (T().ot && !was.ot) tapeFx("OVERTIME", true);
       else if (warnOT() && !was.warn) tapeFx("ONE TURN TO OVERTIME", false);
-      else toast(`Na tahu: ${sideName(T().cur)} · kolo ${T().round}`);
+      else toast(`${L("Na tahu", "Active")}: ${sideName(T().cur)} · ${L("kolo", "turn")} ${T().round}`);
     }
 
     function askStarter() {
       busy = true;
       const ov = hov = document.createElement("div");
-      ov.className = "cd-hist cd-ask"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "Kdo začíná?");
-      ov.innerHTML = `<div class="cd-hhead"><h2>Kdo začíná?</h2><span>End of turn</span></div>
-        <p class="cd-asknote">Stůl se vynuluje a začne nová hra. ${solo() ? "Vpravo dole bude END OF TURN, a když hraje soupeř, tlačítko SOUPEŘ DOHRÁL." : "Tlačítko END OF TURN bude vpravo dole u hráče na tahu."}</p>
+      ov.className = "cd-hist cd-ask"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", L("Kdo začíná?", "Who starts?"));
+      ov.innerHTML = `<div class="cd-hhead"><h2>${L("Kdo začíná?", "Who starts?")}</h2><span>End of turn</span></div>
+        <p class="cd-asknote">${L("Stůl se vynuluje a začne nová hra.", "The table resets and a new game starts.")} ${solo()
+          ? L("Vpravo dole bude END OF TURN, a když hraje soupeř, tlačítko SOUPEŘ DOHRÁL.", "END OF TURN appears bottom right; on your rival's turn the button says RIVAL DONE.")
+          : L("Tlačítko END OF TURN bude vpravo dole u hráče na tahu.", "The END OF TURN button appears bottom right for the active player.")}</p>
         <div class="cd-askbtns">
-          ${solo() ? `<button type="button" data-p="me">Začínám já</button>
-          <button type="button" data-p="op">Začíná soupeř</button>` : `<button type="button" data-p="op">▲ Horní hráč</button>
-          <button type="button" data-p="me">▼ Dolní hráč</button>`}</div>
-        <div class="cd-ract"><button type="button" data-a="x">Zrušit</button></div>`;
+          ${solo() ? `<button type="button" data-p="me">${L("Začínám já", "I start")}</button>
+          <button type="button" data-p="op">${L("Začíná soupeř", "Rival starts")}</button>` : `<button type="button" data-p="op">▲ ${L("Horní hráč", "Top player")}</button>
+          <button type="button" data-p="me">▼ ${L("Dolní hráč", "Bottom player")}</button>`}</div>
+        <div class="cd-ract"><button type="button" data-a="x">${L("Zrušit", "Cancel")}</button></div>`;
       ov.addEventListener("click", e => {
         e.stopPropagation();
         const b = e.target.closest("button"); if (!b) return;
         ov.remove(); hov = null; busy = false;
         const p = b.dataset.p; if (!p) return;
-        act("", `Nová hra s tahy – začíná ${sideName(p)}`, () => {
+        act("", `${L("Nová hra s tahy – začíná", "New game with turns – starts:")} ${sideName(p)}`, () => {
           S.dice = [];
           S.turns = { on: true, first: p, cur: p, round: 1, n: 0, took: false, prevEmpty: false, startEmpty: false, ot: false };
         });
-        toast(`Začíná ${sideName(p)} · kolo 1`);
+        toast(`${L("Začíná", "Starts")}: ${sideName(p)} · ${L("kolo", "turn")} 1`);
       });
       root.append(ov);
     }
@@ -415,16 +423,16 @@
     function history() {
       busy = true;
       const ov = hov = document.createElement("div");
-      ov.className = "cd-hist"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "Historie");
-      const time = ms => new Date(ms).toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      ov.className = "cd-hist"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", L("Historie", "History"));
+      const time = ms => new Date(ms).toLocaleTimeString(S.lang === "en" ? "en-GB" : "cs-CZ", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
       const draw = () => {
         const rows = S.hist.slice().reverse().map((h, i) => `<li class="${h.side || "all"}${i === 0 ? " last" : ""}">
           <time>${time(h.at)}</time>${who(h.side) ? `<span class="who">${who(h.side)}</span>` : ""}<span class="txt">${esc(h.text)}</span></li>`).join("");
-        ov.innerHTML = `<div class="cd-hhead"><h2>Historie</h2><span>${S.hist.length} ${S.hist.length === 1 ? "krok" : S.hist.length < 5 && S.hist.length ? "kroky" : "kroků"}</span></div>
-          <ol>${rows || `<li class="none">Zatím žádný hod ani změna.</li>`}</ol>
-          <div class="cd-ract"><button type="button" data-a="undo" ${S.hist.length ? "" : "disabled"}>↶ Zpět o krok</button>
-          <button type="button" data-a="clear" ${S.hist.length ? "" : "disabled"}>Vymazat</button>
-          <button type="button" data-a="x">Zavřít</button></div>`;
+        ov.innerHTML = `<div class="cd-hhead"><h2>${L("Historie", "History")}</h2><span>${S.hist.length} ${S.lang === "en" ? (S.hist.length === 1 ? "step" : "steps") : S.hist.length === 1 ? "krok" : S.hist.length < 5 && S.hist.length ? "kroky" : "kroků"}</span></div>
+          <ol>${rows || `<li class="none">${L("Zatím žádný hod ani změna.", "No rolls or changes yet.")}</li>`}</ol>
+          <div class="cd-ract"><button type="button" data-a="undo" ${S.hist.length ? "" : "disabled"}>↶ ${L("Zpět o krok", "Undo")}</button>
+          <button type="button" data-a="clear" ${S.hist.length ? "" : "disabled"}>${L("Vymazat", "Clear")}</button>
+          <button type="button" data-a="x">${L("Zavřít", "Close")}</button></div>`;
       };
       ov.addEventListener("click", e => {
         e.stopPropagation();
