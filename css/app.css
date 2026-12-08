@@ -455,3 +455,48 @@ html.cd-open .shell { visibility: hidden; }
 .cd-field { gap: 30px 12px; padding-top: 18px; padding-bottom: 20px; }
 .cd-dt { position: absolute; left: 50%; bottom: -17px; transform: translateX(-50%); font-size: 12px; font-weight: 700; letter-spacing: .1em; line-height: 14px;
   text-shadow: 0 0 6px currentColor, 0 1px 2px #000; white-space: nowrap; pointer-events: none; }
+
+/* ---------- CyberDice: tahy, END OF TURN, overtime páska ---------- */
+.cd-stats > .cd-eot { flex: none; height: 60px; width: auto; margin: 4px; padding: 0; border: 0; display: grid; place-items: center; text-align: center;
+  font: 700 13px/1.05 "Rajdhani", sans-serif; letter-spacing: .08em; text-transform: uppercase;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
+.cd-stats > button.cd-eot { background: var(--y); color: #050607; cursor: pointer; box-shadow: 0 0 14px rgba(252,232,10,.6); animation: cdeot 1.6s ease-in-out infinite; }
+.cd-stats > button.cd-eot:active { filter: brightness(1.3); transform: scale(.96); }
+.cd-stats > .cd-eot.wait { border: 1px dashed rgba(125,154,161,.45); border-top: 1px dashed rgba(125,154,161,.45); color: var(--mute); font-size: 11px; background: none; }
+.cd-half.turn .cd-mid { box-shadow: inset 0 0 0 2px rgba(252,232,10,.75), inset 0 0 26px rgba(252,232,10,.22); }
+.cd-half.wait .cd-mid { filter: brightness(.78) saturate(.85); }
+.cd-round { color: #050607 !important; background: var(--y) !important; gap: 6px; }
+.cd-round b { font-size: 11px; }
+@keyframes cdeot { 50% { box-shadow: 0 0 22px rgba(252,232,10,.95); } }
+
+.cd-tape { position: relative; z-index: 3; flex: none; height: 26px; margin: -5px -12px; transform: rotate(-1.4deg); overflow: hidden; pointer-events: none;
+  border-top: 2px solid #111; border-bottom: 2px solid #111; box-shadow: 0 2px 12px rgba(0,0,0,.7), 0 0 16px rgba(252,232,10,.45);
+  background: repeating-linear-gradient(-45deg, #111 0 9px, #FCE80A 9px 18px) left / 40px 100% no-repeat,
+    repeating-linear-gradient(-45deg, #111 0 9px, #FCE80A 9px 18px) right / 40px 100% no-repeat, #FCE80A; }
+.cd-tape.ot { animation: cdotpulse 1.1s ease-in-out infinite alternate; }
+.cd-tape-in { display: flex; align-items: center; width: max-content; white-space: nowrap; animation: cdtape 18s linear infinite; }
+.cd-tape-in span { font: 700 16px/22px "Rajdhani", sans-serif; letter-spacing: .28em; color: #111; padding: 0 10px; }
+.cd-tape-in i { font-style: normal; font-weight: 700; color: #111; opacity: .75; }
+.cd-tape.ot .cd-tape-in span { color: #b0001c; }
+@keyframes cdtape { to { transform: translateX(-50%); } }
+@keyframes cdotpulse { to { box-shadow: 0 2px 12px rgba(0,0,0,.7), 0 0 26px rgba(255,46,87,.85); } }
+
+.cd-tapefx { position: fixed; inset: 0; z-index: 96; pointer-events: none; overflow: hidden; display: grid; place-items: center;
+  background: rgba(0,0,0,.45); animation: cdfade .2s, cdfxout .45s 2.4s forwards; }
+.cd-tapefx .tp { position: absolute; left: -30%; right: -30%; height: 60px; display: flex; align-items: center; overflow: hidden;
+  background: #FCE80A; border-top: 3px solid #111; border-bottom: 3px solid #111; box-shadow: 0 6px 30px rgba(0,0,0,.8), 0 0 30px rgba(252,232,10,.6); }
+.cd-tapefx .tp .cd-tape-in span { font-size: 32px; line-height: 54px; letter-spacing: .22em; }
+.cd-tapefx .tp.a { transform: rotate(-10deg); animation: cdtpa .45s cubic-bezier(.2,1.4,.4,1) both; }
+.cd-tapefx .tp.b { transform: rotate(8deg); animation: cdtpb .45s .15s cubic-bezier(.2,1.4,.4,1) both; }
+.cd-tapefx .tp.b .cd-tape-in { animation-direction: reverse; }
+.cd-tapefx.ot .tp .cd-tape-in span { color: #b0001c; }
+@keyframes cdtpa { from { transform: rotate(-10deg) translateX(-110%); } }
+@keyframes cdtpb { from { transform: rotate(8deg) translateX(110%); } }
+@keyframes cdfxout { to { opacity: 0; } }
+
+.cd-ask .cd-asknote { margin: 0; color: var(--mute); font-size: 15px; line-height: 1.4; }
+.cd-askbtns { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 16px; }
+.cd-askbtns button { height: 84px; border: 2px solid var(--y); background: rgba(252,232,10,.08); color: var(--y); font: 700 24px "Rajdhani", sans-serif; letter-spacing: .14em; text-transform: uppercase; cursor: pointer;
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); }
+.cd-askbtns button:active { background: var(--y); color: #050607; }
+@media (prefers-reduced-motion: reduce) { .cd-tape-in, .cd-stats > button.cd-eot, .cd-tape.ot { animation: none; } }

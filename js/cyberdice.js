@@ -39,11 +39,13 @@
     document.documentElement.classList.remove("cd-open");
     document.querySelector(".cd-ghost")?.remove();
     lock?.release?.().catch(() => {}); lock = null;
+    document.querySelector(".cd-tapefx")?.remove();
   }
 
   function open(api) {
     if (root) return;
-    const S = Object.assign({ mode: "sim", players: 2, flip: false, anim: true, dice: [], hist: [] }, api.store.get("cyberdice", {}));
+    const S = Object.assign({ mode: "sim", players: 2, flip: false, anim: true, dice: [], hist: [], turns: { on: false } }, api.store.get("cyberdice", {}));
+    if (!S.turns || typeof S.turns !== "object") S.turns = { on: false };
     if (!Array.isArray(S.hist)) S.hist = [];
     S.dice = (S.dice || []).filter(d => TYPES.includes(d.t) && d.v >= 1 && d.v <= d.t);
     let seq = S.dice.reduce((m, d) => Math.max(m, d.id), 0), fresh = null, busy = false, hov = null;
@@ -51,7 +53,7 @@
     const who = side => S.players === 1 ? "" : side === "me" ? "Já" : "Soupeř";
     // každá změna stolu jde přes act(): uloží snímek pro „Zpět“ a řádek do historie
     function act(side, text, fn) {
-      const before = JSON.parse(JSON.stringify(S.dice));
+      const before = JSON.parse(JSON.stringify({ dice: S.dice, turns: S.turns }));
       fn();
       S.hist.push({ at: Date.now(), side, text, before });
       if (S.hist.length > 60) S.hist.splice(0, S.hist.length - 60);
@@ -59,12 +61,21 @@
     }
     function undo() {
       const h = S.hist.pop(); if (!h) return;
-      S.dice = h.before; save(); render(); navigator.vibrate?.(15);
+      if (Array.isArray(h.before)) S.dice = h.before;
+      else { S.dice = h.before.dice; S.turns = h.before.turns || { on: false }; }
+      save(); render(); navigator.vibrate?.(15);
       return h;
     }
     const sideEl = side => root.querySelector(`.cd-half.${side}`);
     const owned = (side, t) => S.dice.some(d => d.owner === side && d.t === t);
     const locked = side => !owned(side, 20) && TYPES.slice(0, 5).some(t => !owned(side, t));
+    // ---- tahy a overtime (Comprehensive Rules 1.11: dva po sobě jdoucí tahy, které oba hráči začínají
+    // s prázdnou fixer area = všech 6 vlastních gigů už je vzatých; obvykle po 7. tahu druhého hráče)
+    const fixerEmpty = side => TYPES.every(t => owned(side, t));
+    const other = side => side === "me" ? "op" : "me";
+    const T = () => S.turns;
+    const warnOT = () => T().on && !T().ot && ((T().prevEmpty && T().startEmpty) || T().n === 13);
+    const sideName = side => side === "me" ? "dolní" : "horní";
 
     root = document.createElement("div");
     root.setAttribute("role", "application");
@@ -86,7 +97,11 @@
           data-id="${d.id}" role="button" tabindex="0" aria-label="d${d.t}, hodnota ${d.v}${d.owner !== side ? ", ukradená" : ""}">
           <span class="cd-pe">${d.v % 2 ? "LICHÁ" : "SUDÁ"}</span>${dieSVG(d.t, d.v)}${d.owner !== side ? '<span class="cd-st" title="Ukradená soupeři">⇄</span>' : ""}<span class="cd-dt" style="color:${COL[d.t]}">D${d.t}</span></div>`).join("");
       const hint = S.mode === "sim" ? "Přetáhni kostku zleva sem a hoď" : "Přetáhni kostku zleva sem a nastav hodnotu";
-      return `<section class="cd-half ${side}" data-side="${side}">
+      const tOn = T().on, act_ = tOn && T().cur === side;
+      const eot = !tOn ? "" : act_
+        ? `<button class="cd-eot" type="button" aria-label="Konec tahu – předat prioritu">END<br>OF TURN</button>`
+        : `<div class="cd-eot wait" aria-hidden="true">ČEKÁ</div>`;
+      return `<section class="cd-half ${side}${tOn ? (act_ ? " turn" : " wait") : ""}" data-side="${side}">
         <div class="cd-tray">${slots}</div>
         <div class="cd-mid">
           <div class="cd-field">${dice || `<p class="cd-empty">${hint}</p>`}</div>
@@ -99,13 +114,20 @@
           <div><b>${odd}</b><span>Liché</span></div>
           <div><b>${mine.length - odd}</b><span>Sudé</span></div>
           <div class="gg${mine.length >= 7 ? " full" : ""}"><b>${mine.length}<small>/7</small></b><span>Gigy</span></div>
+          ${eot}
         </div></section>`;
     }
 
     function render() {
       root.className = `cyd p${S.players}${S.flip && S.players === 2 ? " flip" : ""}`;
-      root.innerHTML = `${S.players === 2 ? half("op") : ""}
-        <div class="cd-bar"><span class="cd-mode">${S.mode === "sim" ? "SIMULÁTOR" : "TRACKER"}</span>
+      const t = T(), warn = warnOT();
+      const tapeTxt = t.on && (t.ot || warn) ? (t.ot ? "OVERTIME" : "ONE TURN TO OVERTIME") : "";
+      const tape = tapeTxt ? `<div class="cd-tape ${t.ot ? "ot" : "warn"}" role="status"><div class="cd-tape-in">${`<span>${tapeTxt}</span><i>✕</i>`.repeat(12)}</div></div>` : "";
+      const left = t.on
+        ? `<span class="cd-mode cd-round" aria-label="Kolo ${t.round}, na tahu ${sideName(t.cur)} hráč">KOLO ${t.round} <b>${t.cur === "op" ? "▲" : "▼"}</b></span>`
+        : `<span class="cd-mode">${S.mode === "sim" ? "SIMULÁTOR" : "TRACKER"}</span>`;
+      root.innerHTML = `${S.players === 2 ? half("op") : ""}${tape}
+        <div class="cd-bar">${left}
           <button class="cd-gear" type="button" aria-label="Nastavení CyberDice">${GEAR}</button>
           <button class="cd-name cd-undo" type="button" ${S.hist.length ? "" : "disabled"} aria-label="Zpět o krok${S.hist.length ? ": " + esc(S.hist[S.hist.length - 1].text) : ""}">↶ ZPĚT</button></div>
         ${half("me")}`;
@@ -290,6 +312,7 @@
       if (busy && !hov && !root.querySelector(".cd-ring")) busy = false;
       if (busy) return;
       if (e.target.closest(".cd-undo")) { const h = undo(); if (h) toast(`Vráceno: ${h.text}`); return; }
+      if (e.target.closest("button.cd-eot")) return endTurn();
       if (!e.target.closest(".cd-gear")) return;
       const set = fn => () => { fn(); save(); render(); };
       const items = [
@@ -303,14 +326,72 @@
         ] },
         S.players === 2 && { label: "Otočit horní část", short: "Otočit", icon: "flip", color: "#a855f7", run: set(() => { S.flip = !S.flip; }) },
         { label: S.anim ? "Animace zapnutá" : "Animace vypnutá", short: S.anim ? "Animace ZAP" : "Animace VYP", icon: "play", color: "#30a46c", run: set(() => { S.anim = !S.anim; }) },
+        { label: T().on ? "End of turn zapnutý" : "End of turn vypnutý", short: T().on ? "Tahy ZAP" : "Tahy VYP", icon: "tier", color: "#00E5FF",
+          run: () => T().on ? act("", "Tahy vypnuté", () => { S.turns = { on: false }; }) : askStarter() },
         { label: "Historie", icon: "clock", color: "#f59e0b", run: history },
         { label: "Restart", icon: "restart", color: "#FF2E57", children: [
-          { label: "Smazat všechny kostky", short: "Ano, restart", icon: "restart", color: "#FF2E57", run: () => act("", "Restart stolu", () => { S.dice = []; }) },
+          { label: T().on ? "Nová hra (kdo začíná?)" : "Smazat všechny kostky", short: "Ano, restart", icon: "restart", color: "#FF2E57",
+            run: () => T().on ? askStarter() : act("", "Restart stolu", () => { S.dice = []; }) },
         ] },
         { label: "Zavřít CyberDice", short: "Zavřít", icon: "exit", color: "#7d9aa1", run: () => { close(); api.onExit(); } },
       ].filter(Boolean);
       api.openWheel({ label: "CyberDice", children: items }, { title: "CyberDice", hint: "Nastavení" });
     });
+
+    let lastEnd = 0;
+    function endTurn() {
+      if (!T().on || performance.now() - lastEnd < 700) return;
+      lastEnd = performance.now();
+      const t = T(), was = { ot: !!t.ot, warn: warnOT() };
+      act(t.cur, `Konec tahu – kolo ${t.round}`, () => {
+        const willOT = (t.prevEmpty && t.startEmpty) || t.n + 1 >= 14;
+        t.n++; t.prevEmpty = t.startEmpty;
+        if (willOT) t.ot = true;
+        t.cur = other(t.cur);
+        if (t.cur === t.first) t.round++;
+        t.startEmpty = fixerEmpty(t.cur);
+      });
+      navigator.vibrate?.(30);
+      if (T().ot && !was.ot) tapeFx("OVERTIME", true);
+      else if (warnOT() && !was.warn) tapeFx("ONE TURN TO OVERTIME", false);
+      else toast(`Na tahu: ${sideName(T().cur)} hráč · kolo ${T().round}`);
+    }
+
+    function askStarter() {
+      busy = true;
+      const ov = hov = document.createElement("div");
+      ov.className = "cd-hist cd-ask"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "Kdo začíná?");
+      ov.innerHTML = `<div class="cd-hhead"><h2>Kdo začíná?</h2><span>End of turn</span></div>
+        <p class="cd-asknote">Stůl se vynuluje a začne nová hra. Tlačítko END OF TURN bude vpravo dole u hráče na tahu.</p>
+        <div class="cd-askbtns">
+          <button type="button" data-p="op">▲ Horní hráč</button>
+          <button type="button" data-p="me">▼ Dolní hráč</button></div>
+        <div class="cd-ract"><button type="button" data-a="x">Zrušit</button></div>`;
+      ov.addEventListener("click", e => {
+        e.stopPropagation();
+        const b = e.target.closest("button"); if (!b) return;
+        ov.remove(); hov = null; busy = false;
+        const p = b.dataset.p; if (!p) return;
+        act("", `Nová hra s tahy – začíná ${sideName(p)} hráč`, () => {
+          S.dice = []; S.players = 2;
+          S.turns = { on: true, first: p, cur: p, round: 1, n: 0, prevEmpty: false, startEmpty: false, ot: false };
+        });
+        toast(`Začíná ${sideName(p)} hráč · kolo 1`);
+      });
+      root.append(ov);
+    }
+
+    // výstražná páska přes celou obrazovku (overtime / 1 tah do overtime)
+    function tapeFx(text, ot) {
+      document.querySelector(".cd-tapefx")?.remove();
+      const fx = document.createElement("div");
+      fx.className = "cd-tapefx" + (ot ? " ot" : "");
+      const row = `<div class="cd-tape-in">${`<span>${text}</span><i>✕</i>`.repeat(10)}</div>`;
+      fx.innerHTML = `<div class="tp a">${row}</div><div class="tp b">${row}</div>`;
+      document.body.append(fx);
+      navigator.vibrate?.(ot ? [60, 60, 60, 60, 120] : [40, 60, 40]);
+      setTimeout(() => fx.remove(), 2900);
+    }
 
     function toast(msg) {
       root.querySelector(".cd-toast")?.remove();
