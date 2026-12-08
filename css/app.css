@@ -502,3 +502,5 @@ html.cd-open .shell { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .cd-tape-in, .cd-stats > button.cd-eot, .cd-tape.ot { animation: none; } }
 .cd-slot.off { opacity: .28; filter: grayscale(.5); cursor: not-allowed; }
 .cd-stats > .cd-eot.need { border: 1px solid rgba(252,232,10,.5); color: var(--y); font-size: 11px; background: rgba(252,232,10,.07); }
+.cd-stats > button.cd-eot.opp { background: var(--c); box-shadow: 0 0 14px rgba(0,229,255,.6); animation: none; font-size: 12px; }
+.cd-round b { font-size: 11px; letter-spacing: .08em; }

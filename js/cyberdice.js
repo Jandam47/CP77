@@ -76,10 +76,12 @@
     const other = side => side === "me" ? "op" : "me";
     const T = () => S.turns;
     const warnOT = () => T().on && !T().ot && ((T().prevEmpty && T().startEmpty) || T().n === 13);
-    const sideName = side => side === "me" ? "dolní" : "horní";
+    // 1 hráč: soupeř hraje fyzicky mimo aplikaci → jeho tah se jen odklikne „SOUPEŘ DOHRÁL“
+    const solo = () => S.players === 1;
+    const sideName = side => solo() ? (side === "me" ? "já" : "soupeř") : (side === "me" ? "dolní hráč" : "horní hráč");
     // s tahy: brát kostku smí jen hráč na tahu a jen jednu za tah; END OF TURN až po ní (nebo když už nemá co brát)
     const trayOff = side => T().on && (side !== T().cur || !!T().took);
-    const canEnd = () => !!T().took || fixerEmpty(T().cur);
+    const canEnd = () => (solo() && T().cur === "op") || !!T().took || fixerEmpty(T().cur);
 
     root = document.createElement("div");
     root.setAttribute("role", "application");
@@ -101,8 +103,10 @@
           data-id="${d.id}" role="button" tabindex="0" aria-label="d${d.t}, hodnota ${d.v}${d.owner !== side ? ", ukradená" : ""}">
           <span class="cd-pe">${d.v % 2 ? "LICHÁ" : "SUDÁ"}</span>${dieSVG(d.t, d.v)}${d.owner !== side ? '<span class="cd-st" title="Ukradená soupeři">⇄</span>' : ""}<span class="cd-dt" style="color:${COL[d.t]}">D${d.t}</span></div>`).join("");
       const hint = S.mode === "sim" ? "Přetáhni kostku zleva sem a hoď" : "Přetáhni kostku zleva sem a nastav hodnotu";
-      const tOn = T().on, act_ = tOn && T().cur === side;
-      const eot = !tOn ? "" : act_
+      const tOn = T().on, act_ = tOn && T().cur === side, oppTurn = tOn && solo() && side === "me" && T().cur === "op";
+      const eot = !tOn ? "" : oppTurn
+        ? `<button class="cd-eot opp" type="button" aria-label="Soupeř dohrál – jsem na tahu">SOUPEŘ<br>DOHRÁL</button>`
+        : act_
         ? (canEnd()
           ? `<button class="cd-eot" type="button" aria-label="Konec tahu – předat prioritu">END<br>OF TURN</button>`
           : `<div class="cd-eot need" role="note" aria-label="Nejdřív hoď kostkou, pak můžeš ukončit tah">NEJDŘÍV<br>HOĎ</div>`)
@@ -130,7 +134,7 @@
       const tapeTxt = t.on && (t.ot || warn) ? (t.ot ? "OVERTIME" : "ONE TURN TO OVERTIME") : "";
       const tape = tapeTxt ? `<div class="cd-tape ${t.ot ? "ot" : "warn"}" role="status"><div class="cd-tape-in">${`<span>${tapeTxt}</span><i>✕</i>`.repeat(12)}</div></div>` : "";
       const left = t.on
-        ? `<span class="cd-mode cd-round" aria-label="Kolo ${t.round}, na tahu ${sideName(t.cur)} hráč">KOLO ${t.round} <b>${t.cur === "op" ? "▲" : "▼"}</b></span>`
+        ? `<span class="cd-mode cd-round" aria-label="Kolo ${t.round}, na tahu ${sideName(t.cur)}">KOLO ${t.round} <b>${solo() ? (t.cur === "op" ? "SOUPEŘ" : "JÁ") : t.cur === "op" ? "▲" : "▼"}</b></span>`
         : `<span class="cd-mode">${S.mode === "sim" ? "SIMULÁTOR" : "TRACKER"}</span>`;
       root.innerHTML = `${S.players === 2 ? half("op") : ""}${tape}
         <div class="cd-bar">${left}
@@ -362,7 +366,7 @@
       navigator.vibrate?.(30);
       if (T().ot && !was.ot) tapeFx("OVERTIME", true);
       else if (warnOT() && !was.warn) tapeFx("ONE TURN TO OVERTIME", false);
-      else toast(`Na tahu: ${sideName(T().cur)} hráč · kolo ${T().round}`);
+      else toast(`Na tahu: ${sideName(T().cur)} · kolo ${T().round}`);
     }
 
     function askStarter() {
@@ -370,21 +374,22 @@
       const ov = hov = document.createElement("div");
       ov.className = "cd-hist cd-ask"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "Kdo začíná?");
       ov.innerHTML = `<div class="cd-hhead"><h2>Kdo začíná?</h2><span>End of turn</span></div>
-        <p class="cd-asknote">Stůl se vynuluje a začne nová hra. Tlačítko END OF TURN bude vpravo dole u hráče na tahu.</p>
+        <p class="cd-asknote">Stůl se vynuluje a začne nová hra. ${solo() ? "Vpravo dole bude END OF TURN, a když hraje soupeř, tlačítko SOUPEŘ DOHRÁL." : "Tlačítko END OF TURN bude vpravo dole u hráče na tahu."}</p>
         <div class="cd-askbtns">
-          <button type="button" data-p="op">▲ Horní hráč</button>
-          <button type="button" data-p="me">▼ Dolní hráč</button></div>
+          ${solo() ? `<button type="button" data-p="me">Začínám já</button>
+          <button type="button" data-p="op">Začíná soupeř</button>` : `<button type="button" data-p="op">▲ Horní hráč</button>
+          <button type="button" data-p="me">▼ Dolní hráč</button>`}</div>
         <div class="cd-ract"><button type="button" data-a="x">Zrušit</button></div>`;
       ov.addEventListener("click", e => {
         e.stopPropagation();
         const b = e.target.closest("button"); if (!b) return;
         ov.remove(); hov = null; busy = false;
         const p = b.dataset.p; if (!p) return;
-        act("", `Nová hra s tahy – začíná ${sideName(p)} hráč`, () => {
-          S.dice = []; S.players = 2;
+        act("", `Nová hra s tahy – začíná ${sideName(p)}`, () => {
+          S.dice = [];
           S.turns = { on: true, first: p, cur: p, round: 1, n: 0, took: false, prevEmpty: false, startEmpty: false, ot: false };
         });
-        toast(`Začíná ${sideName(p)} hráč · kolo 1`);
+        toast(`Začíná ${sideName(p)} · kolo 1`);
       });
       root.append(ov);
     }
