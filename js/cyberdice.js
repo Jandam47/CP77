@@ -46,6 +46,7 @@
     if (root) return;
     const S = Object.assign({ mode: "sim", players: 2, flip: false, anim: true, dice: [], hist: [], turns: { on: false } }, api.store.get("cyberdice", {}));
     if (!S.turns || typeof S.turns !== "object") S.turns = { on: false };
+    if (S.turns.on) S.turns.round = (S.turns.n || 0) + 1; // kola se počítají po jednom tahu
     if (!Array.isArray(S.hist)) S.hist = [];
     S.dice = (S.dice || []).filter(d => TYPES.includes(d.t) && d.v >= 1 && d.v <= d.t);
     let seq = S.dice.reduce((m, d) => Math.max(m, d.id), 0), fresh = null, busy = false, hov = null;
@@ -76,6 +77,9 @@
     const T = () => S.turns;
     const warnOT = () => T().on && !T().ot && ((T().prevEmpty && T().startEmpty) || T().n === 13);
     const sideName = side => side === "me" ? "dolní" : "horní";
+    // s tahy: brát kostku smí jen hráč na tahu a jen jednu za tah; END OF TURN až po ní (nebo když už nemá co brát)
+    const trayOff = side => T().on && (side !== T().cur || !!T().took);
+    const canEnd = () => !!T().took || fixerEmpty(T().cur);
 
     root = document.createElement("div");
     root.setAttribute("role", "application");
@@ -87,11 +91,11 @@
     function half(side) {
       const mine = S.dice.filter(d => d.side === side);
       const sum = mine.reduce((n, d) => n + d.v, 0), odd = mine.filter(d => d.v % 2).length;
-      const lk = locked(side);
+      const lk = locked(side), off = trayOff(side);
       const slots = TYPES.map(t => {
         const used = owned(side, t), l = t === 20 && lk;
-        return `<div class="cd-slot${used ? " used" : ""}${l ? " lock" : ""}" data-t="${t}" role="button" tabindex="0"
-          aria-label="Kostka d${t}${used ? " – už je na stole" : l ? " – zamčená, nejdřív polož ostatní" : ""}">${dieSVG(t, l ? "🔒" : "d" + t)}</div>`;
+        return `<div class="cd-slot${used ? " used" : ""}${l ? " lock" : ""}${off && !used ? " off" : ""}" data-t="${t}" role="button" tabindex="0"
+          aria-label="Kostka d${t}${used ? " – už je na stole" : off ? " – teď nelze, kostku bere jen hráč na tahu a jen jednu za tah" : l ? " – zamčená, nejdřív polož ostatní" : ""}">${dieSVG(t, l ? "🔒" : "d" + t)}</div>`;
       }).join("");
       const dice = mine.map(d => `<div class="cd-die${d.v % 2 ? " odd" : " even"}${d.owner !== side ? " stolen" : ""}${d.id === fresh ? " fresh" : ""}"
           data-id="${d.id}" role="button" tabindex="0" aria-label="d${d.t}, hodnota ${d.v}${d.owner !== side ? ", ukradená" : ""}">
@@ -99,7 +103,9 @@
       const hint = S.mode === "sim" ? "Přetáhni kostku zleva sem a hoď" : "Přetáhni kostku zleva sem a nastav hodnotu";
       const tOn = T().on, act_ = tOn && T().cur === side;
       const eot = !tOn ? "" : act_
-        ? `<button class="cd-eot" type="button" aria-label="Konec tahu – předat prioritu">END<br>OF TURN</button>`
+        ? (canEnd()
+          ? `<button class="cd-eot" type="button" aria-label="Konec tahu – předat prioritu">END<br>OF TURN</button>`
+          : `<div class="cd-eot need" role="note" aria-label="Nejdřív hoď kostkou, pak můžeš ukončit tah">NEJDŘÍV<br>HOĎ</div>`)
         : `<div class="cd-eot wait" aria-hidden="true">ČEKÁ</div>`;
       return `<section class="cd-half ${side}${tOn ? (act_ ? " turn" : " wait") : ""}" data-side="${side}">
         <div class="cd-tray">${slots}</div>
@@ -221,9 +227,10 @@
 
     // ------------------------------------------------ akce
     function place(side, t) {
-      if (owned(side, t) || (t === 20 && locked(side))) return;
+      if (owned(side, t) || (t === 20 && locked(side)) || trayOff(side)) return;
       const add = (v, rolled = S.mode === "sim") => act(side, `d${t}: ${rolled ? "hod" : "nastaveno"} ${v}`, () => {
         const d = { id: ++seq, t, owner: side, side, v }; S.dice.push(d); fresh = d.id;
+        if (T().on) T().took = true;
       });
       if (S.mode === "sim") {
         if (!S.anim) return add(rand(t));
@@ -258,7 +265,7 @@
     root.addEventListener("pointerdown", e => {
       if (busy && !hov && !root.querySelector(".cd-ring")) busy = false; // pojistka proti zaseknutí
       if (busy || drag || e.button > 0) return;
-      const src = e.target.closest(".cd-slot:not(.used):not(.lock), .cd-die");
+      const src = e.target.closest(".cd-slot:not(.used):not(.lock):not(.off), .cd-die");
       if (!src) return;
       e.preventDefault();
       drag = { src, x: e.clientX, y: e.clientY, moved: false, id: e.pointerId, side: src.closest(".cd-half").dataset.side };
@@ -301,7 +308,7 @@
     root.addEventListener("contextmenu", e => e.preventDefault());
     root.addEventListener("keydown", e => {
       if (busy || (e.key !== "Enter" && e.key !== " ")) return;
-      const s = e.target.closest(".cd-slot:not(.used):not(.lock), .cd-die"); if (!s) return;
+      const s = e.target.closest(".cd-slot:not(.used):not(.lock):not(.off), .cd-die"); if (!s) return;
       e.preventDefault();
       const d = s.dataset.id && S.dice.find(x => x.id === +s.dataset.id);
       d ? edit(d) : place(s.closest(".cd-half").dataset.side, +s.dataset.t);
@@ -343,12 +350,13 @@
       if (!T().on || performance.now() - lastEnd < 700) return;
       lastEnd = performance.now();
       const t = T(), was = { ot: !!t.ot, warn: warnOT() };
-      act(t.cur, `Konec tahu – kolo ${t.round}`, () => {
+      if (!canEnd()) return;
+      act(t.cur, `Konec tahu – kolo ${t.n + 1}`, () => {
         const willOT = (t.prevEmpty && t.startEmpty) || t.n + 1 >= 14;
         t.n++; t.prevEmpty = t.startEmpty;
         if (willOT) t.ot = true;
         t.cur = other(t.cur);
-        if (t.cur === t.first) t.round++;
+        t.round = t.n + 1; t.took = false;
         t.startEmpty = fixerEmpty(t.cur);
       });
       navigator.vibrate?.(30);
@@ -374,7 +382,7 @@
         const p = b.dataset.p; if (!p) return;
         act("", `Nová hra s tahy – začíná ${sideName(p)} hráč`, () => {
           S.dice = []; S.players = 2;
-          S.turns = { on: true, first: p, cur: p, round: 1, n: 0, prevEmpty: false, startEmpty: false, ot: false };
+          S.turns = { on: true, first: p, cur: p, round: 1, n: 0, took: false, prevEmpty: false, startEmpty: false, ot: false };
         });
         toast(`Začíná ${sideName(p)} hráč · kolo 1`);
       });

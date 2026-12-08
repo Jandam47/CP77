@@ -500,3 +500,5 @@ html.cd-open .shell { visibility: hidden; }
   clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); }
 .cd-askbtns button:active { background: var(--y); color: #050607; }
 @media (prefers-reduced-motion: reduce) { .cd-tape-in, .cd-stats > button.cd-eot, .cd-tape.ot { animation: none; } }
+.cd-slot.off { opacity: .28; filter: grayscale(.5); cursor: not-allowed; }
+.cd-stats > .cd-eot.need { border: 1px solid rgba(252,232,10,.5); color: var(--y); font-size: 11px; background: rgba(252,232,10,.07); }
