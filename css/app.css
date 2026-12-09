@@ -578,3 +578,22 @@ html.cd-open .shell { visibility: hidden; }
   .cd-stats > .cd-eot { height: 7vh; font-size: 13px; }
   .cd-adjrow { padding: 0 12px 8px; }
 }
+/* PC: logo nad menu u levého kraje, postranní panel laděný do barev loga */
+@media (min-width: 1024px) {
+  .shell { grid-template-columns: 330px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 0 22px; padding: 0 22px 18px 0; }
+  .shell::after { content: ""; position: absolute; z-index: 0; left: 0; top: 0; bottom: 0; width: 330px; pointer-events: none;
+    background:
+      linear-gradient(180deg, rgba(252,232,10,.10), transparent 35%),
+      linear-gradient(0deg, rgba(0,229,255,.06), transparent 30%),
+      repeating-linear-gradient(-45deg, rgba(252,232,10,.045) 0 2px, transparent 2px 14px),
+      linear-gradient(rgba(252,232,10,.05) 1px, transparent 1px) 0 0 / 100% 24px,
+      #080804;
+    border-right: 2px solid rgba(252,232,10,.55); box-shadow: 6px 0 24px rgba(252,232,10,.08); }
+  .topbar { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; align-items: stretch; gap: 14px; padding: 0 0 6px; border: 0; }
+  .topbar::after { display: none; }
+  .topbar .brand img { width: 100%; height: auto; border-bottom: 2px solid var(--y); box-shadow: 0 6px 22px rgba(252,232,10,.22);
+    -webkit-mask-image: linear-gradient(#000 88%, rgba(0,0,0,.7)); mask-image: linear-gradient(#000 88%, rgba(0,0,0,.7)); }
+  .topbar .user-chip { order: 0; align-self: stretch; margin: 0 18px; max-width: none; justify-content: center; }
+  .bottomnav { grid-column: 1; grid-row: 2; position: relative; z-index: 1; padding: 6px 18px 0; }
+  .frame { grid-column: 2; grid-row: 1 / -1; margin-top: 18px; }
+}
