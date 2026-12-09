@@ -508,7 +508,7 @@ html.cd-open .shell { visibility: hidden; }
 /* =====================================================================
    PC / široké obrazovky (≥ 1024 px): menu vlevo, nízké záhlaví, široký obsah
    ===================================================================== */
-@media (min-width: 1024px) {
+@media (min-width: 1024px), (orientation: landscape) and (min-width: 640px) and (max-height: 600px) {
   .shell { max-width: 1480px; display: grid; grid-template-columns: 210px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr);
     gap: 10px 18px; padding: 10px 22px 18px; }
   .topbar { grid-column: 1 / -1; display: flex; align-items: center; gap: 18px; padding: 0 4px 8px;
@@ -558,7 +558,7 @@ html.cd-open .shell { visibility: hidden; }
   .cd-slot, .cd-die, .cd-adj, .cd-gear, .cd-eot { cursor: pointer; }
   .cd-die:hover .cd-svg { filter: brightness(1.25); }
 }
-@media (min-width: 1024px) {
+@media (min-width: 1024px), (orientation: landscape) and (min-width: 640px) and (max-height: 600px) {
   .frame > .panel { zoom: 1.12; }
   .cd-half { overflow: hidden; min-height: 0; }
   .cd-tray, .cd-stats, .cd-mid { min-height: 0; overflow: hidden; }
@@ -568,8 +568,8 @@ html.cd-open .shell { visibility: hidden; }
   .cd-stats > .cd-eot { height: min(76px, 7.5vh); }
   .cd-adj { height: min(58px, 6vh); }
 }
-@media (min-width: 1024px) { .cd-slot { width: min(64px, 5.3vh); height: min(64px, 5.3vh); } .cd-tray { padding: 2px 4px; } }
-@media (min-width: 1024px) and (max-height: 820px) {
+@media (min-width: 1024px), (orientation: landscape) and (min-width: 640px) and (max-height: 600px) { .cd-slot { width: min(64px, 5.3vh); height: min(64px, 5.3vh); } .cd-tray { padding: 2px 4px; } }
+@media (min-width: 1024px) and (max-height: 820px), (orientation: landscape) and (min-width: 640px) and (max-height: 600px) {
   .cd-bar { height: 62px; grid-template-columns: 1fr 96px 1fr; } .cd-gear { width: 90px; height: 54px; }
   .cd-mode, .cd-name { height: 34px; font-size: 14px; }
   .cd-half.op { border-width: 30px 18px 10px; border-image-width: 30px 18px 10px; }
@@ -579,7 +579,7 @@ html.cd-open .shell { visibility: hidden; }
   .cd-adjrow { padding: 0 12px 8px; }
 }
 /* PC: logo nad menu u levého kraje, postranní panel laděný do barev loga */
-@media (min-width: 1024px) {
+@media (min-width: 1024px), (orientation: landscape) and (min-width: 640px) and (max-height: 600px) {
   .shell { grid-template-columns: 330px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 0 22px; padding: 0 22px 18px 0; }
   .shell::after { content: ""; position: absolute; z-index: 0; left: 0; top: 0; bottom: 0; width: 330px; pointer-events: none;
     background:
@@ -596,4 +596,37 @@ html.cd-open .shell { visibility: hidden; }
   .topbar .user-chip { order: 0; align-self: stretch; margin: 0 18px; max-width: none; justify-content: center; }
   .bottomnav { grid-column: 1; grid-row: 2; position: relative; z-index: 1; padding: 6px 18px 0; }
   .frame { grid-column: 2; grid-row: 1 / -1; margin-top: 18px; }
+}
+
+/* Telefon na šířku: PC rozložení, jen zhuštěné na nízkou obrazovku */
+@media (orientation: landscape) and (min-width: 640px) and (max-height: 600px) {
+  .shell { grid-template-columns: 210px minmax(0, 1fr); gap: 0 12px; padding: 0 max(10px, env(safe-area-inset-right)) 8px 0; }
+  .shell::after { width: 210px; }
+  .topbar { gap: 8px; padding: 0 0 4px env(safe-area-inset-left); }
+  .topbar .user-chip { height: 32px; font-size: 13px; margin: 0 10px; }
+  .bottomnav { gap: 6px; padding: 4px 10px 0 calc(10px + env(safe-area-inset-left)); }
+  .bottomnav a { height: 38px; font-size: 14px; gap: 10px; padding: 0 12px; }
+  .bottomnav svg { width: 20px; height: 20px; }
+  .frame { margin-top: 8px; border-width: 22px 24px 22px 36px; border-image-width: 22px 24px 22px 36px; padding: 4px 8px 4px 6px; }
+  .frame > .panel { zoom: 1; padding: 6px 10px 16px; }
+  .panel h1 { font-size: 26px; }
+  /* CyberDice na šířku: lišta nahoře, obě půlky vedle sebe */
+  .cyd { max-width: none; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas: "bar bar" "tape tape" "op me"; padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+  .cyd.p1 { grid-template-columns: 1fr; grid-template-areas: "bar" "tape" "me"; }
+  .cyd > .cd-bar { grid-area: bar; } .cyd > .cd-tape { grid-area: tape; margin: -4px 0 0; }
+  .cd-half.op { grid-area: op; } .cd-half.me { grid-area: me; }
+  .cd-bar { height: 50px; grid-template-columns: 1fr 84px 1fr; } .cd-gear { width: 80px; height: 46px; }
+  .cd-mode, .cd-name { height: 30px; font-size: 13px; }
+  .cd-half { grid-template-columns: 54px 1fr 66px; gap: 4px; }
+  .cd-half.op { border-width: 18px 12px 8px; border-image-width: 18px 12px 8px; }
+  .cd-half.me { border-width: 10px 12px 34px; border-image-width: 10px 12px 34px; }
+  .cd-slot { width: min(42px, 8.6vh); height: min(42px, 8.6vh); }
+  .cd-die { width: min(64px, 15vh); }
+  .cd-field { gap: 24px 12px; padding: 14px 4px; }
+  .cd-stats b { font-size: 20px; } .cd-stats .sc b { font-size: 28px; } .cd-stats span { font-size: 9px; } .cd-stats .sc i { display: none; }
+  .cd-stats > .cd-eot { height: 48px; font-size: 11px; }
+  .cd-adj { height: 38px; font-size: 20px; } .cd-adjrow { padding: 0 8px 6px; gap: 8px; }
+  .cd-ring .rw { width: min(240px, 92%); }
+}
 }
