@@ -148,8 +148,11 @@ async function handle(step: Step): Promise<{ next: Step[]; note?: unknown }> {
   }
 
   if (step.op === "day") {
+    // startDateTo je bez dne D samotného → dotaz D..D+1; dny jdou vzestupně a každý další přepíše datum,
+    // takže turnaj nakonec dostane správný den, ať je horní mez včetně, nebo ne
     const d = String(step.date);
-    const b = await melee(`/api/tournament/list?PageSize=100&startDateFrom=${d}&startDateTo=${d}`);
+    const d2 = new Date(Date.parse(d + "T12:00:00Z") + 864e5).toISOString().slice(0, 10);
+    const b = await melee(`/api/tournament/list?PageSize=100&startDateFrom=${d}&startDateTo=${d2}`);
     const cp = (b.Content ?? []).filter((t: any) => isCyber(t) && [1, 2].includes(t.Status));
     const { data: have } = await db.from("tournaments").select("id").in("id", cp.map((t: any) => t.ID));
     const known = new Set((have ?? []).map((h: any) => Number(h.id)));
