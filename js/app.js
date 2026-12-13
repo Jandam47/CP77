@@ -246,6 +246,7 @@
   function viewTourReg(t) {
     const names = regNames(t);
     $view.innerHTML = `${thead(t, `${dateCZ(t.date)} · ${esc(M.venue[t.venue_id]?.name)} · ${fmtTag(t.format)} · ${stTag(t)} · ${melLink(t)}`)}
+      ${refreshBtn(t)}
       <h2>Přihlášení hráči <small>${names.length}</small></h2>
       ${names.length ? `<div class="regs">${names.map(u => { const p = M.playerByName[u.toLowerCase()];
         return p ? `<a href="#/hrac/${encodeURIComponent(p.melee_username)}">${esc(pname(p.id))}${verified(p.id)}</a>` : `<span>${esc(u)}</span>`; }).join("")}</div>`
@@ -260,12 +261,49 @@
     $view.innerHTML = `${thead(t, `${dateCZ(t.date)} · ${esc(M.venue[t.venue_id]?.name)} · ${fmtTag(t.format)} · ${stTag(t)} · ${melLink(t)}`)}
       ${t.round_ends_at ? `<div class="tiles"><div class="tile"><b>${esc(t.round_label || cur || "–")}</b><span>Aktuální kolo</span></div>
         <div class="tile"><b data-cd="${esc(t.round_ends_at)}">–</b><span>Zbývá</span></div></div>` : ""}
+      ${refreshBtn(t)}
       ${rounds.slice().reverse().map(r => `<h2>${esc(r)}</h2>${ms.filter(m => m.round_name === r).map(matchHTML).join("")}`).join("") || `<div class="empty">Párování ještě nejsou.</div>`}`;
     bindRowLinks();
     const el = $view.querySelector("[data-cd]");
     if (el) { const tick = () => { if (!el.isConnected) return clearInterval(timerInt); el.textContent = fmtLeft(new Date(el.dataset.cd) - Date.now()); };
       clearInterval(timerInt); timerInt = setInterval(tick, 1000); tick(); }
   }
+  // ruční aktualizace z melee (kdokoli, u jednoho turnaje max. jednou za 2 minuty – hlídá databáze)
+  const refreshBtn = t => sb ? `<div class="refresh"><button class="btn ghost" type="button" data-refresh="${t.id}">↻ Aktualizovat z melee</button>
+      <small>${t.synced_at ? `Naposledy staženo ${new Date(t.synced_at).toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" })}` : "Zatím nestaženo"}</small></div>` : "";
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  async function manualRefresh(id, btn, onDone) {
+    const label = btn.textContent;
+    const cool = sec => {
+      btn.disabled = true;
+      const end = Date.now() + sec * 1000;
+      const tk = () => { const left = Math.ceil((end - Date.now()) / 1000);
+        if (!btn.isConnected) return; if (left <= 0) { btn.disabled = false; btn.textContent = label; return; }
+        btn.textContent = `Znovu za ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`; setTimeout(tk, 1000); };
+      tk();
+    };
+    btn.disabled = true; btn.textContent = "Odesílám…";
+    const { data, error } = await sb.rpc("tour_refresh", { tid: id });
+    if (error || data < 0) { btn.textContent = "Teď to nejde"; setTimeout(() => { btn.disabled = false; btn.textContent = label; }, 4000); return; }
+    if (data > 0) return cool(data);
+    btn.textContent = "Stahuji z melee…";
+    const before = M.tour[id]?.synced_at || null;
+    for (let i = 0; i < 15; i++) {
+      await sleep(8000);
+      const { data: t } = await sb.from("tournaments").select("synced_at").eq("id", id).maybeSingle();
+      if (t && t.synced_at && t.synced_at !== before) { await onDone(); return; }
+    }
+    btn.textContent = "Melee neodpovídá, zkus později"; cool(60);
+  }
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-refresh]"); if (!b || b.disabled || !sb) return;
+    const id = +b.dataset.refresh;
+    manualRefresh(id, b, async () => {
+      if (tv && tv.id === id) return tvRefresh();
+      await load(); if (location.hash === `#/turnaj/${id}`) route();
+    });
+  });
+
   const fmtLeft = ms => { const neg = ms < 0, s = Math.floor(Math.abs(ms) / 1000);
     return `${neg ? "+" : ""}${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
 
@@ -977,6 +1015,7 @@
         <div class="tv-title"><b>${esc(shortName(t))}</b><span>${dateCZ(t.date)} · ${esc(M.venue[t.venue_id]?.name || "")} · ${t.format === "limited" ? "Limited" : "Constructed"}</span></div>
         <div class="tv-st ${st}">${st === "running" ? "● LIVE" : st === "registration" ? "REGISTRACE" : "VÝSLEDKY"}</div>
         <div class="tv-now" data-now></div>
+        ${st !== "ended" && sb ? `<button class="tv-btn tv-ref" data-refresh="${t.id}" title="Aktualizovat z melee (max. jednou za 2 min)" aria-label="Aktualizovat z melee">↻</button>` : ""}
         <button class="tv-btn" data-tv="fs" title="Celá obrazovka" aria-label="Celá obrazovka">⛶</button>
         <button class="tv-btn" data-tv="close" title="Zavřít TV" aria-label="Zavřít TV">✕</button></header>`;
     tv.el.className = `tv ${st}`;

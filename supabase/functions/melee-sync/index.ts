@@ -21,7 +21,7 @@ const ORG_VENUE: Record<number, string> = { 7973: "wombat", 9352: "tolarie" };
 const SWISS_MIN = 50, TOP_MIN = 70; // délka kola v minutách
 const DAYS_AHEAD = 14;
 
-type Step = { op: "list" | "upcoming" | "day" | "t" | "m" | "s" | "fin" | "live"; id?: number; page?: number; date?: string };
+type Step = { op: "list" | "upcoming" | "day" | "t" | "m" | "s" | "fin" | "live"; id?: number; page?: number; date?: string; f?: "p" | "m" };
 
 const getState = async (key: string) => (await db.from("sync_state").select("info").eq("key", key).maybeSingle()).data?.info ?? null;
 const setState = (key: string, info: unknown) => db.from("sync_state").upsert({ key, info, at: new Date().toISOString() });
@@ -164,7 +164,7 @@ async function handle(step: Step): Promise<{ next: Step[]; note?: unknown }> {
     return { next: [], note: `${d}: ${cp.length} turnajů, nových ${add.length}` };
   }
 
-  if (step.op === "live") return await live(Number(step.id));
+  if (step.op === "live") return await live(Number(step.id), step.f);
 
   const id = Number(step.id);
   const tmpKey = `tmp:${id}`;
@@ -237,7 +237,8 @@ function roundFields(round: any, meta: any) {
 }
 
 // jeden krok živého sledování turnaje (spouští ho melee_tick, jen když je otevřená TV)
-async function live(id: number) {
+// f = ruční aktualizace z webu: "p" = hned seznam hráčů, "m" = hned zápasy
+async function live(id: number, f?: "p" | "m") {
   const { data: t } = await db.from("tournaments").select("id,status").eq("id", id).maybeSingle();
   if (!t || !["registration", "running"].includes(t.status)) return { next: [], note: "live: nic k sledování" };
   const key = `live:${id}`;
@@ -247,7 +248,7 @@ async function live(id: number) {
   let next: Step[] = [], note = "";
 
   // který dotaz teď: registrace střídá hráče / stav turnaje; rozehraný: 2× zápasy, 1× stav a časovač
-  const wantDetail = t.status === "registration" ? n % 2 === 1 : (!st.meta || n % 3 === 2);
+  const wantDetail = f ? false : t.status === "registration" ? n % 2 === 1 : (!st.meta || n % 3 === 2);
   if (wantDetail) {
     const meta = metaOf(await melee(`/api/tournament/${id}`));
     st.meta = meta;
