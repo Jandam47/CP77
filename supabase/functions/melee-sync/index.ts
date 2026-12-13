@@ -1,18 +1,16 @@
-// melee-sync – stahování turnajů Cyberpunk TCG z oficiálního melee.gg API do CP77.
+// melee-sync – stahování turnajů Cyberpunk TCG z oficiálního melee.gg API do CP77 (+ živá data pro CP77 TV).
 //
 // Pravidla od melee (Steve, 13. 12. 2026):
 //  * nanejvýš 2 volání API za minutu → každé spuštění funkce udělá NEJVÝŠ JEDNO volání
 //    a pojistka sync_claim() pustí další až po 35 s;
 //  * žádná skutečná jména na web → z API bereme jen Username, nikdy FirstName/LastName/Email.
 //
-// Práce je rozdělená do fronty kroků (sync_state.key = 'queue'), každé spuštění zpracuje jeden:
-//   list           → seznam turnajů (jen Cyberpunk, od 1. 9. 2026), zařadí chybějící / neukončené
-//   t  {id}        → detail turnaje (fáze, kola, formát)
-//   m  {id,page}   → zápasy (po stránkách)
-//   s  {id}        → standings
-//   fin {id}       → bez volání API: sestaví turnaj a buď ho zapíše (config.write = true),
-//                    nebo jen uloží porovnání s databází (dry-run, výchozí)
-// Mezivýsledky turnaje jsou v sync_state.key = 'tmp:<id>', zprávy v 'report:<id>'.
+// Fronta kroků je v sync_state.key = 'queue', každé spuštění zpracuje jeden:
+//   list           → seznam turnajů od 1. 9. 2026: ukončené/rozehrané stáhne celé, nové v registraci dohledá po dnech
+//   upcoming       → jen čtení: přehled nadcházejících turnajů do sync_state 'upcoming'
+//   day {date}     → turnaje daného dne (melee API neuvádí datum, jen filtr) → založí turnaje v registraci
+//   t / m / s / fin {id} → plný import turnaje (detail, zápasy po stránkách, standings, zápis)
+//   live {id}      → jeden krok živého sledování (TV): registrace = hráči / stav, rozehraný = zápasy / časovač
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const BASE = "https://melee.gg";
@@ -20,11 +18,17 @@ const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SE
 const AUTH = "Basic " + btoa(`${Deno.env.get("MELEE_CLIENT_ID")}:${Deno.env.get("MELEE_CLIENT_SECRET")}`);
 const SINCE = "2026-09-01";
 const ORG_VENUE: Record<number, string> = { 7973: "wombat", 9352: "tolarie" };
+const SWISS_MIN = 50, TOP_MIN = 70; // délka kola v minutách
+const DAYS_AHEAD = 14;
 
-type Step = { op: "list" | "t" | "m" | "s" | "fin"; id?: number; page?: number };
+type Step = { op: "list" | "upcoming" | "day" | "t" | "m" | "s" | "fin" | "live"; id?: number; page?: number; date?: string };
 
 const getState = async (key: string) => (await db.from("sync_state").select("info").eq("key", key).maybeSingle()).data?.info ?? null;
 const setState = (key: string, info: unknown) => db.from("sync_state").upsert({ key, info, at: new Date().toISOString() });
+const err = (r: any) => { if (r?.error) throw new Error(r.error.message); return r; };
+const pragueDay = (d: Date | string | number) => new Date(d).toLocaleDateString("sv-SE", { timeZone: "Europe/Prague" });
+const isCyber = (t: any) => /cyberpunk/i.test(`${t.Game} ${t.Name}`) && !!ORG_VENUE[t.OrganizationId];
+const guessFormat = (name: string, fmtText = "") => /sealed|draft|limited/i.test(fmtText) || /pre-?release|beta/i.test(name) ? "limited" : "constructed";
 
 async function melee(path: string) {
   const r = await fetch(BASE + path, { headers: { Authorization: AUTH, Accept: "application/json" } });
@@ -33,9 +37,9 @@ async function melee(path: string) {
 }
 
 // Jen uživatelské jméno – nic jiného z hráče neukládáme.
-const uname = (team: any): string | null => {
-  const p = team?.Players?.[0];
-  const u = (p?.Username ?? "").trim();
+const uname = (x: any): string | null => {
+  const p = x?.Players?.[0] ?? x;
+  const u = String(p?.Username ?? "").trim();
   return u || null;
 };
 
@@ -48,57 +52,139 @@ function roundLabel(name: string, swissNo: number, isTop: boolean): { no: number
   return { no: 85, name: "Top cut" };
 }
 
-async function handle(step: Step) {
+const metaOf = (t: any) => ({
+  id: t.ID, name: String(t.Name ?? "").trim(), org: t.OrganizationId, status: t.Status, statusText: t.StatusDescription,
+  formats: t.Formats ?? [], lastPair: t.LastPairDateTime, timerEnd: t.TimerEnd ?? null, timerState: t.TimerStateDescription ?? null,
+  phases: (t.Phases ?? []).map((p: any) => ({ id: p.ID, sort: p.SortOrder, name: p.Name, format: p.Format,
+    rounds: (p.Rounds ?? []).map((r: any) => ({ id: r.ID, name: r.Name, sort: r.SortOrder })) })),
+});
+
+const rawMatch = (m: any) => {
+  const c = (m.Competitors ?? []).slice().sort((a: any, z: any) => (a.SortOrder ?? 0) - (z.SortOrder ?? 0));
+  return {
+    round: m.RoundId, roundNo: m.RoundNumber, phase: m.PhaseId, phaseSort: m.PhaseSortOrder, desc: m.RoundDescription,
+    type: m.TypeDescription, bye: m.ByeReasonDescription, loss: m.LossReasonDescription, result: !!m.HasResult,
+    table: m.TableNumber ?? null, a: uname(c[0]?.Team), aw: c[0]?.GameWins ?? 0, b: uname(c[1]?.Team), bw: c[1]?.GameWins ?? 0,
+    d: m.GameDraws ?? 0, date: m.DateCreated,
+  };
+};
+
+// syrové zápasy z melee → řádky pro tabulku matches (+ informace o posledním kole)
+function buildMatches(meta: any, raw: any[]) {
+  const phaseSorts = [...new Set([...(meta?.phases ?? []).map((p: any) => p.sort), ...raw.map((m) => m.phaseSort)])].sort((a: any, b: any) => a - b);
+  const firstPhase = phaseSorts[0];
+  const roundName = new Map<number, string>();
+  for (const p of meta?.phases ?? []) for (const r of p.rounds) roundName.set(r.id, r.name ?? "");
+  const nameOf = (m: any) => roundName.get(m.round) ?? m.desc ?? "";
+  const swissRounds = [...new Set(raw.filter((m) => m.phaseSort === firstPhase && !isTopCutName(nameOf(m))).map((m) => m.roundNo))]
+    .sort((a: any, b: any) => a - b);
+  const rows = raw.filter((m) => m.a).map((m) => {
+    const top = m.phaseSort !== firstPhase || isTopCutName(nameOf(m));
+    const lab = roundLabel(nameOf(m), swissRounds.indexOf(m.roundNo) + 1 || m.roundNo, top);
+    const bye = !m.b || /bye/i.test(`${m.type} ${m.bye ?? ""}`);
+    const forfeit = !bye && !!m.loss;
+    return { round_no: lab.no, round_name: lab.name, is_top_cut: top, a: m.a, aw: bye ? 0 : m.aw, b: bye ? null : m.b,
+      bw: bye ? 0 : m.bw, draws: m.d ?? 0, kind: bye ? "bye" : forfeit ? "forfeit" : "normal",
+      done: bye || forfeit || m.result, table_no: m.table, date: m.date, _order: [m.phaseSort, m.roundNo] };
+  });
+  // poslední kolo = nejvyšší fáze, v ní nejvyšší číslo kola
+  let last: any = null;
+  for (const r of rows) if (!last || r._order[0] > last._order[0] || (r._order[0] === last._order[0] && r._order[1] > last._order[1])) last = r;
+  const lastRows = last ? rows.filter((r) => r._order[0] === last._order[0] && r._order[1] === last._order[1]) : [];
+  const started = lastRows.map((r) => r.date).filter(Boolean).sort()[0] ?? null;
+  return { rows, round: last ? { label: last.round_name, top: last.is_top_cut, started, allDone: lastRows.every((r) => r.done) } : null };
+}
+
+async function venueId(org: number) {
+  const { data } = await db.from("venues").select("id").eq("slug", ORG_VENUE[org]).single();
+  return data!.id as number;
+}
+
+// zápasy + hráči do databáze (bez standings)
+async function writeMatches(id: number, rows: any[], extraUsers: string[] = []) {
+  const users = [...new Set([...rows.flatMap((m) => [m.a, m.b]), ...extraUsers].filter(Boolean))] as string[];
+  const { data: pl } = await db.from("players").select("id,melee_username");
+  const have = new Set((pl ?? []).map((p: any) => p.melee_username.toLowerCase()));
+  const missing = users.filter((u) => !have.has(u.toLowerCase()));
+  if (missing.length) err(await db.from("players").insert(missing.map((u) => ({ melee_username: u }))));
+  const { data: pl2 } = await db.from("players").select("id,melee_username");
+  const pid = new Map((pl2 ?? []).map((p: any) => [p.melee_username.toLowerCase(), p.id]));
+  const P = (u: string | null) => (u ? pid.get(u.toLowerCase()) ?? null : null);
+  err(await db.from("matches").delete().eq("tournament_id", id));
+  if (rows.length) err(await db.from("matches").insert(rows.map((m) => ({ tournament_id: id, round_no: m.round_no,
+    round_name: m.round_name, is_top_cut: m.is_top_cut, p1_id: P(m.a), p1_wins: m.aw, p2_id: P(m.b), p2_wins: m.bw,
+    draws: m.draws, kind: m.kind, done: !!m.done, table_no: m.table_no }))));
+  return { P, users, missing };
+}
+
+async function handle(step: Step): Promise<{ next: Step[]; note?: unknown }> {
   if (step.op === "list") {
-    const found: any[] = [];
-    for (let page = 1; page <= 1; page++) { // jedna stránka = jedno volání; 100 turnajů stačí
-      const b = await melee(`/api/tournament/list?PageSize=100&Page=${page}&startDateFrom=${SINCE}`);
-      found.push(...(b.Content ?? []));
+    const b = await melee(`/api/tournament/list?PageSize=100&startDateFrom=${SINCE}`);
+    const cp = (b.Content ?? []).filter(isCyber);
+    const { data: have } = await db.from("tournaments").select("id,status").in("id", cp.map((t: any) => t.ID));
+    const st = new Map((have ?? []).map((h: any) => [Number(h.id), h.status]));
+    const full = cp.filter((t: any) => [2, 4].includes(t.Status) && (st.get(t.ID) !== "ended" || t.Status !== 4));
+    const newReg = cp.filter((t: any) => t.Status === 1 && !st.has(t.ID));
+    const next: Step[] = full.map((t: any) => ({ op: "t", id: t.ID }));
+    if (newReg.length) {
+      const today = new Date();
+      for (let i = 0; i < DAYS_AHEAD; i++) next.push({ op: "day", date: pragueDay(today.getTime() + i * 864e5) });
     }
-    const cp = found.filter((t) => /cyberpunk/i.test(`${t.Game} ${t.Name}`) && [2, 4].includes(t.Status) && ORG_VENUE[t.OrganizationId]);
-    const { data: have } = await db.from("tournaments").select("id,status").in("id", cp.map((t) => t.ID));
-    const ended = new Set((have ?? []).filter((h: any) => h.status === "ended").map((h: any) => Number(h.id)));
-    const todo = cp.filter((t) => !ended.has(Number(t.ID)) || t.Status !== 4);
-    return { next: todo.flatMap((t): Step[] => [{ op: "t", id: t.ID }]), note: `cyberpunk ${cp.length}, nových/rozehraných ${todo.length}` };
+    // turnaje, které už v melee nejsou v registraci ani rozehrané (zrušené), z registrace smažeme
+    const alive = new Set(cp.filter((t: any) => [1, 2].includes(t.Status)).map((t: any) => t.ID));
+    const { data: regs } = await db.from("tournaments").select("id").eq("status", "registration");
+    const gone = (regs ?? []).map((r: any) => Number(r.id)).filter((x) => !alive.has(x));
+    if (gone.length) err(await db.from("tournaments").delete().in("id", gone).eq("status", "registration"));
+    return { next, note: `cyberpunk ${cp.length}, import ${full.length}, nové v registraci ${newReg.length}, zrušené ${gone.length}` };
   }
+
+  if (step.op === "upcoming") {
+    const today = pragueDay(Date.now());
+    const b = await melee(`/api/tournament/list?PageSize=100&startDateFrom=${today}`);
+    const cp = (b.Content ?? []).filter((t: any) => /cyberpunk/i.test(`${t.Game} ${t.Name}`));
+    await setState("upcoming", { checked: new Date().toISOString(), from: today, items: cp.map((t: any) => ({
+      id: t.ID, name: t.Name, org: t.OrganizationName, status: t.Status, statusText: t.StatusDescription })) });
+    return { next: [], note: `upcoming: ${cp.length}` };
+  }
+
+  if (step.op === "day") {
+    const d = String(step.date);
+    const b = await melee(`/api/tournament/list?PageSize=100&startDateFrom=${d}&startDateTo=${d}`);
+    const cp = (b.Content ?? []).filter((t: any) => isCyber(t) && [1, 2].includes(t.Status));
+    const { data: have } = await db.from("tournaments").select("id").in("id", cp.map((t: any) => t.ID));
+    const known = new Set((have ?? []).map((h: any) => Number(h.id)));
+    const add = cp.filter((t: any) => !known.has(t.ID));
+    for (const t of add) err(await db.from("tournaments").insert({ id: t.ID, venue_id: await venueId(t.OrganizationId),
+      name: String(t.Name ?? "").trim(), date: d, format: guessFormat(t.Name ?? ""), status: t.Status === 2 ? "running" : "registration" }));
+    // turnaj, který byl založený s jiným dnem (přesunutý), opravíme
+    if (cp.length) err(await db.from("tournaments").update({ date: d }).in("id", cp.map((t: any) => t.ID)).in("status", ["registration", "running"]));
+    return { next: [], note: `${d}: ${cp.length} turnajů, nových ${add.length}` };
+  }
+
+  if (step.op === "live") return await live(Number(step.id));
+
   const id = Number(step.id);
   const tmpKey = `tmp:${id}`;
   const tmp: any = (await getState(tmpKey)) ?? { matches: [] };
-
   if (step.op === "t") {
-    const t = await melee(`/api/tournament/${id}`);
-    tmp.meta = {
-      id, name: String(t.Name ?? "").trim(), org: t.OrganizationId, status: t.Status, statusText: t.StatusDescription,
-      formats: t.Formats ?? [], lastPair: t.LastPairDateTime,
-      phases: (t.Phases ?? []).map((p: any) => ({ id: p.ID, sort: p.SortOrder, name: p.Name, format: p.Format,
-        rounds: (p.Rounds ?? []).map((r: any) => ({ id: r.ID, name: r.Name, sort: r.SortOrder })) })),
-    };
+    tmp.meta = metaOf(await melee(`/api/tournament/${id}`));
     tmp.matches = [];
     await setState(tmpKey, tmp);
-    return { next: [{ op: "m", id, page: 1 } as Step] };
+    return { next: [{ op: "m", id, page: 1 }] };
   }
   if (step.op === "m") {
     const page = step.page ?? 1;
     const b = await melee(`/api/match/list/${id}?PageSize=200&Page=${page}`);
-    for (const m of b.Content ?? []) {
-      const c = (m.Competitors ?? []).slice().sort((a: any, z: any) => (a.SortOrder ?? 0) - (z.SortOrder ?? 0));
-      tmp.matches.push({
-        round: m.RoundId, roundNo: m.RoundNumber, phase: m.PhaseId, phaseSort: m.PhaseSortOrder, desc: m.RoundDescription,
-        type: m.TypeDescription, bye: m.ByeReasonDescription, loss: m.LossReasonDescription, result: m.HasResult,
-        a: uname(c[0]?.Team), aw: c[0]?.GameWins ?? 0, b: uname(c[1]?.Team), bw: c[1]?.GameWins ?? 0, d: m.GameDraws ?? 0,
-        date: m.DateCreated,
-      });
-    }
+    tmp.matches.push(...(b.Content ?? []).map(rawMatch));
     await setState(tmpKey, tmp);
-    return { next: b.HasMore ? [{ op: "m", id, page: page + 1 } as Step] : [{ op: "s", id } as Step] };
+    return { next: b.HasMore ? [{ op: "m", id, page: page + 1 }] : [{ op: "s", id }] };
   }
   if (step.op === "s") {
     const b = await melee(`/api/standing/list/current/${id}?PageSize=200`);
     tmp.standings = (b.Content ?? []).map((s: any) => ({
-      u: uname(s.Team), rank: s.Rank, points: s.Points, mr: s.MatchRecord, gr: s.GameRecord, published: s.StandingsPublished,
-    }));
+      u: uname(s.Team), rank: s.Rank, points: s.Points, mr: s.MatchRecord, gr: s.GameRecord, published: s.StandingsPublished }));
     await setState(tmpKey, tmp);
-    return { next: [{ op: "fin", id } as Step] };
+    return { next: [{ op: "fin", id }] };
   }
   if (step.op === "fin") return await finish(id, tmp);
   return { next: [] };
@@ -106,78 +192,96 @@ async function handle(step: Step) {
 
 async function finish(id: number, tmp: any) {
   const meta = tmp.meta;
-  const phaseSorts = [...new Set((meta.phases ?? []).map((p: any) => p.sort))].sort((a: any, b: any) => a - b);
-  const firstPhase = phaseSorts[0];
-  const roundName = new Map<number, string>();
-  for (const p of meta.phases ?? []) for (const r of p.rounds) roundName.set(r.id, r.name ?? "");
-  const swissRounds = [...new Set(tmp.matches.filter((m: any) => m.phaseSort === firstPhase && !isTopCutName(roundName.get(m.round) ?? m.desc ?? ""))
-    .map((m: any) => m.roundNo))].sort((a: any, b: any) => a - b);
-
-  const matches = tmp.matches.filter((m: any) => m.a).map((m: any) => {
-    const nm = roundName.get(m.round) ?? m.desc ?? "";
-    const top = m.phaseSort !== firstPhase || isTopCutName(nm);
-    const lab = roundLabel(nm, swissRounds.indexOf(m.roundNo) + 1 || m.roundNo, top);
-    const bye = !m.b || /bye/i.test(`${m.type} ${m.bye ?? ""}`);
-    const forfeit = !bye && !!m.loss;
-    return { round_no: lab.no, round_name: lab.name, is_top_cut: top, a: m.a, aw: bye ? 0 : m.aw, b: bye ? null : m.b,
-      bw: bye ? 0 : m.bw, draws: m.d ?? 0, kind: bye ? "bye" : forfeit ? "forfeit" : "normal" };
-  });
+  const { rows, round } = buildMatches(meta, tmp.matches);
   const dates = tmp.matches.map((m: any) => m.date).filter(Boolean).sort();
-  const day = new Date(dates[0] ?? meta.lastPair ?? Date.now()).toLocaleDateString("sv-SE", { timeZone: "Europe/Prague" });
+  const day = pragueDay(dates[0] ?? meta.lastPair ?? Date.now());
   const fmtText = `${meta.formats.join(" ")} ${(meta.phases ?? []).map((p: any) => p.format).join(" ")}`;
-  const format = /sealed|draft|limited/i.test(fmtText) || /pre-?release|beta/i.test(meta.name) ? "limited" : "constructed";
-  const users = [...new Set([...matches.flatMap((m: any) => [m.a, m.b]), ...(tmp.standings ?? []).map((s: any) => s.u)].filter(Boolean))] as string[];
+  const format = guessFormat(meta.name, fmtText);
   const ended = meta.status === 4;
-
-  // existující hráči (shoda bez ohledu na velikost písmen)
-  const { data: pl } = await db.from("players").select("id,melee_username");
-  const byLower = new Map((pl ?? []).map((p: any) => [p.melee_username.toLowerCase(), p]));
-  const missing = users.filter((u) => !byLower.has(u.toLowerCase()));
-
+  const stUsers = (tmp.standings ?? []).map((s: any) => s.u).filter(Boolean);
   const cfg: any = (await getState("config")) ?? {};
-  const report: any = { id, name: meta.name, day, format, ended, matches: matches.length, standings: (tmp.standings ?? []).length,
-    newPlayers: missing, rounds: [...new Set(matches.map((m: any) => m.round_name))], write: !!cfg.write };
-
+  const report: any = { id, name: meta.name, day, format, ended, matches: rows.length, standings: stUsers.length, write: !!cfg.write };
   if (cfg.write) {
-    const venue = ORG_VENUE[meta.org];
-    const { data: v } = await db.from("venues").select("id").eq("slug", venue).single();
-    if (missing.length) await db.from("players").insert(missing.map((u) => ({ melee_username: u })));
-    const { data: pl2 } = await db.from("players").select("id,melee_username").in("melee_username", users);
-    const pid = new Map((pl2 ?? []).map((p: any) => [p.melee_username.toLowerCase(), p.id]));
-    const P = (u: string | null) => (u ? pid.get(u.toLowerCase()) ?? null : null);
-    const err = (r: any) => { if (r.error) throw new Error(r.error.message); };
-    err(await db.from("tournaments").upsert({ id, venue_id: v!.id, name: meta.name, date: day, format,
-      player_count: users.length, status: ended ? "ended" : "running", imported_at: new Date().toISOString() }));
-    err(await db.from("matches").delete().eq("tournament_id", id));
+    const { data: old } = await db.from("tournaments").select("date").eq("id", id).maybeSingle();
+    err(await db.from("tournaments").upsert({ id, venue_id: await venueId(meta.org), name: meta.name, date: rows.length ? day : old?.date ?? day,
+      format, status: ended ? "ended" : "running", imported_at: new Date().toISOString(), synced_at: new Date().toISOString(),
+      ...(ended ? { round_label: null, round_started_at: null, round_ends_at: null, watch_until: null } : roundFields(round, meta)) }));
+    const { P, users, missing } = await writeMatches(id, rows, stUsers);
+    err(await db.from("tournaments").update({ player_count: users.length }).eq("id", id));
     err(await db.from("standings").delete().eq("tournament_id", id));
-    if (matches.length) err(await db.from("matches").insert(matches.map((m: any) => ({ tournament_id: id, round_no: m.round_no,
-      round_name: m.round_name, is_top_cut: m.is_top_cut, p1_id: P(m.a), p1_wins: m.aw, p2_id: P(m.b), p2_wins: m.bw,
-      draws: m.draws, kind: m.kind }))));
     const st = (tmp.standings ?? []).filter((s: any) => s.u && P(s.u) && s.published !== false);
     if (st.length) err(await db.from("standings").insert(st.map((s: any) => ({ tournament_id: id, player_id: P(s.u), rank: s.rank,
       points: s.points, match_record: s.mr, game_record: s.gr }))));
+    if (ended) await db.from("tournament_players").delete().eq("tournament_id", id);
+    report.newPlayers = missing;
     report.written = true;
-  } else {
-    // dry-run: porovnání se stávajícími daty v CP77
-    const { data: old } = await db.from("matches").select("round_name,kind,p1_wins,p2_wins,p1:players!matches_p1_id_fkey(melee_username),p2:players!matches_p2_id_fkey(melee_username)").eq("tournament_id", id);
-    const key = (r: string, a: string | null, aw: number, b: string | null, bw: number, k: string) =>
-      [r, ...[[a ?? "", aw], [b ?? "", bw]].sort((x, y) => String(x[0]).localeCompare(String(y[0]))).flat(), k].join("|").toLowerCase();
-    const A = new Set(matches.map((m: any) => key(m.round_name, m.a, m.aw, m.b, m.bw, m.kind)));
-    const B = new Set((old ?? []).map((o: any) => key(o.round_name, o.p1?.melee_username ?? null, o.p1_wins, o.p2?.melee_username ?? null, o.p2_wins, o.kind)));
-    report.inDb = (old ?? []).length;
-    report.onlyApi = [...A].filter((x) => !B.has(x)).slice(0, 12);
-    report.onlyDb = [...B].filter((x) => !A.has(x)).slice(0, 12);
   }
   await setState(`report:${id}`, report);
   await db.from("sync_state").delete().eq("key", `tmp:${id}`);
   return { next: [], note: report };
 }
 
+// časové údaje kola pro TV: začátek = vytvoření párování, konec = časovač z melee, jinak začátek + 50/70 min
+function roundFields(round: any, meta: any) {
+  if (!round) return { round_label: null, round_started_at: null, round_ends_at: null, round_minutes: null, timer_from_melee: false };
+  const minutes = round.top ? TOP_MIN : SWISS_MIN;
+  const started = round.started ? new Date(round.started) : null;
+  const melEnd = meta?.timerEnd ? new Date(meta.timerEnd) : null;
+  const useMelee = !!(melEnd && started && melEnd > started);
+  const ends = useMelee ? melEnd : started ? new Date(started.getTime() + minutes * 60000) : null;
+  return { round_label: round.label, round_started_at: started?.toISOString() ?? null, round_ends_at: ends?.toISOString() ?? null,
+    round_minutes: minutes, timer_from_melee: useMelee };
+}
+
+// jeden krok živého sledování turnaje (spouští ho melee_tick, jen když je otevřená TV)
+async function live(id: number) {
+  const { data: t } = await db.from("tournaments").select("id,status").eq("id", id).maybeSingle();
+  if (!t || !["registration", "running"].includes(t.status)) return { next: [], note: "live: nic k sledování" };
+  const key = `live:${id}`;
+  const st: any = (await getState(key)) ?? { n: 0 };
+  const n = st.n ?? 0;
+  const stamp = { synced_at: new Date().toISOString() };
+  let next: Step[] = [], note = "";
+
+  // který dotaz teď: registrace střídá hráče / stav turnaje; rozehraný: 2× zápasy, 1× stav a časovač
+  const wantDetail = t.status === "registration" ? n % 2 === 1 : (!st.meta || n % 3 === 2);
+  if (wantDetail) {
+    const meta = metaOf(await melee(`/api/tournament/${id}`));
+    st.meta = meta;
+    if (meta.status === 4) { next = [{ op: "t", id }]; note = "live: turnaj skončil → plný import"; }
+    else if (meta.status === 3) { await db.from("tournaments").delete().eq("id", id).eq("status", "registration"); note = "live: zrušený"; }
+    else if (meta.status === 2) {
+      const upd: any = { ...stamp, status: "running" };
+      if (t.status === "running" && st.round) Object.assign(upd, roundFields(st.round, meta));
+      err(await db.from("tournaments").update(upd).eq("id", id));
+      note = "live: stav / časovač";
+    } else { err(await db.from("tournaments").update(stamp).eq("id", id)); note = `live: stav ${meta.statusText}`; }
+  } else if (t.status === "registration") {
+    const b = await melee(`/api/player/list/${id}?PageSize=300`);
+    const users = [...new Set((b.Content ?? []).filter((p: any) => !p.RemovalReason && !p.RoundDroppedId).map((p: any) => uname(p)).filter(Boolean))] as string[];
+    err(await db.from("tournament_players").delete().eq("tournament_id", id));
+    if (users.length) err(await db.from("tournament_players").insert(users.map((u) => ({ tournament_id: id, username: u }))));
+    err(await db.from("tournaments").update({ ...stamp, player_count: users.length }).eq("id", id));
+    note = `live: přihlášeno ${users.length}`;
+  } else {
+    const b = await melee(`/api/match/list/${id}?PageSize=300`);
+    const { rows, round } = buildMatches(st.meta, (b.Content ?? []).map(rawMatch));
+    const { users } = await writeMatches(id, rows);
+    st.round = round;
+    err(await db.from("tournaments").update({ ...stamp, player_count: Math.max(users.length, 0), ...roundFields(round, st.meta) }).eq("id", id));
+    note = `live: zápasy ${rows.length}, ${round?.label ?? "-"}`;
+  }
+  st.n = n + 1;
+  await setState(key, st);
+  return { next, note };
+}
+
 Deno.serve(async (req) => {
   const u = new URL(req.url);
   let queue: Step[] = ((await getState("queue")) as Step[] | null) ?? [];
-  if (u.searchParams.get("enqueue") === "list" && !queue.some((s) => s.op === "list")) {
-    queue.push({ op: "list" });
+  const enq = u.searchParams.get("enqueue");
+  if ((enq === "list" || enq === "upcoming") && !queue.some((s) => s.op === enq)) {
+    queue.push({ op: enq });
     await setState("queue", queue);
   }
   const step = queue[0];
@@ -195,6 +299,7 @@ Deno.serve(async (req) => {
     return Response.json({ did: step, note: res.note ?? null, queue: queue.length, nextStep: queue[0] ?? null });
   } catch (e) {
     await setState("last-error", { step, error: String(e), at: new Date().toISOString() });
+    queue = ((await getState("queue")) as Step[] | null) ?? queue;
     queue.shift(); // vadný krok nezablokuje frontu
     await setState("queue", queue);
     return Response.json({ error: String(e), step }, { status: 500 });

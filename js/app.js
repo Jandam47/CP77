@@ -25,11 +25,21 @@
       const q = t => sb.from(t).select("*").limit(10000);
       const [v, p, t, m, s] = await Promise.all(["venues", "players", "tournaments", "matches", "standings"].map(q));
       for (const r of [v, p, t, m, s]) if (r.error) throw r.error;
-      Object.assign(D, { venues: v.data, players: p.data, tournaments: t.data, matches: m.data, standings: s.data });
+      const tp = await sb.from("tournament_players").select("*").limit(10000);
+      Object.assign(D, { venues: v.data, players: p.data, tournaments: t.data, matches: m.data, standings: s.data, regs: tp.error ? [] : tp.data, live: [], liveMatches: [] });
     } else {
-      Object.assign(D, await (await fetch("js/snapshot.json")).json());
+      Object.assign(D, { regs: [], live: [], liveMatches: [] }, await (await fetch("js/snapshot.json")).json());
     }
+    // statistiky počítají jen ukončené turnaje; registrace a rozehrané jsou zvlášť (TV)
+    const all = D.tournaments.concat(D.live || []);
+    D.allMatches = D.matches.concat(D.liveMatches || []);
+    D.live = all.filter(t => t.status && t.status !== "ended");
+    D.tournaments = all.filter(t => !t.status || t.status === "ended");
+    const endedIds = new Set(D.tournaments.map(t => t.id));
+    D.liveMatches = D.allMatches.filter(m => !endedIds.has(m.tournament_id));
+    D.matches = D.allMatches.filter(m => endedIds.has(m.tournament_id));
     D.tournaments.sort((a, b) => b.date.localeCompare(a.date));
+    D.live.sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
     M.nickByUser = {};
     const linkedIds = D.players.filter(p => p.user_id).map(p => p.user_id);
     if (sb && linkedIds.length) {
@@ -39,9 +49,11 @@
     M.venue = Object.fromEntries(D.venues.map(v => [v.id, v]));
     M.player = Object.fromEntries(D.players.map(p => [p.id, p]));
     M.playerByName = Object.fromEntries(D.players.map(p => [p.melee_username.toLowerCase(), p]));
-    M.tour = Object.fromEntries(D.tournaments.map(t => [t.id, t]));
+    M.tour = Object.fromEntries(D.tournaments.concat(D.live).map(t => [t.id, t]));
     M.matchesByT = {};
-    for (const m of D.matches) (M.matchesByT[m.tournament_id] ||= []).push(m);
+    for (const m of D.allMatches) (M.matchesByT[m.tournament_id] ||= []).push(m);
+    M.regsByT = {};
+    for (const r of D.regs || []) (M.regsByT[r.tournament_id] ||= []).push(r.username);
     for (const k in M.matchesByT) M.matchesByT[k].sort((a, b) => a.round_no - b.round_no || a.id - b.id);
     M.standByT = {};
     for (const s of D.standings) (M.standByT[s.tournament_id] ||= []).push(s);
@@ -171,7 +183,16 @@
     const render = () => {
       const ts = filterTournaments(f);
       let lastMonth = "";
-      $view.innerHTML = `<h1>Turnaje</h1><p class="sub">Výsledky stažené z melee.gg</p>${filtersHTML(f)}
+      const liveT = D.live.filter(t => t.status === "running"), regT = D.live.filter(t => t.status === "registration");
+      const liveCard = t => `<a class="card ${t.status}" href="#/turnaj/${t.id}">
+          <div class="row"><div class="t">${esc(shortName(t))}</div>${stTag(t)}</div>
+          <div class="meta"><span>${dateCZ(t.date)}</span><span>${esc(M.venue[t.venue_id]?.name)}</span>
+            <span>${t.status === "running" ? esc(t.round_label || "Probíhá") : `${(M.regsByT[t.id] || []).length || t.player_count || 0} přihlášených`}</span>${fmtTag(t.format)}</div></a>`;
+      $view.innerHTML = `<h1>Turnaje</h1><p class="sub">Výsledky stažené z melee.gg</p>
+        ${liveT.length ? `<div class="month live-h">● Živě</div>${liveT.map(liveCard).join("")}` : ""}
+        ${regT.length ? `<div class="month">Registrace</div>${regT.map(liveCard).join("")}` : ""}
+        ${liveT.length || regT.length ? `<div class="month">Odehrané</div>` : ""}
+        ${filtersHTML(f)}
         ${ts.map(t => {
           const m = monthCZ(t.date), head = m !== lastMonth ? `<div class="month">${esc(m)}</div>` : "";
           lastMonth = m;
@@ -190,18 +211,24 @@
       .replace(/^Cyberpunk TCG\s*[-–]\s*/i, "").replace(/ - Cyberpunk TCG$/i, "").replace(/ clone$/i, "").trim();
   }
 
+  const stTag = t => t.status === "running" ? `<span class="tag live">● Live</span>` : t.status === "registration" ? `<span class="tag reg">Registrace</span>` : `<span class="tag">Ended</span>`;
+  const tvBtn = t => `<a class="tvbtn" href="#/tv/${t.id}" title="Otevřít TV režim">${TV_SVG}<span>TV</span></a>`;
+  const TV_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="13" rx="1.5"/><path d="M8 21h8M9 2.5 12 5l3-2.5"/></svg>';
+  const thead = (t, sub) => `<a class="back" href="#/turnaje">◂ Turnaje</a>
+      <div class="thead"><div><h1>${esc(shortName(t))}</h1><p class="sub">${sub}</p></div>${tvBtn(t)}</div>`;
+  const melLink = t => `<a href="https://melee.gg/Tournament/View/${t.id}" target="_blank" rel="noopener" style="color:var(--c)">melee.gg ↗</a>`;
+
   function viewTournament(id) {
     const t = M.tour[id];
     if (!t) return notFound();
+    if (t.status === "registration") return viewTourReg(t);
+    if (t.status === "running") return viewTourLive(t);
     const ms = M.matchesByT[t.id] || [];
     const res = t._results;
     const official = !!M.standByT[t.id]?.length;
     const rounds = [...new Set(ms.map(m => m.round_name))];
     $view.innerHTML = `
-      <a class="back" href="#/turnaje">◂ Turnaje</a>
-      <h1>${esc(shortName(t))}</h1>
-      <p class="sub">${dateCZ(t.date)} · ${esc(M.venue[t.venue_id]?.name)} · ${fmtTag(t.format)} ·
-        <a href="https://melee.gg/Tournament/View/${t.id}" target="_blank" rel="noopener" style="color:var(--c)">melee.gg ↗</a></p>
+      ${thead(t, `${dateCZ(t.date)} · ${esc(M.venue[t.venue_id]?.name)} · ${fmtTag(t.format)} · ${melLink(t)}`)}
       <h2>Pořadí</h2>
       <table class="tbl"><thead><tr><th>#</th><th>Hráč</th><th class="num">Body</th><th class="num">V-R-P</th><th class="num hide-sm">Hry</th></tr></thead><tbody>
       ${res.map((r, i) => `<tr class="link" data-href="#/hrac/${encodeURIComponent(M.player[r.pid].melee_username)}">
@@ -213,7 +240,38 @@
     bindRowLinks();
   }
 
+  const regNames = t => (M.regsByT[t.id] || []).slice().sort((a, b) => a.localeCompare(b, "cs", { sensitivity: "base" }));
+  const regName = u => { const p = M.playerByName[u.toLowerCase()]; return p ? pname(p.id) : u; };
+
+  function viewTourReg(t) {
+    const names = regNames(t);
+    $view.innerHTML = `${thead(t, `${dateCZ(t.date)} · ${esc(M.venue[t.venue_id]?.name)} · ${fmtTag(t.format)} · ${stTag(t)} · ${melLink(t)}`)}
+      <h2>Přihlášení hráči <small>${names.length}</small></h2>
+      ${names.length ? `<div class="regs">${names.map(u => { const p = M.playerByName[u.toLowerCase()];
+        return p ? `<a href="#/hrac/${encodeURIComponent(p.melee_username)}">${esc(pname(p.id))}${verified(p.id)}</a>` : `<span>${esc(u)}</span>`; }).join("")}</div>`
+        : `<div class="empty">Seznam přihlášených se načte, až bude otevřená TV (živé stahování z melee), nebo zatím nikdo není přihlášený.</div>`}
+      <div class="note">Přihlašuje se na ${melLink(t)}. Na turnaj si otevři <b>TV</b> vpravo nahoře: před začátkem ukáže přihlášené hráče a po spuštění se sama přepne na párování a čas kola.</div>`;
+  }
+
+  function viewTourLive(t) {
+    const ms = M.matchesByT[t.id] || [];
+    const rounds = [...new Set(ms.map(m => m.round_name))];
+    const cur = rounds[rounds.length - 1];
+    $view.innerHTML = `${thead(t, `${dateCZ(t.date)} · ${esc(M.venue[t.venue_id]?.name)} · ${fmtTag(t.format)} · ${stTag(t)} · ${melLink(t)}`)}
+      ${t.round_ends_at ? `<div class="tiles"><div class="tile"><b>${esc(t.round_label || cur || "–")}</b><span>Aktuální kolo</span></div>
+        <div class="tile"><b data-cd="${esc(t.round_ends_at)}">–</b><span>Zbývá</span></div></div>` : ""}
+      ${rounds.slice().reverse().map(r => `<h2>${esc(r)}</h2>${ms.filter(m => m.round_name === r).map(matchHTML).join("")}`).join("") || `<div class="empty">Párování ještě nejsou.</div>`}`;
+    bindRowLinks();
+    const el = $view.querySelector("[data-cd]");
+    if (el) { const tick = () => { if (!el.isConnected) return clearInterval(timerInt); el.textContent = fmtLeft(new Date(el.dataset.cd) - Date.now()); };
+      clearInterval(timerInt); timerInt = setInterval(tick, 1000); tick(); }
+  }
+  const fmtLeft = ms => { const neg = ms < 0, s = Math.floor(Math.abs(ms) / 1000);
+    return `${neg ? "+" : ""}${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+
   function matchHTML(m) {
+    if (m.done === false) return `<div class="match pending"><div class="p r">${plink(m.p1_id)}</div>
+      <div class="s">${m.table_no ? `<small>stůl ${m.table_no}</small>` : "vs"}</div><div class="p">${plink(m.p2_id)}</div></div>`;
     if (m.kind === "bye") return `<div class="match"><div class="bye">${plink(m.p1_id)} – volné kolo (bye, výhra)</div></div>`;
     if (m.kind === "forfeit") return `<div class="match"><div class="bye">${plink(m.p1_id)} – prohra kontumací</div></div>`;
     const w1 = m.p1_wins > m.p2_wins, w2 = m.p2_wins > m.p1_wins;
@@ -852,6 +910,158 @@
   }
 
   // ---------------------------------------------------------------- router
+
+  // ================================================================ CP77 TV
+  // registrace → seznam přihlášených · live → párování + čas kola · ended → výsledky a nové odznaky
+  let tv = null;
+  function closeTV() {
+    if (!tv) return;
+    clearInterval(tv.poll); clearInterval(tv.tick); clearInterval(tv.watch);
+    tv.lock?.release?.().catch(() => {});
+    tv.el.remove(); document.documentElement.classList.remove("tv-open");
+    tv = null;
+  }
+  async function tvRefresh() {
+    if (!tv || !sb) return;
+    const id = tv.id;
+    const [t, m, r, p] = await Promise.all([
+      sb.from("tournaments").select("*").eq("id", id).maybeSingle(),
+      sb.from("matches").select("*").eq("tournament_id", id).limit(2000),
+      sb.from("tournament_players").select("username").eq("tournament_id", id).limit(1000),
+      sb.from("players").select("*").limit(10000),
+    ]);
+    if (!tv || tv.id !== id || t.error || !t.data) return;
+    const was = tv.t?.status;
+    tv.t = t.data; tv.matches = m.data || []; tv.regs = (r.data || []).map(x => x.username);
+    for (const pl of p.data || []) M.player[pl.id] = { ...M.player[pl.id], ...pl };
+    M.playerByName = Object.fromEntries(Object.values(M.player).map(pl => [pl.melee_username.toLowerCase(), pl]));
+    if (t.data.status === "ended" && was && was !== "ended") { await load(); }
+    tvRender();
+  }
+  function openTV(id) {
+    closeTV();
+    const el = document.createElement("div");
+    el.className = "tv"; el.setAttribute("role", "region"); el.setAttribute("aria-label", "CP77 TV");
+    document.body.append(el); document.documentElement.classList.add("tv-open");
+    tv = { id, el, t: M.tour[id] || null, matches: M.matchesByT[id] || [], regs: M.regsByT[id] || [] };
+    el.addEventListener("click", e => {
+      const a = e.target.closest("[data-tv]")?.dataset.tv;
+      if (a === "close") location.hash = `#/turnaj/${id}`;
+      if (a === "fs") { const d = document; d.fullscreenElement ? d.exitFullscreen?.() : d.documentElement.requestFullscreen?.().catch(() => {}); }
+    });
+    navigator.wakeLock?.request("screen").then(l => { if (tv) tv.lock = l; }).catch(() => {});
+    const ping = () => { if (tv?.t && tv.t.status !== "ended" && sb) sb.rpc("tv_watch", { tid: id }).then(() => {}, () => {}); };
+    ping(); tv.watch = setInterval(ping, 60000);
+    tv.poll = setInterval(tvRefresh, 20000);
+    tv.tick = setInterval(tvClock, 1000);
+    tvRender(); tvRefresh();
+  }
+  const tvName = pid => esc(pname(pid));
+  function tvClock() {
+    if (!tv) return;
+    const now = new Date();
+    tv.el.querySelectorAll("[data-now]").forEach(x => x.textContent = now.toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" }));
+    const c = tv.el.querySelector("[data-end]"); if (!c) return;
+    const left = new Date(c.dataset.end) - now;
+    c.textContent = left > 0 ? fmtLeft(left) : "ČAS!";
+    c.parentElement.classList.toggle("warn", left > 0 && left <= 10 * 60000);
+    c.parentElement.classList.toggle("over", left <= 0);
+    const o = tv.el.querySelector("[data-over]"); if (o) o.textContent = left <= 0 ? `přes čas ${fmtLeft(left)}` : `konec v ${new Date(c.dataset.end).toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" })}`;
+  }
+  function tvRender() {
+    if (!tv) return;
+    const t = tv.t;
+    if (!t) { tv.el.innerHTML = `<div class="tv-empty">Turnaj se načítá…</div>`; return; }
+    const st = t.status || "ended";
+    const head = `<header class="tv-head"><div class="tv-brand">CP77<i>TV</i></div>
+        <div class="tv-title"><b>${esc(shortName(t))}</b><span>${dateCZ(t.date)} · ${esc(M.venue[t.venue_id]?.name || "")} · ${t.format === "limited" ? "Limited" : "Constructed"}</span></div>
+        <div class="tv-st ${st}">${st === "running" ? "● LIVE" : st === "registration" ? "REGISTRACE" : "VÝSLEDKY"}</div>
+        <div class="tv-now" data-now></div>
+        <button class="tv-btn" data-tv="fs" title="Celá obrazovka" aria-label="Celá obrazovka">⛶</button>
+        <button class="tv-btn" data-tv="close" title="Zavřít TV" aria-label="Zavřít TV">✕</button></header>`;
+    tv.el.className = `tv ${st}`;
+    tv.el.innerHTML = head + (st === "registration" ? tvReg(t) : st === "running" ? tvLive(t) : tvEnded(t)) +
+      `<footer class="tv-foot">cp77.cz · CP77 – Unofficial Cyberpunk TCG CZ · data melee.gg</footer>`;
+    tvClock();
+  }
+  function tvReg(t) {
+    const names = tv.regs.slice().sort((a, b) => a.localeCompare(b, "cs", { sensitivity: "base" }));
+    const day = new Date(t.date + "T12:00:00").toLocaleDateString("cs-CZ", { weekday: "long", day: "numeric", month: "long" });
+    return `<main class="tv-reg">
+      <section class="tv-reg-info"><div class="tv-big">${names.length}</div><div class="tv-lbl">přihlášených hráčů</div>
+        <div class="tv-day">${esc(day)}</div>
+        <div class="tv-hint">Registrace na melee.gg<br><b>melee.gg/Tournament/View/${t.id}</b></div>
+        <div class="tv-wait">Turnaj ještě nezačal · TV se po spuštění sama přepne na párování</div></section>
+      <section class="tv-names ${names.length > 16 ? "many" : ""}">${names.map((u, i) => `<div style="--i:${i}">${esc(regName(u))}</div>`).join("") || `<div class="tv-none">Zatím nikdo · čekáme na první hráče</div>`}</section>
+    </main>`;
+  }
+  function tvLive(t) {
+    const ms = tv.matches;
+    const rounds = [...new Set(ms.slice().sort((a, b) => a.round_no - b.round_no).map(m => m.round_name))];
+    const cur = t.round_label || rounds[rounds.length - 1];
+    const now = ms.filter(m => m.round_name === cur);
+    const play = now.filter(m => m.kind === "normal").sort((a, b) => (a.done - b.done) || (a.table_no ?? 999) - (b.table_no ?? 999));
+    const byes = now.filter(m => m.kind !== "normal");
+    const allDone = now.length && now.every(m => m.done !== false);
+    const pair = m => { const w1 = m.done !== false && m.p1_wins > m.p2_wins, w2 = m.done !== false && m.p2_wins > m.p1_wins;
+      return `<div class="tv-pair${m.done !== false ? " done" : ""}"><span class="tb">${m.table_no ?? "–"}</span>
+        <span class="pa ${w1 ? "w" : ""}">${tvName(m.p1_id)}</span>
+        <span class="sc">${m.done !== false ? `${m.p1_wins} : ${m.p2_wins}` : "vs"}</span>
+        <span class="pb ${w2 ? "w" : ""}">${tvName(m.p2_id)}</span></div>`; };
+    const timer = t.round_ends_at ? `<div class="tv-timer"><b data-end="${esc(t.round_ends_at)}"></b><span data-over></span>
+        <small>${t.timer_from_melee ? "časovač z melee" : `${t.round_minutes || ""} min od párování`}</small></div>` : "";
+    return `<main class="tv-live">
+      <section class="tv-round"><div class="tv-rl">${esc(cur || "Párování")}</div>${timer}
+        ${allDone ? `<div class="tv-next">Kolo dohrané · čeká se na další párování</div>` : ""}
+        ${ms.some(m => m.done !== false && m.kind === "normal") ? `<div class="tv-sub">Průběžné pořadí</div>${tvStandMini(ms)}` : ""}</section>
+      <section class="tv-pairs ${play.length > 8 ? "two" : ""}">
+        <div class="tv-ph"><span>Stůl</span><span>Hráč</span><span></span><span>Hráč</span></div>
+        ${play.map(pair).join("") || `<div class="tv-none">Párování ještě nejsou</div>`}
+        ${byes.map(m => `<div class="tv-bye">${tvName(m.p1_id)} · ${m.kind === "bye" ? "volné kolo (bye)" : "kontumace"}</div>`).join("")}
+      </section></main>`;
+  }
+  function liveTable(ms) {
+    const agg = {};
+    for (const m of ms) if (m.done !== false) for (const pid of [m.p1_id, m.p2_id]) {
+      if (pid == null) continue;
+      const o = outcome(m, pid), a = (agg[pid] ||= { pid, p: 0, w: 0, l: 0, d: 0, gw: 0, gl: 0 });
+      if (!m.is_top_cut) a.p += pts(o); a[o.r.toLowerCase()]++; a.gw += o.gw; a.gl += o.gl;
+    }
+    return Object.values(agg).sort((a, b) => b.p - a.p || (b.gw - b.gl) - (a.gw - a.gl) || b.gw - a.gw);
+  }
+  const tvStandMini = ms => `<ol class="tv-mini">${liveTable(ms).slice(0, 8).map(r => `<li><span>${tvName(r.pid)}</span><b>${r.p}</b><small>${r.w}-${r.d}-${r.l}</small></li>`).join("")}</ol>`;
+
+  // nové úrovně odznaků, které hráči získali právě tímhle turnajem
+  function badgeGains(t) {
+    const key = x => `${x.date}|${String(x.id).padStart(12, "0")}`, k = key(t);
+    const before = D.tournaments.filter(x => key(x) < k), upto = D.tournaments.filter(x => key(x) <= k);
+    const lbB = leaderboard(before), lbA = leaderboard(upto);
+    const out = [];
+    for (const r of t._results || []) {
+      const mine = ts => ts.filter(x => (M.matchesByT[x.id] || []).some(m => involves(m, r.pid)));
+      const b0 = badgeStats(r.pid, mine(before), lbB), b1 = badgeStats(r.pid, mine(upto), lbA);
+      const gained = b1.filter((b, i) => b.lvl > b0[i].lvl);
+      if (gained.length) out.push({ pid: r.pid, gained });
+    }
+    return out;
+  }
+  function tvEnded(t0) {
+    const t = M.tour[t0.id] || t0, res = t._results || [];
+    const pod = res.slice(0, 3), rest = res.slice(3);
+    const gains = badgeGains(t);
+    return `<main class="tv-ended">
+      <section class="tv-stand">
+        <div class="tv-podium">${[1, 0, 2].filter(i => pod[i]).map(i => `<div class="pd p${i + 1}"><div class="pn">${tvName(pod[i].pid)}</div>
+          <div class="pb"><b>${i + 1}.</b><small>${pod[i].p ?? 0} b · ${pod[i].w ?? 0}-${pod[i].d ?? 0}-${pod[i].l ?? 0}</small></div></div>`).join("")}</div>
+        <ol class="tv-rest" start="4">${rest.map(r => `<li><span>${tvName(r.pid)}</span><b>${r.p ?? 0} b</b><small>${r.w ?? 0}-${r.d ?? 0}-${r.l ?? 0}</small></li>`).join("")}</ol>
+      </section>
+      <section class="tv-gains"><h3>Nové odznaky</h3>
+        ${gains.map(g => `<div class="tv-g"><div class="gn">${tvName(g.pid)}${M.player[g.pid]?.user_id ? "" : " <small>(spáruj účet na cp77.cz)</small>"}</div>
+          <div class="gb">${g.gained.map(b => `<div class="gi" title="${esc(b.desc)}">${badgeSVG(b, 64)}<b style="color:${RARITY[b.lvl].c}">${esc(b.name)}</b><small>${RARITY[b.lvl].name}</small></div>`).join("")}</div></div>`).join("")
+          || `<div class="tv-none">Tentokrát bez nových odznaků</div>`}
+      </section></main>`;
+  }
+
   function notFound() { $view.innerHTML = `<div class="empty">Tady nic není, choombo.<br><br><a class="btn ghost" href="#/hraci">Zpět</a></div>`; }
   function bindRowLinks() { $view.querySelectorAll("tr[data-href]").forEach(tr => tr.addEventListener("click", e => { if (!e.target.closest("a")) location.hash = tr.dataset.href; })); }
 
@@ -859,10 +1069,11 @@
     clearInterval(timerInt);
     const [, a = "hraci", b] = (location.hash || "#/hraci").split("/").map(decodeURIComponent);
     if (!(a === "tools" && b === "cyberdice")) window.CyberDice?.close();
+    if (a !== "tv") closeTV();
     const tab = { turnaj: "turnaje", hrac: "hraci", nastaveni: "profil" }[a] || a;
     document.querySelectorAll(".bottomnav a").forEach(x => x.classList.toggle("on", x.dataset.tab === tab));
     ({ turnaje: viewTournaments, turnaj: () => viewTournament(+b), hraci: viewPlayers, hrac: () => viewPlayer(b),
-       meta: () => ["news", "tier", "turnaje"].includes(b) ? viewMetaNews(b) : b === "komunita" ? viewMeta() : viewMetaWheel(), tools: () => b === "cyberdice" ? viewDice() : b === "casomira" ? viewTools() : (viewTools(), openToolsWheel(() => location.replace("#/tools/casomira"))), profil: () => b ? viewMine(b) : viewProfile(), nastaveni: viewSettings }[a] || notFound)();
+       meta: () => ["news", "tier", "turnaje"].includes(b) ? viewMetaNews(b) : b === "komunita" ? viewMeta() : viewMetaWheel(), tv: () => { viewTournament(+b); openTV(+b); }, tools: () => b === "cyberdice" ? viewDice() : b === "casomira" ? viewTools() : (viewTools(), openToolsWheel(() => location.replace("#/tools/casomira"))), profil: () => b ? viewMine(b) : viewProfile(), nastaveni: viewSettings }[a] || notFound)();
     $view.scrollTop = 0;
   }
 
