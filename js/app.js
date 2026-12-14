@@ -260,6 +260,7 @@
     $view.innerHTML = `${thead(t, `${dateCZ(t.date)}${t.starts_at ? ` · start ${hhmm(t.starts_at)}` : ""} · ${esc(M.venue[t.venue_id]?.name)} · ${fmtTag(t.format)} · ${stTag(t)} · ${melLink(t)}`)}
       ${t.starts_at ? `<div class="tiles"><div class="tile"><b>${hhmm(t.starts_at)}</b><span>Start</span></div>
         <div class="tile"><b data-start="${esc(t.starts_at)}">–</b><span>Do začátku</span></div></div>` : ""}
+      <div class="refresh"><a class="btn ghost regbtn" href="https://melee.gg/Tournament/View/${t.id}" target="_blank" rel="noopener">✚ Registrace v melee ↗</a></div>
       ${refreshBtn(t)}
       <h2>Přihlášení hráči <small>${names.length}</small></h2>
       ${names.length ? `<div class="regs">${names.map(u => { const p = M.playerByName[u.toLowerCase()];
@@ -284,7 +285,7 @@
       clearInterval(timerInt); timerInt = setInterval(tick, 1000); tick(); }
   }
   // ruční aktualizace z melee (kdokoli, u jednoho turnaje max. jednou za 2 minuty – hlídá databáze)
-  const refreshBtn = t => sb ? `<div class="refresh"><button class="btn ghost" type="button" data-refresh="${t.id}">↻ Aktualizovat z melee</button>
+  const refreshBtn = t => sb ? `<div class="refresh"><button class="btn ghost" type="button" data-refresh="${t.id}">↻ Aktualizovat ${t.status === "registration" ? "hráče" : "zápasy"} z melee</button>
       <small>${t.synced_at ? `Naposledy staženo ${new Date(t.synced_at).toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" })}` : "Zatím nestaženo"}</small></div>` : "";
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   async function manualRefresh(id, btn, onDone) {

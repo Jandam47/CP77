@@ -832,3 +832,5 @@ html.tv-open .job, html.cd-open .job { display: none; }
 .tv-qr.noqr .qr { display: none; }
 .tv-qr .tv-hint { margin-top: 0; }
 html.tv-open .tcall { display: none; }
+.refresh .btn { min-height: 48px; }
+.regbtn { color: var(--y) !important; box-shadow: inset 0 0 0 2px var(--y) !important; text-decoration: none; }
