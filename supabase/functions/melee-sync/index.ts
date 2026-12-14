@@ -7,8 +7,8 @@
 //
 // Fronta kroků je v sync_state.key = 'queue', každé spuštění zpracuje jeden:
 //   list           → seznam turnajů od 1. 9. 2026: ukončené/rozehrané stáhne celé, nové v registraci dohledá po dnech
-//   upcoming       → jen čtení: přehled nadcházejících turnajů do sync_state 'upcoming'
 //   day {date}     → turnaje daného dne (melee API neuvádí datum, jen filtr) → založí turnaje v registraci
+//   when {id,lo,hi}→ čas startu turnaje půlením filtru startDateFrom/To (filtr bere čas v UTC)
 //   t / m / s / fin {id} → plný import turnaje (detail, zápasy po stránkách, standings, zápis)
 //   live {id}      → jeden krok živého sledování (TV): registrace = hráči / stav, rozehraný = zápasy / časovač
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -21,7 +21,7 @@ const ORG_VENUE: Record<number, string> = { 7973: "wombat", 9352: "tolarie" };
 const SWISS_MIN = 50, TOP_MIN = 70; // délka kola v minutách
 const DAYS_AHEAD = 14;
 
-type Step = { op: "list" | "upcoming" | "day" | "t" | "m" | "s" | "fin" | "live" | "probe" | "when"; id?: number; page?: number; date?: string; f?: "p" | "m"; q?: string; lo?: number; hi?: number };
+type Step = { op: "list" | "day" | "when" | "t" | "m" | "s" | "fin" | "live"; id?: number; page?: number; date?: string; f?: "p" | "m"; lo?: number; hi?: number };
 
 const getState = async (key: string) => (await db.from("sync_state").select("info").eq("key", key).maybeSingle()).data?.info ?? null;
 const setState = (key: string, info: unknown) => db.from("sync_state").upsert({ key, info, at: new Date().toISOString() });
@@ -145,15 +145,6 @@ async function handle(step: Step): Promise<{ next: Step[]; note?: unknown }> {
     return { next, note: `cyberpunk ${cp.length}, import ${full.length}, nové v registraci ${newReg.length}, zrušené ${gone.length}` };
   }
 
-  if (step.op === "upcoming") {
-    const today = pragueDay(Date.now());
-    const b = await melee(`/api/tournament/list?PageSize=100&startDateFrom=${today}`);
-    const cp = (b.Content ?? []).filter((t: any) => /cyberpunk/i.test(`${t.Game} ${t.Name}`));
-    await setState("upcoming", { checked: new Date().toISOString(), from: today, items: cp.map((t: any) => ({
-      id: t.ID, name: t.Name, org: t.OrganizationName, status: t.Status, statusText: t.StatusDescription })) });
-    return { next: [], note: `upcoming: ${cp.length}` };
-  }
-
   if (step.op === "day") {
     // startDateTo je bez dne D samotného → dotaz D..D+1; dny jdou vzestupně a každý další přepíše datum,
     // takže turnaj nakonec dostane správný den, ať je horní mez včetně, nebo ne
@@ -196,16 +187,6 @@ async function handle(step: Step): Promise<{ next: Step[]; note?: unknown }> {
     return { next: [{ op: "when", id, lo: inLow ? lo : mid, hi: inLow ? mid : hi }], note: `when ${id}: ${iso(lo)}–${iso(hi)}` };
   }
 
-  if (step.op === "probe") {
-    // jen čtení pro ladění filtrů seznamu turnajů: vrátí ID Cyberpunk turnajů pro daný dotaz → sync_state 'probe'
-    const q = String(step.q ?? "").replace(/[^A-Za-z0-9=&:.+-]/g, "");
-    const b = await melee(`/api/tournament/list?PageSize=100&${q}`);
-    const ids = (b.Content ?? []).filter((t: any) => /cyberpunk/i.test(`${t.Game} ${t.Name}`)).map((t: any) => t.ID);
-    const prev: any[] = ((await getState("probe")) as any[] | null) ?? [];
-    await setState("probe", [...prev, { q, total: (b.Content ?? []).length, ids, at: new Date().toISOString() }].slice(-20));
-    return { next: [], note: `probe ${q}: ${ids.join(",")}` };
-  }
-
   const id = Number(step.id);
   const tmpKey = `tmp:${id}`;
   const tmp: any = (await getState(tmpKey)) ?? { matches: [] };
@@ -242,9 +223,8 @@ async function finish(id: number, tmp: any) {
   const format = guessFormat(meta.name, fmtText);
   const ended = meta.status === 4;
   const stUsers = (tmp.standings ?? []).map((s: any) => s.u).filter(Boolean);
-  const cfg: any = (await getState("config")) ?? {};
-  const report: any = { id, name: meta.name, day, format, ended, matches: rows.length, standings: stUsers.length, write: !!cfg.write };
-  if (cfg.write) {
+  const report: any = { id, name: meta.name, day, format, ended, matches: rows.length, standings: stUsers.length };
+  {
     const { data: old } = await db.from("tournaments").select("date").eq("id", id).maybeSingle();
     err(await db.from("tournaments").upsert({ id, venue_id: await venueId(meta.org), name: meta.name, date: rows.length ? day : old?.date ?? day,
       format, status: ended ? "ended" : "running", imported_at: new Date().toISOString(), synced_at: new Date().toISOString(),
@@ -257,9 +237,8 @@ async function finish(id: number, tmp: any) {
       points: s.points, match_record: s.mr, game_record: s.gr }))));
     if (ended) await db.from("tournament_players").delete().eq("tournament_id", id);
     report.newPlayers = missing;
-    report.written = true;
   }
-  await setState(`report:${id}`, report);
+  await setState("last-import", report);
   await db.from("sync_state").delete().eq("key", `tmp:${id}`);
   return { next: [], note: report };
 }
@@ -324,8 +303,8 @@ Deno.serve(async (req) => {
   const u = new URL(req.url);
   let queue: Step[] = ((await getState("queue")) as Step[] | null) ?? [];
   const enq = u.searchParams.get("enqueue");
-  if ((enq === "list" || enq === "upcoming") && !queue.some((s) => s.op === enq)) {
-    queue.push({ op: enq });
+  if (enq === "list" && !queue.some((s) => s.op === enq)) {
+    queue.push({ op: "list" });
     await setState("queue", queue);
   }
   const step = queue[0];

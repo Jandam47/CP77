@@ -357,7 +357,38 @@
       <div class="tile"><b>${winPct(d.me)}</b><span>Úspěšnost</span></div>
       <div class="tile"><b>${d.c ? d.c.pts : 0}</b><span>Constructed</span></div>
       <div class="tile"><b>${d.l ? d.l.pts : 0}</b><span>Limited</span></div>
-    </div>`;
+    </div>${cmpHTML(d)}`;
+  // porovnání se zvoleným hráčem (vykreslí se po výběru v selectu)
+  const cmpHTML = d => {
+    const played = new Set(D.matches.flatMap(m => [m.p1_id, m.p2_id]));
+    const opts = D.players.filter(p => p.id !== d.pid && played.has(p.id))
+      .sort((a, b) => pname(a.id).localeCompare(pname(b.id), "cs", { sensitivity: "base" }));
+    return `<div class="cmp"><label for="cmp${d.pid}">Porovnat s hráčem</label>
+      <select id="cmp${d.pid}" data-cmp="${d.pid}"><option value="">vyber hráče…</option>${opts.map(p => `<option value="${p.id}">${esc(pname(p.id))}</option>`).join("")}</select>
+      <div class="cmp-out"></div></div>`;
+  };
+  function cmpTable(a, b) {
+    const A = playerData(a), B = playerData(b);
+    const h = A.h2hRows.find(r => r.opp === b) || { w: 0, d: 0, l: 0 };
+    const pct = x => { const n = x.me.w + x.me.d + x.me.l; return n ? Math.round(x.me.w / n * 100) : 0; };
+    const rows = [
+      ["Body", A.me.pts, B.me.pts], ["Pořadí", A.rankAll || "–", B.rankAll || "–", true], ["Turnaje", A.me.ev.size, B.me.ev.size],
+      ["Výhry turnajů", A.me.wins, B.me.wins], ["Úspěšnost", pct(A) + " %", pct(B) + " %", false, pct(A), pct(B)],
+      ["V-R-P", `${A.me.w}-${A.me.d}-${A.me.l}`, `${B.me.w}-${B.me.d}-${B.me.l}`, null],
+      ["Constructed", A.c?.pts || 0, B.c?.pts || 0], ["Limited", A.l?.pts || 0, B.l?.pts || 0],
+      ["Vzájemně", h.w, h.l],
+    ];
+    const cls = (x, y, low) => typeof x !== "number" || typeof y !== "number" || x === y ? "" : (low ? x < y : x > y) ? "win" : "";
+    return `<table class="tbl cmp-t"><thead><tr><th>${esc(pname(a))}</th><th></th><th class="num">${esc(pname(b))}</th></tr></thead><tbody>
+      ${rows.map(([k, x, y, low, nx, ny]) => { const X = nx ?? x, Y = ny ?? y;
+        return `<tr><td class="${low === null ? "" : cls(X, Y, low)}">${x}</td><td class="k">${k}</td><td class="num ${low === null ? "" : cls(Y, X, low)}">${y}</td></tr>`; }).join("")}
+      </tbody></table>${h.w + h.d + h.l ? `<small class="cmp-n">Vzájemné zápasy: ${h.w} výher, ${h.d} remíz, ${h.l} proher</small>` : `<small class="cmp-n">Spolu zatím nehráli.</small>`}`;
+  }
+  document.addEventListener("change", e => {
+    const s = e.target.closest("select[data-cmp]"); if (!s) return;
+    const out = s.parentElement.querySelector(".cmp-out");
+    out.innerHTML = s.value ? cmpTable(+s.dataset.cmp, +s.value) : "";
+  });
   const h2hHTML = d => d.h2hRows.length ? `<table class="tbl"><thead><tr><th>Soupeř</th><th class="num">V</th><th class="num">R</th><th class="num">P</th></tr></thead><tbody>
       ${d.h2hRows.map(h => `<tr class="link" data-href="#/hrac/${encodeURIComponent(M.player[h.opp].melee_username)}">
         <td class="name">${esc(pname(h.opp))}${verified(h.opp)}</td>
@@ -609,6 +640,7 @@
     { label: "Komunita", icon: "chart", color: "#FCE80A", go: "#/meta/komunita" },
   ] });
   const PROFILE_ITEMS = () => [
+    { id: "job", label: "Můj zápas", icon: "dice", color: "#FF2E57", go: "#/zapas" },
     { id: "ach", label: "Odznaky", icon: "medal", color: "#FCE80A", go: "#/profil/odznaky" },
     { id: "stat", label: "Statistika", icon: "chart", color: "#00E5FF", go: "#/profil/statistika" },
     { id: "hist", label: "Historie", icon: "clock", color: "#a855f7", go: "#/profil/historie" },
@@ -616,7 +648,7 @@
   ];
   async function openProfileWheel() {
     const items = PROFILE_ITEMS();
-    if (me?.role === "admin") { const n = await pendingCount(); if (n) items[3].badge = n; }
+    if (me?.role === "admin") { const n = await pendingCount(); const st = items.find(i => i.id === "set"); if (n && st) st.badge = n; }
     openWheel({ label: "Profil", children: items }, { title: me?.nick || "Profil", hint: "Kam chceš jít?" });
   }
   const TOOLS_TREE = () => ({ label: "Tools", children: [
@@ -874,9 +906,15 @@
       <h1>Nastavení profilu</h1>
       <h2>Nick</h2>${nickFormHTML(me.nick)}
       <h2>Párování s melee.gg</h2><div id="claimBox"><div class="loading">Načítám…</div></div>
+      <h2>Upozornění</h2>
+      <label class="tgl"><input type="checkbox" id="nOverlay" ${store.get("notifOverlay", true) ? "checked" : ""}><span>Upozornění na zápas<small>karta „NEW JOB“ vpravo dole se stolem a soupeřem, když hraješ turnaj</small></span></label>
+      <label class="tgl"><input type="checkbox" id="nTime" ${store.get("notifTime", true) ? "checked" : ""}><span>Vyhlášení času<small>10, 5 a 1 minutu před koncem kola</small></span></label>
+      <p class="sub" style="font-size:13px">Nastavení platí pro toto zařízení.</p>
       ${me.role === "admin" ? `<h2>Admin: žádosti o párování</h2><div id="adminBox"><div class="loading">Načítám…</div></div>` : ""}
       <h2>Účet</h2><button class="btn ghost" id="logout">Odhlásit</button>`;
     bindNickForm(() => { location.hash = "#/profil"; });
+    document.getElementById("nOverlay").onchange = e => { store.set("notifOverlay", e.target.checked); job.render(); };
+    document.getElementById("nTime").onchange = e => store.set("notifTime", e.target.checked);
     document.getElementById("logout").onclick = async () => { await sb.auth.signOut(); location.hash = "#/profil"; };
     renderClaimBox();
     if (me.role === "admin") renderAdminBox();
@@ -1010,6 +1048,17 @@
     tvRender(); tvRefresh();
   }
   const tvName = pid => esc(pname(pid));
+  // QR kódy (knihovna qrcode-generator, MIT – načte se až na TV)
+  let qrLib = null;
+  function drawQR(root) {
+    const els = root.querySelectorAll("[data-qr]"); if (!els.length) return;
+    const draw = () => els.forEach(e => { if (e.firstChild) return;
+      const q = window.qrcode(0, "M"); q.addData(e.dataset.qr); q.make();
+      e.innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); });
+    if (window.qrcode) return draw();
+    qrLib ||= new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "js/vendor/qrcode.min.js"; sc.onload = ok; sc.onerror = no; document.head.append(sc); });
+    qrLib.then(draw, () => els.forEach(e => e.parentElement.classList.add("noqr")));
+  }
   function tvClock() {
     if (!tv) return;
     const now = new Date();
@@ -1036,7 +1085,7 @@
     tv.el.className = `tv ${st}`;
     tv.el.innerHTML = head + (st === "registration" ? tvReg(t) : st === "running" ? tvLive(t) : tvEnded(t)) +
       `<footer class="tv-foot">cp77.cz · CP77 – Unofficial Cyberpunk TCG CZ · data melee.gg</footer>`;
-    tvClock(); startTicker(tv.el);
+    tvClock(); startTicker(tv.el); drawQR(tv.el);
   }
   function tvReg(t) {
     const names = tv.regs.slice().sort((a, b) => a.localeCompare(b, "cs", { sensitivity: "base" }));
@@ -1045,7 +1094,8 @@
       <section class="tv-reg-info"><div class="tv-big">${names.length}</div><div class="tv-lbl">přihlášených hráčů</div>
         <div class="tv-day">${esc(day)}${t.starts_at ? ` · ${hhmm(t.starts_at)}` : ""}</div>
         ${t.starts_at ? `<div class="tv-start">start <b data-start="${esc(t.starts_at)}"></b></div>` : ""}
-        <div class="tv-hint">Registrace na melee.gg<br><b>melee.gg/Tournament/View/${t.id}</b></div>
+        <div class="tv-qr"><div class="qr" data-qr="https://melee.gg/Tournament/View/${t.id}"></div>
+          <div class="tv-hint">Registrace na melee.gg<br><b>naskenuj QR</b> nebo melee.gg/Tournament/View/${t.id}</div></div>
         <div class="tv-wait">Turnaj ještě nezačal · TV se po spuštění sama přepne na párování</div></section>
       <section class="tv-names ${names.length > 16 ? "many" : ""}">${names.map((u, i) => `<div style="--i:${i}">${esc(regName(u))}</div>`).join("") || `<div class="tv-none">Zatím nikdo · čekáme na první hráče</div>`}</section>
     </main>`;
@@ -1068,7 +1118,8 @@
     return `<main class="tv-live">
       <section class="tv-round"><div class="tv-rl">${esc(cur || "Párování")}</div>${timer}
         ${allDone ? `<div class="tv-next">Kolo dohrané · čeká se na další párování</div>` : ""}
-        ${ms.some(m => m.done !== false && m.kind === "normal") ? `<div class="tv-sub">Průběžné pořadí</div>${tvStandMini(ms)}` : ""}</section>
+        ${ms.some(m => m.done !== false && m.kind === "normal") ? `<div class="tv-sub">Průběžné pořadí</div>${tvStandMini(ms)}` : ""}
+        <div class="tv-qr small"><div class="qr" data-qr="https://cp77.cz/#/zapas"></div><div class="tv-hint">Kde hraješ?<br><b>cp77.cz → Můj zápas</b></div></div></section>
       <section class="tv-pairs ${play.length > 8 ? "two" : ""}">
         <div class="tv-ph"><span>Stůl</span><span>Hráč</span><span></span><span>Hráč</span></div>
         ${play.map(pair).join("") || `<div class="tv-none">Párování ještě nejsou</div>`}
@@ -1117,6 +1168,147 @@
       </section></main>`;
   }
 
+
+  // ================================================================ Můj zápas + upozornění „NEW JOB“
+  // Přihlášený a spárovaný hráč: dokud hraje aktivní turnaj, vidí vpravo dole kartu se stolem a soupeřem
+  // (ve stylu herního „NEW JOB“); klik vede na #/zapas. Vyhlášení času 10 / 5 / 1 min před koncem kola.
+  const opp = (m, pid) => m.p1_id === pid ? m.p2_id : m.p1_id;
+  const job = (() => {
+    let st = null, timer = null, clock = null, el = null, callEl = null;
+    const me = () => myPlayer();
+    async function poll() {
+      const p = me();
+      if (!sb || !p || document.visibilityState === "hidden") return;
+      const { data: ts } = await sb.from("tournaments").select("*").in("status", ["registration", "running"]);
+      let cur = null;
+      const run = (ts || []).filter(t => t.status === "running");
+      if (run.length) {
+        const { data: ms } = await sb.from("matches").select("*").in("tournament_id", run.map(t => t.id)).or(`p1_id.eq.${p.id},p2_id.eq.${p.id}`);
+        for (const t of run) {
+          const mine = (ms || []).filter(m => m.tournament_id === t.id);
+          if (!mine.length) continue;
+          const order = m => [m.round_no >= 80 ? 1 : 0, m.round_no];
+          mine.sort((a, b) => order(b)[0] - order(a)[0] || order(b)[1] - order(a)[1]);
+          cur = { t, m: mine[0], all: mine };
+          break;
+        }
+      }
+      if (!cur) {
+        const reg = (ts || []).filter(t => t.status === "registration");
+        if (reg.length) {
+          const { data: rg } = await sb.from("tournament_players").select("tournament_id").in("tournament_id", reg.map(t => t.id)).ilike("username", p.melee_username);
+          const mineReg = reg.filter(t => (rg || []).some(r => r.tournament_id === t.id)).sort((a, b) => (a.starts_at || a.date).localeCompare(b.starts_at || b.date));
+          if (mineReg[0]) cur = { t: mineReg[0], reg: true };
+        }
+      }
+      // nové párování (nové kolo nebo nový stůl) → upozornění se znovu vysune
+      const key = cur?.m ? `${cur.t.id}:${cur.m.round_name}:${cur.m.table_no}:${cur.m.done}` : cur?.reg ? `reg:${cur.t.id}` : "";
+      const fresh = key && key !== store.get("jobKey", "");
+      if (fresh) { store.set("jobKey", key); store.set("jobMin", false); if (cur?.m && !cur.m.done) navigator.vibrate?.([60, 40, 60]); }
+      st = cur ? { ...cur, fresh } : null;
+      // dokud hraju (nebo turnaj brzy začne), držím živé stahování z melee
+      if (cur && (!cur.reg || (cur.t.starts_at && new Date(cur.t.starts_at) - Date.now() < 30 * 60000))) sb.rpc("tv_watch", { tid: cur.t.id }).then(() => {}, () => {});
+      render();
+      if (location.hash === "#/zapas") viewJob();
+    }
+    function start() {
+      clearInterval(timer); clearInterval(clock);
+      if (!sb || !session || !me()) { st = null; render(); return; }
+      poll(); timer = setInterval(poll, 30000);
+      clock = setInterval(tick, 1000);
+      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") poll(); });
+    }
+    function state() { return st; }
+    // karta vpravo dole
+    function render() {
+      const show = st && store.get("notifOverlay", true) && (!st.reg || (st.t.starts_at && new Date(st.t.starts_at) - Date.now() < 60 * 60000));
+      if (!show) { el?.remove(); el = null; return; }
+      if (!el) { el = document.createElement("a"); el.className = "job"; el.href = "#/zapas"; document.body.append(el); }
+      const t = st.t, m = st.m, p = me();
+      let head = "NEW JOB", title = "", line = "", cls = "";
+      if (st.reg) { head = "UPCOMING JOB"; title = `START ${hhmm(t.starts_at)}`; line = `<span class="k">IN</span><b data-start="${esc(t.starts_at)}"></b>`; cls = "up"; }
+      else if (m.kind === "bye") { title = "BYE"; line = `<span class="k">VS</span><b>volné kolo</b>`; }
+      else if (m.done) {
+        const o = outcome(m, p.id); head = "JOB COMPLETE"; cls = o.r === "W" ? "won" : o.r === "L" ? "lost" : "draw";
+        title = `${o.r === "W" ? "VÝHRA" : o.r === "L" ? "PROHRA" : "REMÍZA"} ${o.gw}:${o.gl}`; line = `<span class="k">··</span><b>čekej na další kolo</b>`;
+      } else { title = `TABLE ${m.table_no ?? "–"}`; line = `<span class="k">VS</span><b>${esc(pname(opp(m, p.id)))}</b>`; }
+      el.className = `job ${cls}${st.fresh ? " fresh" : ""}${store.get("jobMin", false) ? " min" : ""}`;
+      el.innerHTML = `<div class="job-conn">CP77 // ${esc(st.reg ? shortName(t) : (m.round_name || ""))}</div>
+        <div class="job-ico" aria-hidden="true"><svg viewBox="0 0 40 60"><path d="M6 2h22l10 10v46H6z"/><path class="s" d="M12 14h14M12 22h18M12 30h10"/><circle class="s" cx="22" cy="44" r="7"/></svg></div>
+        <div class="job-body"><div class="job-new"><span class="plus">+</span>${head}</div><div class="job-title">${title}</div><div class="job-vs">${line}</div></div>
+        <button class="job-x" type="button" aria-label="${store.get("jobMin", false) ? "Rozbalit" : "Sbalit"}">${store.get("jobMin", false) ? "▸" : "–"}</button>`;
+      el.setAttribute("aria-label", `${head}: ${el.querySelector(".job-title").textContent}, ${el.querySelector(".job-vs").textContent}`);
+      st.fresh = false;
+      tick();
+    }
+    document.addEventListener("click", e => {
+      const x = e.target.closest(".job-x"); if (!x) return;
+      e.preventDefault(); e.stopPropagation(); store.set("jobMin", !store.get("jobMin", false)); render();
+    }, true);
+    // vyhlášení času 10 / 5 / 1 min (jen dokud můj zápas běží)
+    function tick() {
+      document.querySelectorAll(".job [data-start]").forEach(e => e.textContent = untilTxt(e.dataset.start).replace(/^za /, ""));
+      if (!st?.m || st.m.done || !st.t.round_ends_at || !store.get("notifTime", true)) return;
+      const left = new Date(st.t.round_ends_at) - Date.now();
+      for (const min of [10, 5, 1]) {
+        if (left <= min * 60000 && left > (min * 60000 - 45000)) {
+          const k = `tc:${st.t.id}:${st.m.round_name}:${min}`;
+          if (sessionStorage.getItem(k)) continue;
+          sessionStorage.setItem(k, "1");
+          timeCall(min);
+        }
+      }
+    }
+    function timeCall(min) {
+      callEl?.remove();
+      callEl = document.createElement("div");
+      callEl.className = "tcall"; callEl.setAttribute("role", "alert");
+      callEl.innerHTML = `<div class="tc-h">TIME CALL</div><div class="tc-t">${min === 1 ? "POSLEDNÍ MINUTA" : `ZBÝVÁ ${min} MINUT`}</div><div class="tc-s">${esc(st.m.round_name || "")} · stůl ${st.m.table_no ?? "–"}</div>`;
+      document.body.append(callEl);
+      navigator.vibrate?.(min === 1 ? [200, 80, 200, 80, 200] : [150, 80, 150]);
+      const me2 = callEl; setTimeout(() => me2.remove(), 7000);
+    }
+    return { start, render, state, poll };
+  })();
+
+  function viewJob() {
+    if (!sb) return notFound();
+    if (!session) { $view.innerHTML = `<h1>Můj zápas</h1><div class="empty">Přihlas se a spáruj účet s melee, pak tu uvidíš svůj stůl a soupeře.<br><br><a class="btn" href="#/profil">Přihlásit</a></div>`; return; }
+    const p = myPlayer();
+    if (!p) { $view.innerHTML = `<h1>Můj zápas</h1><div class="empty">Nejdřív spáruj svůj účet s melee nickem v nastavení profilu.<br><br><a class="btn" href="#/nastaveni">Nastavení</a></div>`; return; }
+    const s = job.state();
+    if (!s) {
+      $view.innerHTML = `<h1>Můj zápas</h1><p class="sub">${esc(pname(p.id))}</p><div class="empty">Teď nehraješ žádný turnaj.<br>Jakmile se přihlásíš na turnaj v melee a začne, uvidíš tu svůj stůl a soupeře.</div>
+        ${D.live.filter(t => t.status === "registration").length ? `<h2>Nadcházející turnaje</h2>${D.live.filter(t => t.status === "registration").map(t => `<a class="card registration" href="#/turnaj/${t.id}"><div class="row"><div class="t">${esc(shortName(t))}</div>${stTag(t)}</div><div class="meta"><span>${dateCZ(t.date)}${t.starts_at ? ` · ${hhmm(t.starts_at)}` : ""}</span><span>${esc(M.venue[t.venue_id]?.name)}</span></div></a>`).join("")}` : ""}`;
+      return;
+    }
+    const t = s.t;
+    if (s.reg) {
+      $view.innerHTML = `<h1>Můj zápas</h1><p class="sub">${esc(shortName(t))} · ${esc(M.venue[t.venue_id]?.name || "")}</p>
+        <div class="myjob up"><div class="mj-h">Jsi přihlášený</div><div class="mj-big">${t.starts_at ? `START ${hhmm(t.starts_at)}` : dateCZ(t.date)}</div>
+        ${t.starts_at ? `<div class="mj-sub">začátek <b data-start="${esc(t.starts_at)}"></b></div>` : ""}</div>
+        <a class="btn ghost" href="#/turnaj/${t.id}">Detail turnaje ▸</a>`;
+      startTicker($view); return;
+    }
+    const m = s.m, o = opp(m, p.id);
+    const past = s.all.slice(1).map(x => { const r = outcome(x, p.id);
+      return `<div class="mj-row"><span>${esc(x.round_name)}</span><span>${x.kind === "bye" ? "bye" : esc(pname(r.opp))}</span><b class="${r.r}">${x.kind === "bye" ? "V" : `${r.gw}:${r.gl}`}</b></div>`; }).join("");
+    $view.innerHTML = `<h1>Můj zápas</h1><p class="sub">${esc(shortName(t))} · ${esc(m.round_name || "")}</p>
+      <div class="myjob${m.done ? " done" : ""}">
+        <div class="mj-h">${m.kind === "bye" ? "Volné kolo" : m.done ? "Dohráno" : "Hraješ u stolu"}</div>
+        <div class="mj-big">${m.kind === "bye" ? "BYE" : `TABLE ${m.table_no ?? "–"}`}</div>
+        ${m.kind !== "bye" ? `<div class="mj-vs"><span>VS</span><a href="#/hrac/${encodeURIComponent(M.player[o]?.melee_username || "")}">${esc(pname(o))}</a></div>` : ""}
+        ${m.done && m.kind !== "bye" ? `<div class="mj-res">${(r => `${r.r === "W" ? "Výhra" : r.r === "L" ? "Prohra" : "Remíza"} ${r.gw}:${r.gl}`)(outcome(m, p.id))}</div>` : ""}
+        ${t.round_ends_at && !m.done ? `<div class="mj-time"><b data-cd="${esc(t.round_ends_at)}">–</b><span>do konce kola</span></div>` : ""}
+      </div>
+      ${refreshBtn(t)}
+      ${past ? `<h2>Předchozí kola</h2><div class="mj-past">${past}</div>` : ""}
+      <a class="btn ghost" href="#/turnaj/${t.id}" style="margin-top:12px">Celé párování ▸</a>`;
+    const el2 = $view.querySelector("[data-cd]");
+    if (el2) { const tk = () => { if (!el2.isConnected) return clearInterval(timerInt); el2.textContent = fmtLeft(new Date(el2.dataset.cd) - Date.now()); };
+      clearInterval(timerInt); timerInt = setInterval(tk, 1000); tk(); }
+  }
+
   function notFound() { $view.innerHTML = `<div class="empty">Tady nic není, choombo.<br><br><a class="btn ghost" href="#/hraci">Zpět</a></div>`; }
   function bindRowLinks() { $view.querySelectorAll("tr[data-href]").forEach(tr => tr.addEventListener("click", e => { if (!e.target.closest("a")) location.hash = tr.dataset.href; })); }
 
@@ -1128,7 +1320,7 @@
     const tab = { turnaj: "turnaje", hrac: "hraci", nastaveni: "profil" }[a] || a;
     document.querySelectorAll(".bottomnav a").forEach(x => x.classList.toggle("on", x.dataset.tab === tab));
     ({ turnaje: viewTournaments, turnaj: () => viewTournament(+b), hraci: viewPlayers, hrac: () => viewPlayer(b),
-       meta: () => ["news", "tier", "turnaje"].includes(b) ? viewMetaNews(b) : b === "komunita" ? viewMeta() : viewMetaWheel(), tv: () => { viewTournament(+b); openTV(+b); }, tools: () => b === "cyberdice" ? viewDice() : b === "casomira" ? viewTools() : (viewTools(), openToolsWheel(() => location.replace("#/tools/casomira"))), profil: () => b ? viewMine(b) : viewProfile(), nastaveni: viewSettings }[a] || notFound)();
+       meta: () => ["news", "tier", "turnaje"].includes(b) ? viewMetaNews(b) : b === "komunita" ? viewMeta() : viewMetaWheel(), tv: () => { viewTournament(+b); openTV(+b); }, tools: () => b === "cyberdice" ? viewDice() : b === "casomira" ? viewTools() : (viewTools(), openToolsWheel(() => location.replace("#/tools/casomira"))), profil: () => b ? viewMine(b) : viewProfile(), nastaveni: viewSettings, zapas: viewJob }[a] || notFound)();
     $view.scrollTop = 0;
   }
 
@@ -1150,11 +1342,12 @@
         const changed = (s?.user?.id || null) !== (session?.user?.id || null);
         session = s;
         if (!changed) return;
-        loadMe().then(() => { updateUserChip(); if (location.hash.startsWith("#/profil")) route(); });
+        loadMe().then(() => { updateUserChip(); job.start(); if (location.hash.startsWith("#/profil")) route(); });
       });
       if (session && !me && !location.hash.startsWith("#/profil")) location.hash = "#/profil";
     }
     updateUserChip();
+    job.start();
     document.addEventListener("click", e => {
       const pr = e.target.closest('a[href="#/profil"]');
       if (pr && session && me && !pr.classList.contains("back")) { e.preventDefault(); openProfileWheel(); return; }
