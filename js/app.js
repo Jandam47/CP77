@@ -285,10 +285,13 @@
       clearInterval(timerInt); timerInt = setInterval(tick, 1000); tick(); }
   }
   // ruční aktualizace z melee (kdokoli, u jednoho turnaje max. jednou za 2 minuty – hlídá databáze)
-  const refreshBtn = t => sb ? `<div class="refresh"><button class="btn ghost" type="button" data-refresh="${t.id}">↻ Aktualizovat ${t.status === "registration" ? "hráče" : "zápasy"} z melee</button>
+  const isOrg = () => ["organizer", "admin"].includes(me?.role);
+  const kickBtn = t => isOrg() && ["registration", "running"].includes(t.status)
+    ? `<button class="btn kick" type="button" data-kick="${t.id}">⚡ Proběhla změna – načíst hned</button>` : "";
+  const refreshBtn = t => sb ? `<div class="refresh">${kickBtn(t)}<button class="btn ghost" type="button" data-refresh="${t.id}">↻ Aktualizovat ${t.status === "registration" ? "hráče" : "zápasy"} z melee</button>
       <small>${t.synced_at ? `Naposledy staženo ${new Date(t.synced_at).toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" })}` : "Zatím nestaženo"}</small></div>` : "";
   const sleep = ms => new Promise(r => setTimeout(r, ms));
-  async function manualRefresh(id, btn, onDone) {
+  async function manualRefresh(id, btn, onDone, rpc = "tour_refresh") {
     const label = btn.textContent;
     const cool = sec => {
       btn.disabled = true;
@@ -299,26 +302,63 @@
       tk();
     };
     btn.disabled = true; btn.textContent = "Odesílám…";
-    const { data, error } = await sb.rpc("tour_refresh", { tid: id });
-    if (error || data < 0) { btn.textContent = "Teď to nejde"; setTimeout(() => { btn.disabled = false; btn.textContent = label; }, 4000); return; }
+    const { data, error } = await sb.rpc(rpc, { tid: id });
+    if (error || data < 0) { btn.textContent = data === -2 ? "Jen pro organizátory" : "Teď to nejde"; setTimeout(() => { btn.disabled = false; btn.textContent = label; }, 4000); return; }
     if (data > 0) return cool(data);
     btn.textContent = "Stahuji z melee…";
     const before = M.tour[id]?.synced_at || null;
-    for (let i = 0; i < 15; i++) {
-      await sleep(8000);
+    for (let i = 0; i < 30; i++) {
+      await sleep(4000);
       const { data: t } = await sb.from("tournaments").select("synced_at").eq("id", id).maybeSingle();
       if (t && t.synced_at && t.synced_at !== before) { await onDone(); return; }
     }
     btn.textContent = "Melee neodpovídá, zkus později"; cool(60);
   }
   document.addEventListener("click", e => {
-    const b = e.target.closest("[data-refresh]"); if (!b || b.disabled || !sb) return;
-    const id = +b.dataset.refresh;
-    manualRefresh(id, b, async () => {
-      if (tv && tv.id === id) return tvRefresh();
-      await load(); if (location.hash === `#/turnaj/${id}`) route();
-    });
+    const b = e.target.closest("[data-refresh],[data-kick]"); if (!b || b.disabled || !sb) return;
+    const kick = "kick" in b.dataset, id = +(kick ? b.dataset.kick : b.dataset.refresh);
+    manualRefresh(id, b, () => liveUpdate(id), kick ? "tour_kick" : "tour_refresh");
   });
+
+  // ---------------------------------------------------------------- realtime
+  // server zvedne tournaments.live_rev jen při skutečné změně (hráči, párování, výsledky, stav);
+  // tady se pak znovu načte jen ten jeden turnaj a překreslí, co je otevřené
+  let rtOk = false;
+  const seen = {}, rtTimers = {};
+  async function liveUpdate(id) {
+    if (!sb) return;
+    const [t, m, r] = await Promise.all([
+      sb.from("tournaments").select("*").eq("id", id).maybeSingle(),
+      sb.from("matches").select("*").eq("tournament_id", id).limit(2000),
+      sb.from("tournament_players").select("username").eq("tournament_id", id).limit(1000),
+    ]);
+    if (t.error || !t.data) return;
+    const known = M.tour[id], missing = (m.data || []).some(x => (x.p1_id && !M.player[x.p1_id]) || (x.p2_id && !M.player[x.p2_id]));
+    if (!known || t.data.status === "ended" || missing) await load();
+    else {
+      Object.assign(known, t.data);
+      M.matchesByT[id] = (m.data || []).sort((a, b) => a.round_no - b.round_no || a.id - b.id);
+      M.regsByT[id] = (r.data || []).map(x => x.username);
+      D.liveMatches = D.liveMatches.filter(x => x.tournament_id !== id).concat(M.matchesByT[id]);
+    }
+    seen[id] = { rev: t.data.live_rev, status: t.data.status };
+    job.poll();
+    if (tv && tv.id === id) tvRefresh();
+    const h = location.hash;
+    if (!tv && (h === `#/turnaj/${id}` || h === "#/turnaje")) route();
+  }
+  function startRealtime() {
+    if (!sb?.channel) return;
+    sb.channel("cp77-live")
+      .on("postgres_changes", { event: "*", schema: "public", table: "tournaments" }, ev => {
+        const n = ev.new || {}, id = n.id ?? ev.old?.id; if (!id) return;
+        const s = seen[id] || (M.tour[id] ? { rev: M.tour[id].live_rev, status: M.tour[id].status } : null);
+        if (ev.eventType === "UPDATE" && s && s.rev === n.live_rev && s.status === n.status) return; // jen razítko synced_at
+        seen[id] = { rev: n.live_rev, status: n.status };
+        clearTimeout(rtTimers[id]); rtTimers[id] = setTimeout(() => liveUpdate(id), 600);
+      })
+      .subscribe(st => { rtOk = st === "SUBSCRIBED"; });
+  }
 
   const fmtLeft = ms => { const neg = ms < 0, s = Math.floor(Math.abs(ms) / 1000);
     return `${neg ? "+" : ""}${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
@@ -1071,7 +1111,7 @@
     navigator.wakeLock?.request("screen").then(l => { if (tv) tv.lock = l; }).catch(() => {});
     const ping = () => { if (tv?.t && tv.t.status !== "ended" && sb) sb.rpc("tv_watch", { tid: id }).then(() => {}, () => {}); };
     ping(); tv.watch = setInterval(ping, 60000);
-    tv.poll = setInterval(tvRefresh, 20000);
+    let pc = 0; tv.poll = setInterval(() => { if (!rtOk || ++pc % 3 === 0) tvRefresh(); }, 20000);
     tv.tick = setInterval(tvClock, 1000);
     tvRender(); tvRefresh();
   }
@@ -1107,6 +1147,7 @@
         <div class="tv-title"><b>${esc(shortName(t))}</b><span>${dateCZ(t.date)} · ${esc(M.venue[t.venue_id]?.name || "")} · ${t.format === "limited" ? "Limited" : "Constructed"}</span></div>
         <div class="tv-st ${st}">${st === "running" ? "● LIVE" : st === "registration" ? "REGISTRACE" : "VÝSLEDKY"}</div>
         <div class="tv-now" data-now></div>
+        ${st !== "ended" && sb && isOrg() ? `<button class="tv-btn tv-ref" data-kick="${t.id}" title="Proběhla změna – načíst z melee hned" aria-label="Proběhla změna">⚡</button>` : ""}
         ${st !== "ended" && sb ? `<button class="tv-btn tv-ref" data-refresh="${t.id}" title="Aktualizovat z melee (max. jednou za 2 min)" aria-label="Aktualizovat z melee">↻</button>` : ""}
         <button class="tv-btn" data-tv="fs" title="Celá obrazovka" aria-label="Celá obrazovka">⛶</button>
         <button class="tv-btn" data-tv="close" title="Zavřít TV" aria-label="Zavřít TV">✕</button></header>`;
@@ -1243,7 +1284,7 @@
     function start() {
       clearInterval(timer); clearInterval(clock);
       if (!sb || !session || !me()) { st = null; render(); return; }
-      poll(); timer = setInterval(poll, 30000);
+      let pc = 0; poll(); timer = setInterval(() => { if (!rtOk || ++pc % 3 === 0) poll(); }, 30000);
       clock = setInterval(tick, 1000);
       document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") poll(); });
     }
@@ -1406,5 +1447,6 @@
     });
     window.addEventListener("hashchange", route);
     route();
+    startRealtime();
   })();
 })();

@@ -2,7 +2,7 @@
 //
 // Pravidla od melee (Steve, 13. 12. 2026):
 //  * nanejvýš 2 volání API za minutu → každé spuštění funkce udělá NEJVÝŠ JEDNO volání
-//    a pojistka sync_claim() pustí další až po 35 s;
+//    a pojistka sync_claim() pustí další až po 31 s;
 //  * žádná skutečná jména na web → z API bereme jen Username, nikdy FirstName/LastName/Email.
 //
 // Fronta kroků je v sync_state.key = 'queue', každé spuštění zpracuje jeden:
@@ -258,12 +258,14 @@ function roundFields(round: any, meta: any) {
 // jeden krok živého sledování turnaje (spouští ho melee_tick, jen když je otevřená TV)
 // f = ruční aktualizace z webu: "p" = hned seznam hráčů, "m" = hned zápasy
 async function live(id: number, f?: "p" | "m") {
-  const { data: t } = await db.from("tournaments").select("id,status").eq("id", id).maybeSingle();
+  const { data: t } = await db.from("tournaments").select("id,status,live_rev").eq("id", id).maybeSingle();
   if (!t || !["registration", "running"].includes(t.status)) return { next: [], note: "live: nic k sledování" };
   const key = `live:${id}`;
   const st: any = (await getState(key)) ?? { n: 0 };
   const n = st.n ?? 0;
-  const stamp = { synced_at: new Date().toISOString() };
+  const stamp: any = { synced_at: new Date().toISOString() };
+  // live_rev se zvedne jen při skutečné změně → klienti (realtime) načtou data znovu jen tehdy
+  const changed = (k: string, v: unknown) => { const sig = JSON.stringify(v); if (st[k] === sig) return false; st[k] = sig; stamp.live_rev = (t.live_rev ?? 0) + 1; return true; };
   let next: Step[] = [], note = "";
 
   // který dotaz teď: registrace střídá hráče / stav turnaje; rozehraný: 2× zápasy, 1× stav a časovač
@@ -274,30 +276,37 @@ async function live(id: number, f?: "p" | "m") {
     if (meta.status === 4) { next = [{ op: "t", id }]; note = "live: turnaj skončil → plný import"; }
     else if (meta.status === 3) { await db.from("tournaments").delete().eq("id", id).eq("status", "registration"); note = "live: zrušený"; }
     else if (meta.status === 2) {
-      const upd: any = { ...stamp, status: "running" };
+      const upd: any = { status: "running" };
       if (t.status === "running" && st.round) Object.assign(upd, roundFields(st.round, meta));
-      err(await db.from("tournaments").update(upd).eq("id", id));
+      changed("sigT", upd);
+      err(await db.from("tournaments").update({ ...stamp, ...upd }).eq("id", id));
       note = "live: stav / časovač";
     } else { err(await db.from("tournaments").update(stamp).eq("id", id)); note = `live: stav ${meta.statusText}`; }
   } else if (t.status === "registration") {
     const b = await melee(`/api/player/list/${id}?PageSize=300`);
     const users = [...new Set((b.Content ?? []).filter((p: any) => !p.RemovalReason && !p.RoundDroppedId).map((p: any) => uname(p)).filter(Boolean))] as string[];
-    err(await db.from("tournament_players").delete().eq("tournament_id", id));
-    if (users.length) err(await db.from("tournament_players").insert(users.map((u) => ({ tournament_id: id, username: u }))));
+    if (changed("sigP", [...users].sort())) {
+      err(await db.from("tournament_players").delete().eq("tournament_id", id));
+      if (users.length) err(await db.from("tournament_players").insert(users.map((u) => ({ tournament_id: id, username: u }))));
+    }
     err(await db.from("tournaments").update({ ...stamp, player_count: users.length }).eq("id", id));
     note = `live: přihlášeno ${users.length}`;
   } else {
     const b = await melee(`/api/match/list/${id}?PageSize=300`);
     const { rows, round } = buildMatches(st.meta, (b.Content ?? []).map(rawMatch));
-    const { users } = await writeMatches(id, rows);
+    const users = [...new Set(rows.flatMap((m: any) => [m.a, m.b]).filter(Boolean))];
+    const rf = roundFields(round, st.meta);
+    if (changed("sigM", [rows, rf.round_label, rf.round_started_at, rf.round_ends_at])) await writeMatches(id, rows);
     st.round = round;
-    err(await db.from("tournaments").update({ ...stamp, player_count: Math.max(users.length, 0), ...roundFields(round, st.meta) }).eq("id", id));
+    err(await db.from("tournaments").update({ ...stamp, player_count: users.length, ...rf }).eq("id", id));
     note = `live: zápasy ${rows.length}, ${round?.label ?? "-"}`;
   }
   st.n = n + 1;
   await setState(key, st);
   return { next, note };
 }
+
+const dropStep = (q: Step[], step: Step) => { const k = JSON.stringify(step); const i = q.findIndex((s) => JSON.stringify(s) === k); if (i >= 0) q.splice(i, 1); };
 
 Deno.serve(async (req) => {
   const u = new URL(req.url);
@@ -310,20 +319,20 @@ Deno.serve(async (req) => {
   const step = queue[0];
   if (!step) return Response.json({ idle: true });
   if (step.op !== "fin") {
-    const { data: ok } = await db.rpc("sync_claim", { k: "melee-api", min_gap: "35 seconds" });
+    const { data: ok } = await db.rpc("sync_claim", { k: "melee-api", min_gap: "31 seconds" });
     if (!ok) return Response.json({ wait: true, queue: queue.length }, { status: 429 });
   }
   try {
     const res = await handle(step);
     queue = ((await getState("queue")) as Step[] | null) ?? queue;
-    queue.shift();
+    dropStep(queue, step); // ne shift(): kick organizátora mohl mezitím vložit krok na začátek
     queue.unshift(...res.next);
     await setState("queue", queue);
     return Response.json({ did: step, note: res.note ?? null, queue: queue.length, nextStep: queue[0] ?? null });
   } catch (e) {
     await setState("last-error", { step, error: String(e), at: new Date().toISOString() });
     queue = ((await getState("queue")) as Step[] | null) ?? queue;
-    queue.shift(); // vadný krok nezablokuje frontu
+    dropStep(queue, step); // vadný krok nezablokuje frontu
     await setState("queue", queue);
     return Response.json({ error: String(e), step }, { status: 500 });
   }
