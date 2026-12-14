@@ -21,11 +21,18 @@ const ORG_VENUE: Record<number, string> = { 7973: "wombat", 9352: "tolarie" };
 const SWISS_MIN = 50, TOP_MIN = 70; // délka kola v minutách
 const DAYS_AHEAD = 14;
 
-type Step = { op: "list" | "upcoming" | "day" | "t" | "m" | "s" | "fin" | "live"; id?: number; page?: number; date?: string; f?: "p" | "m" };
+type Step = { op: "list" | "upcoming" | "day" | "t" | "m" | "s" | "fin" | "live" | "probe" | "when"; id?: number; page?: number; date?: string; f?: "p" | "m"; q?: string; lo?: number; hi?: number };
 
 const getState = async (key: string) => (await db.from("sync_state").select("info").eq("key", key).maybeSingle()).data?.info ?? null;
 const setState = (key: string, info: unknown) => db.from("sync_state").upsert({ key, info, at: new Date().toISOString() });
 const err = (r: any) => { if (r?.error) throw new Error(r.error.message); return r; };
+// posun pražského času proti UTC v daný den (zima 1 h, léto 2 h)
+const pragueOffsetMs = (day: string) => {
+  const noon = new Date(`${day}T12:00:00Z`);
+  const local = new Date(noon.toLocaleString("en-US", { timeZone: "Europe/Prague" }));
+  const utc = new Date(noon.toLocaleString("en-US", { timeZone: "UTC" }));
+  return local.getTime() - utc.getTime();
+};
 const pragueDay = (d: Date | string | number) => new Date(d).toLocaleDateString("sv-SE", { timeZone: "Europe/Prague" });
 const isCyber = (t: any) => /cyberpunk/i.test(`${t.Game} ${t.Name}`) && !!ORG_VENUE[t.OrganizationId];
 const guessFormat = (name: string, fmtText = "") => /sealed|draft|limited/i.test(fmtText) || /pre-?release|beta/i.test(name) ? "limited" : "constructed";
@@ -161,10 +168,43 @@ async function handle(step: Step): Promise<{ next: Step[]; note?: unknown }> {
       name: String(t.Name ?? "").trim(), date: d, format: guessFormat(t.Name ?? ""), status: t.Status === 2 ? "running" : "registration" }));
     // turnaj, který byl založený s jiným dnem (přesunutý), opravíme
     if (cp.length) err(await db.from("tournaments").update({ date: d }).in("id", cp.map((t: any) => t.ID)).in("status", ["registration", "running"]));
-    return { next: [], note: `${d}: ${cp.length} turnajů, nových ${add.length}` };
+    // čas startu: API ho neuvádí, ale filtr startDateFrom/To bere i čas (UTC) → půlení intervalu
+    const lo = Date.parse(`${d}T00:00:00`) - pragueOffsetMs(d), next: Step[] = add.map((t: any) => ({ op: "when", id: t.ID, lo, hi: lo + 864e5 }));
+    return { next, note: `${d}: ${cp.length} turnajů, nových ${add.length}` };
   }
 
   if (step.op === "live") return await live(Number(step.id), step.f);
+
+  if (step.op === "when") {
+    // půlení: je start v [lo, mid)? → přesnost 5 minut, pak jeden kontrolní dotaz na přesnou minutu
+    const id = Number(step.id), lo = Number(step.lo), hi = Number(step.hi);
+    const iso = (ms: number) => new Date(ms).toISOString().slice(0, 19);
+    const has = async (a: number, b: number) => {
+      const r = await melee(`/api/tournament/list?PageSize=100&startDateFrom=${iso(a)}&startDateTo=${iso(b)}`);
+      return (r.Content ?? []).some((t: any) => t.ID === id);
+    };
+    if (hi - lo <= 5 * 60000) {
+      // turnaje začínají na celých 5 minutách → kandidáti v intervalu; při dvou rozhodne jeden dotaz
+      const F = 5 * 60000, cand: number[] = [];
+      for (let x = Math.ceil(lo / F) * F; x <= hi; x += F) cand.push(x);
+      const at = cand.length === 1 ? cand[0] : cand.length > 1 ? ((await has(cand[0], cand[0] + 60000)) ? cand[0] : cand[1]) : lo;
+      err(await db.from("tournaments").update({ starts_at: new Date(at).toISOString(), date: pragueDay(at) }).eq("id", id));
+      return { next: [], note: `start ${id}: ${new Date(at).toISOString()}` };
+    }
+    const mid = lo + Math.round((hi - lo) / 2 / 60000) * 60000;
+    const inLow = await has(lo, mid);
+    return { next: [{ op: "when", id, lo: inLow ? lo : mid, hi: inLow ? mid : hi }], note: `when ${id}: ${iso(lo)}–${iso(hi)}` };
+  }
+
+  if (step.op === "probe") {
+    // jen čtení pro ladění filtrů seznamu turnajů: vrátí ID Cyberpunk turnajů pro daný dotaz → sync_state 'probe'
+    const q = String(step.q ?? "").replace(/[^A-Za-z0-9=&:.+-]/g, "");
+    const b = await melee(`/api/tournament/list?PageSize=100&${q}`);
+    const ids = (b.Content ?? []).filter((t: any) => /cyberpunk/i.test(`${t.Game} ${t.Name}`)).map((t: any) => t.ID);
+    const prev: any[] = ((await getState("probe")) as any[] | null) ?? [];
+    await setState("probe", [...prev, { q, total: (b.Content ?? []).length, ids, at: new Date().toISOString() }].slice(-20));
+    return { next: [], note: `probe ${q}: ${ids.join(",")}` };
+  }
 
   const id = Number(step.id);
   const tmpKey = `tmp:${id}`;

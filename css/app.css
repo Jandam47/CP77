@@ -754,3 +754,5 @@ html.tv-open .shell { visibility: hidden; }
 .refresh small { color: var(--mute); }
 .refresh button:disabled { opacity: .6; cursor: default; }
 .tv-btn.tv-ref { width: auto; min-width: 2.2em; padding: 0 .5em; white-space: nowrap; font-size: .9em; }
+.tv-start { font-size: 1.4em; color: var(--txt); letter-spacing: .04em; }
+.tv-start b { color: var(--y); font-variant-numeric: tabular-nums; }

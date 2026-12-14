@@ -186,7 +186,7 @@
       const liveT = D.live.filter(t => t.status === "running"), regT = D.live.filter(t => t.status === "registration");
       const liveCard = t => `<a class="card ${t.status}" href="#/turnaj/${t.id}">
           <div class="row"><div class="t">${esc(shortName(t))}</div>${stTag(t)}</div>
-          <div class="meta"><span>${dateCZ(t.date)}</span><span>${esc(M.venue[t.venue_id]?.name)}</span>
+          <div class="meta"><span>${dateCZ(t.date)}${t.starts_at && t.status === "registration" ? ` · ${hhmm(t.starts_at)}` : ""}</span><span>${esc(M.venue[t.venue_id]?.name)}</span>
             <span>${t.status === "running" ? esc(t.round_label || "Probíhá") : `${(M.regsByT[t.id] || []).length || t.player_count || 0} přihlášených`}</span>${fmtTag(t.format)}</div></a>`;
       $view.innerHTML = `<h1>Turnaje</h1><p class="sub">Výsledky stažené z melee.gg</p>
         ${liveT.length ? `<div class="month live-h">● Živě</div>${liveT.map(liveCard).join("")}` : ""}
@@ -243,15 +243,30 @@
   const regNames = t => (M.regsByT[t.id] || []).slice().sort((a, b) => a.localeCompare(b, "cs", { sensitivity: "base" }));
   const regName = u => { const p = M.playerByName[u.toLowerCase()]; return p ? pname(p.id) : u; };
 
+  const hhmm = iso => new Date(iso).toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" });
+  // „za 1 d 4 h 12 min“ / „za 12:34“ (pod hodinu i se sekundami)
+  const untilTxt = iso => { const ms = new Date(iso) - Date.now(); if (ms <= 0) return "brzy začne";
+    const m = Math.floor(ms / 60000), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60), mm = m % 60;
+    if (ms < 3600000) { const s2 = Math.floor(ms / 1000); return `za ${Math.floor(s2 / 60)}:${String(s2 % 60).padStart(2, "0")}`; }
+    return `za ${d ? d + " d " : ""}${h ? h + " h " : ""}${mm} min`; };
+  function startTicker(root) {
+    const els = [...root.querySelectorAll("[data-start]")]; if (!els.length) return;
+    const tk = () => { if (!els[0].isConnected) return clearInterval(iv); els.forEach(e => e.textContent = untilTxt(e.dataset.start)); };
+    const iv = setInterval(tk, 1000); tk();
+  }
+
   function viewTourReg(t) {
     const names = regNames(t);
-    $view.innerHTML = `${thead(t, `${dateCZ(t.date)} · ${esc(M.venue[t.venue_id]?.name)} · ${fmtTag(t.format)} · ${stTag(t)} · ${melLink(t)}`)}
+    $view.innerHTML = `${thead(t, `${dateCZ(t.date)}${t.starts_at ? ` · start ${hhmm(t.starts_at)}` : ""} · ${esc(M.venue[t.venue_id]?.name)} · ${fmtTag(t.format)} · ${stTag(t)} · ${melLink(t)}`)}
+      ${t.starts_at ? `<div class="tiles"><div class="tile"><b>${hhmm(t.starts_at)}</b><span>Start</span></div>
+        <div class="tile"><b data-start="${esc(t.starts_at)}">–</b><span>Do začátku</span></div></div>` : ""}
       ${refreshBtn(t)}
       <h2>Přihlášení hráči <small>${names.length}</small></h2>
       ${names.length ? `<div class="regs">${names.map(u => { const p = M.playerByName[u.toLowerCase()];
         return p ? `<a href="#/hrac/${encodeURIComponent(p.melee_username)}">${esc(pname(p.id))}${verified(p.id)}</a>` : `<span>${esc(u)}</span>`; }).join("")}</div>`
         : `<div class="empty">Seznam přihlášených se načte, až bude otevřená TV (živé stahování z melee), nebo zatím nikdo není přihlášený.</div>`}
       <div class="note">Přihlašuje se na ${melLink(t)}. Na turnaj si otevři <b>TV</b> vpravo nahoře: před začátkem ukáže přihlášené hráče a po spuštění se sama přepne na párování a čas kola.</div>`;
+    startTicker($view);
   }
 
   function viewTourLive(t) {
@@ -1021,14 +1036,15 @@
     tv.el.className = `tv ${st}`;
     tv.el.innerHTML = head + (st === "registration" ? tvReg(t) : st === "running" ? tvLive(t) : tvEnded(t)) +
       `<footer class="tv-foot">cp77.cz · CP77 – Unofficial Cyberpunk TCG CZ · data melee.gg</footer>`;
-    tvClock();
+    tvClock(); startTicker(tv.el);
   }
   function tvReg(t) {
     const names = tv.regs.slice().sort((a, b) => a.localeCompare(b, "cs", { sensitivity: "base" }));
     const day = new Date(t.date + "T12:00:00").toLocaleDateString("cs-CZ", { weekday: "long", day: "numeric", month: "long" });
     return `<main class="tv-reg">
       <section class="tv-reg-info"><div class="tv-big">${names.length}</div><div class="tv-lbl">přihlášených hráčů</div>
-        <div class="tv-day">${esc(day)}</div>
+        <div class="tv-day">${esc(day)}${t.starts_at ? ` · ${hhmm(t.starts_at)}` : ""}</div>
+        ${t.starts_at ? `<div class="tv-start">start <b data-start="${esc(t.starts_at)}"></b></div>` : ""}
         <div class="tv-hint">Registrace na melee.gg<br><b>melee.gg/Tournament/View/${t.id}</b></div>
         <div class="tv-wait">Turnaj ještě nezačal · TV se po spuštění sama přepne na párování</div></section>
       <section class="tv-names ${names.length > 16 ? "many" : ""}">${names.map((u, i) => `<div style="--i:${i}">${esc(regName(u))}</div>`).join("") || `<div class="tv-none">Zatím nikdo · čekáme na první hráče</div>`}</section>
