@@ -945,14 +945,78 @@
   async function updateApp() {
     const btn = document.getElementById("appUpd");
     if (btn) { btn.disabled = true; btn.textContent = "Stahuji…"; }
-    const files = ["./", "index.html", "css/app.css", "js/app.js", "js/config.js", "js/cyberdice.js", "js/vendor/qrcode.min.js", "manifest.webmanifest"];
+    const files = ["./", "index.html", "sw.js", "css/app.css", "js/app.js", "js/config.js", "js/cyberdice.js", "js/vendor/qrcode.min.js", "manifest.webmanifest"];
     let lm = null;
     await Promise.all(files.map(f => fetch(f, { cache: "reload" }).then(r => { if (f === "js/app.js") lm = r.headers.get("last-modified"); }).catch(() => {})));
     try { if ("caches" in window) for (const k of await caches.keys()) await caches.delete(k); } catch (e) {}
-    try { for (const r of (await navigator.serviceWorker?.getRegistrations()) || []) await r.unregister(); } catch (e) {}
+    try { await (await navigator.serviceWorker?.getRegistration())?.update(); } catch (e) {} // service worker nesmažeme – nesou ho push notifikace
     if (lm) store.set("appVer", new Date(lm).toISOString());
     const u = new URL(location.href); u.searchParams.set("v", Date.now().toString(36));
     location.replace(u.pathname + u.search + location.hash);
+  }
+
+  // ---------------------------------------------------------------- push notifikace (Web Push)
+  const push = (() => {
+    const ok = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && !!CFG.vapidPublic;
+    const ios = /iP(hone|ad|od)/.test(navigator.userAgent), standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+    const reg = () => navigator.serviceWorker.register("sw.js");
+    const key = b64 => { const s = atob((b64 + "=".repeat((4 - b64.length % 4) % 4)).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(s, c => c.charCodeAt(0)); };
+    const prefs = () => ({ job: store.get("notifOverlay", true), time: store.get("notifTime", true) });
+    async function current() { if (!ok) return null; const r = await navigator.serviceWorker.getRegistration(); return r ? r.pushManager.getSubscription() : null; }
+    async function save(sub) {
+      const j = sub.toJSON();
+      const { error } = await sb.from("push_subs").upsert({ endpoint: j.endpoint, user_id: session.user.id, p256dh: j.keys.p256dh, auth: j.keys.auth, prefs: prefs() });
+      if (error) throw error;
+    }
+    async function enable() {
+      if (await Notification.requestPermission() !== "granted") throw new Error("denied");
+      const r = await reg(); await navigator.serviceWorker.ready;
+      const sub = (await r.pushManager.getSubscription()) || await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key(CFG.vapidPublic) });
+      await save(sub);
+    }
+    async function disable() {
+      const sub = await current(); if (!sub) return;
+      await sb.from("push_subs").delete().eq("endpoint", sub.endpoint);
+      await sub.unsubscribe();
+    }
+    // po přihlášení: odběr z tohoto zařízení znovu zapíšeme (nový účet, obnovený klíč, změněné přepínače)
+    async function sync() {
+      if (!ok || !sb || !session || Notification.permission !== "granted") return;
+      try { const sub = await current(); if (sub) await save(sub); } catch (e) {}
+    }
+    async function test() {
+      const { data: { session: s } } = await sb.auth.getSession();
+      const r = await fetch(`${CFG.supabaseUrl}/functions/v1/push-send`, { method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${s?.access_token}`, apikey: CFG.supabaseKey }, body: JSON.stringify({ test: true }) });
+      return r.status;
+    }
+    if (ok) reg().catch(() => {});
+    return { ok, ios, standalone, current, enable, disable, sync, test };
+  })();
+
+  async function renderPushBox() {
+    const box = document.getElementById("pushBox"); if (!box) return;
+    if (!push.ok) {
+      box.innerHTML = `<p class="sub" style="font-size:13px">${push.ios && !push.standalone
+        ? "Na iPhonu fungují push notifikace jen v appce přidané na plochu: v Safari Sdílet → Přidat na plochu, pak otevři CP77 z plochy."
+        : "Tenhle prohlížeč push notifikace nepodporuje."}</p>`; return;
+    }
+    const on = !!(await push.current()) && Notification.permission === "granted";
+    const blocked = Notification.permission === "denied";
+    box.innerHTML = `<p class="sub" style="font-size:13px">${on ? "✓ Zapnuto na tomto zařízení. NEW JOB, vyhlášení času a výsledek přijdou i se zavřenou appkou (řídí se přepínači výše)."
+      : blocked ? "Notifikace jsou pro cp77.cz v prohlížeči zablokované – povol je v nastavení webu (zámek vedle adresy) a zkus to znovu."
+      : "Upozornění přijdou jako normální notifikace i se zavřenou appkou nebo zamčeným telefonem."}</p>
+      <div class="refresh">${on ? `<button class="btn ghost" type="button" id="pTest">▶ Poslat zkušební push</button>
+        <button class="btn ghost" type="button" id="pOff">Vypnout</button>` : `<button class="btn" type="button" id="pOn">🔔 Zapnout push notifikace</button>`}</div>`;
+    const b = id => document.getElementById(id);
+    if (b("pOn")) b("pOn").onclick = async e => { e.target.disabled = true; e.target.textContent = "Zapínám…";
+      try { await push.enable(); } catch (err) { alert(err.message === "denied" ? "Notifikace nejsou povolené." : "Zapnutí se nepovedlo: " + (err.message || err)); }
+      renderPushBox(); };
+    if (b("pOff")) b("pOff").onclick = async () => { await push.disable().catch(() => {}); renderPushBox(); };
+    if (b("pTest")) b("pTest").onclick = async e => { const t = e.target; t.disabled = true; t.textContent = "Posílám…";
+      const st = await push.test().catch(() => 0);
+      t.textContent = st === 200 ? "Odesláno – přijde za pár vteřin" : st === 429 ? "Počkej 20 s" : "Nepovedlo se";
+      setTimeout(() => { if (t.isConnected) { t.disabled = false; t.textContent = "▶ Poslat zkušební push"; } }, 20000); };
   }
 
   function viewSettings() {
@@ -965,6 +1029,7 @@
       <label class="tgl"><input type="checkbox" id="nOverlay" ${store.get("notifOverlay", true) ? "checked" : ""}><span>Upozornění na zápas<small>karta „NEW JOB“ vpravo dole se stolem a soupeřem, když hraješ turnaj</small></span></label>
       <label class="tgl"><input type="checkbox" id="nTime" ${store.get("notifTime", true) ? "checked" : ""}><span>Vyhlášení času<small>10, 5 a 1 minutu před koncem kola</small></span></label>
       <p class="sub" style="font-size:13px">Nastavení platí pro toto zařízení.</p>
+      <h2>Push notifikace</h2><div id="pushBox"><div class="loading">Načítám…</div></div>
       <button class="btn ghost" type="button" id="nDemo">▶ Vyzkoušet upozornění</button>
       <p class="sub" style="font-size:13px;margin-top:6px">Ukáže testovací kartu NEW JOB, vyhlášení času 10 / 5 / 1 min a výsledek (asi 35 s). Nic se neukládá.</p>
       ${me.role === "admin" ? `<h2>Admin: žádosti o párování</h2><div id="adminBox"><div class="loading">Načítám…</div></div>` : ""}
@@ -973,8 +1038,9 @@
       <button class="btn ghost" type="button" id="appUpd">⟳ Aktualizovat verzi</button>
       <p class="sub" id="appVer" style="font-size:13px;margin-top:6px">Stáhne nejnovější verzi webu a znovu ho načte.</p>`;
     bindNickForm(() => { location.hash = "#/profil"; });
-    document.getElementById("nOverlay").onchange = e => { store.set("notifOverlay", e.target.checked); job.render(); };
-    document.getElementById("nTime").onchange = e => store.set("notifTime", e.target.checked);
+    document.getElementById("nOverlay").onchange = e => { store.set("notifOverlay", e.target.checked); job.render(); push.sync(); };
+    document.getElementById("nTime").onchange = e => { store.set("notifTime", e.target.checked); push.sync(); };
+    renderPushBox();
     document.getElementById("nDemo").onclick = () => job.demo();
     document.getElementById("appUpd").onclick = updateApp;
     fetch("js/app.js", { method: "HEAD", cache: "no-store" }).then(r => {
@@ -1430,12 +1496,12 @@
         const changed = (s?.user?.id || null) !== (session?.user?.id || null);
         session = s;
         if (!changed) return;
-        loadMe().then(() => { updateUserChip(); job.start(); if (location.hash.startsWith("#/profil")) route(); });
+        loadMe().then(() => { updateUserChip(); job.start(); push.sync(); if (location.hash.startsWith("#/profil")) route(); });
       });
       if (session && !me && !location.hash.startsWith("#/profil")) location.hash = "#/profil";
     }
     updateUserChip();
-    job.start();
+    job.start(); push.sync();
     document.addEventListener("click", e => {
       const pr = e.target.closest('a[href="#/profil"]');
       if (pr && session && me && !pr.classList.contains("back")) { e.preventDefault(); openProfileWheel(); return; }
