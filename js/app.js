@@ -901,6 +901,20 @@
     bindRowLinks();
   }
 
+  // stáhne znovu všechny soubory webu mimo mezipaměť a načte stránku znovu
+  async function updateApp() {
+    const btn = document.getElementById("appUpd");
+    if (btn) { btn.disabled = true; btn.textContent = "Stahuji…"; }
+    const files = ["./", "index.html", "css/app.css", "js/app.js", "js/config.js", "js/cyberdice.js", "js/vendor/qrcode.min.js", "manifest.webmanifest"];
+    let lm = null;
+    await Promise.all(files.map(f => fetch(f, { cache: "reload" }).then(r => { if (f === "js/app.js") lm = r.headers.get("last-modified"); }).catch(() => {})));
+    try { if ("caches" in window) for (const k of await caches.keys()) await caches.delete(k); } catch (e) {}
+    try { for (const r of (await navigator.serviceWorker?.getRegistrations()) || []) await r.unregister(); } catch (e) {}
+    if (lm) store.set("appVer", new Date(lm).toISOString());
+    const u = new URL(location.href); u.searchParams.set("v", Date.now().toString(36));
+    location.replace(u.pathname + u.search + location.hash);
+  }
+
   function viewSettings() {
     if (!sb || !session || !me) { location.hash = "#/profil"; return; }
     $view.innerHTML = `<a class="back" href="#/profil">◂ Profil</a>
@@ -914,11 +928,21 @@
       <button class="btn ghost" type="button" id="nDemo">▶ Vyzkoušet upozornění</button>
       <p class="sub" style="font-size:13px;margin-top:6px">Ukáže testovací kartu NEW JOB, vyhlášení času 10 / 5 / 1 min a výsledek (asi 35 s). Nic se neukládá.</p>
       ${me.role === "admin" ? `<h2>Admin: žádosti o párování</h2><div id="adminBox"><div class="loading">Načítám…</div></div>` : ""}
-      <h2>Účet</h2><button class="btn ghost" id="logout">Odhlásit</button>`;
+      <h2>Účet</h2><button class="btn ghost" id="logout">Odhlásit</button>
+      <h2>Aplikace</h2>
+      <button class="btn ghost" type="button" id="appUpd">⟳ Aktualizovat verzi</button>
+      <p class="sub" id="appVer" style="font-size:13px;margin-top:6px">Stáhne nejnovější verzi webu a znovu ho načte.</p>`;
     bindNickForm(() => { location.hash = "#/profil"; });
     document.getElementById("nOverlay").onchange = e => { store.set("notifOverlay", e.target.checked); job.render(); };
     document.getElementById("nTime").onchange = e => store.set("notifTime", e.target.checked);
     document.getElementById("nDemo").onclick = () => job.demo();
+    document.getElementById("appUpd").onclick = updateApp;
+    fetch("js/app.js", { method: "HEAD", cache: "no-store" }).then(r => {
+      const lm = r.headers.get("last-modified"), el = document.getElementById("appVer"); if (!lm || !el) return;
+      const f = d => d.toLocaleString("cs-CZ", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
+      const live = new Date(lm), mine = new Date(store.get("appVer", 0) || 0);
+      el.textContent = `Nejnovější verze: ${f(live)}. ` + (mine >= live ? "Máš ji načtenou." : "Klepni na Aktualizovat verzi.");
+    }).catch(() => {});
     document.getElementById("logout").onclick = async () => { await sb.auth.signOut(); location.hash = "#/profil"; };
     renderClaimBox();
     if (me.role === "admin") renderAdminBox();
