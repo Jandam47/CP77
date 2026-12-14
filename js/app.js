@@ -911,11 +911,14 @@
       <label class="tgl"><input type="checkbox" id="nOverlay" ${store.get("notifOverlay", true) ? "checked" : ""}><span>Upozornění na zápas<small>karta „NEW JOB“ vpravo dole se stolem a soupeřem, když hraješ turnaj</small></span></label>
       <label class="tgl"><input type="checkbox" id="nTime" ${store.get("notifTime", true) ? "checked" : ""}><span>Vyhlášení času<small>10, 5 a 1 minutu před koncem kola</small></span></label>
       <p class="sub" style="font-size:13px">Nastavení platí pro toto zařízení.</p>
+      <button class="btn ghost" type="button" id="nDemo">▶ Vyzkoušet upozornění</button>
+      <p class="sub" style="font-size:13px;margin-top:6px">Ukáže testovací kartu NEW JOB, vyhlášení času 10 / 5 / 1 min a výsledek (asi 35 s). Nic se neukládá.</p>
       ${me.role === "admin" ? `<h2>Admin: žádosti o párování</h2><div id="adminBox"><div class="loading">Načítám…</div></div>` : ""}
       <h2>Účet</h2><button class="btn ghost" id="logout">Odhlásit</button>`;
     bindNickForm(() => { location.hash = "#/profil"; });
     document.getElementById("nOverlay").onchange = e => { store.set("notifOverlay", e.target.checked); job.render(); };
     document.getElementById("nTime").onchange = e => store.set("notifTime", e.target.checked);
+    document.getElementById("nDemo").onclick = () => job.demo();
     document.getElementById("logout").onclick = async () => { await sb.auth.signOut(); location.hash = "#/profil"; };
     renderClaimBox();
     if (me.role === "admin") renderAdminBox();
@@ -1175,10 +1178,11 @@
   // (ve stylu herního „NEW JOB“); klik vede na #/zapas. Vyhlášení času 10 / 5 / 1 min před koncem kola.
   const opp = (m, pid) => m.p1_id === pid ? m.p2_id : m.p1_id;
   const job = (() => {
-    let st = null, timer = null, clock = null, el = null, callEl = null;
-    const me = () => myPlayer();
+    let st = null, timer = null, clock = null, el = null, callEl = null, demoUntil = 0;
+    const me = () => myPlayer() || (demoUntil ? { id: -1, melee_username: "ty" } : null);
     async function poll() {
       const p = me();
+      if (Date.now() < demoUntil) return; // běží test upozornění
       if (!sb || !p || document.visibilityState === "hidden") return;
       const { data: ts } = await sb.from("tournaments").select("*").in("status", ["registration", "running"]);
       let cur = null;
@@ -1222,7 +1226,7 @@
     function state() { return st; }
     // karta vpravo dole
     function render() {
-      const show = st && store.get("notifOverlay", true) && (!st.reg || (st.t.starts_at && new Date(st.t.starts_at) - Date.now() < 60 * 60000));
+      const show = st && (store.get("notifOverlay", true) || Date.now() < demoUntil) && (!st.reg || (st.t.starts_at && new Date(st.t.starts_at) - Date.now() < 60 * 60000));
       if (!show) { el?.remove(); el = null; return; }
       if (!el) { el = document.createElement("a"); el.className = "job"; el.href = "#/zapas"; document.body.append(el); }
       const t = st.t, m = st.m, p = me();
@@ -1249,7 +1253,7 @@
     // vyhlášení času 10 / 5 / 1 min (jen dokud můj zápas běží)
     function tick() {
       document.querySelectorAll(".job [data-start]").forEach(e => e.textContent = untilTxt(e.dataset.start).replace(/^za /, ""));
-      if (!st?.m || st.m.done || !st.t.round_ends_at || !store.get("notifTime", true)) return;
+      if (Date.now() < demoUntil || !st?.m || st.m.done || !st.t.round_ends_at || !store.get("notifTime", true)) return;
       const left = new Date(st.t.round_ends_at) - Date.now();
       for (const min of [10, 5, 1]) {
         if (left <= min * 60000 && left > (min * 60000 - 45000)) {
@@ -1269,7 +1273,25 @@
       navigator.vibrate?.(min === 1 ? [200, 80, 200, 80, 200] : [150, 80, 150]);
       const me2 = callEl; setTimeout(() => me2.remove(), 7000);
     }
-    return { start, render, state, poll };
+    // test upozornění na vlastním telefonu: NEW JOB → TIME CALL 10 / 5 / 1 → JOB COMPLETE (cca 35 s), nic se neukládá
+    function demo() {
+      const p = me() || { id: -1 };
+      demoUntil = Date.now() + 45000;
+      const others = D.players.filter(x => x.id !== p.id);
+      const o = others[Math.floor(Math.random() * others.length)]?.id ?? null;
+      const today = new Date().toLocaleDateString("sv-SE");
+      const m = { tournament_id: 0, round_name: "Kolo 2 (test)", round_no: 2, table_no: 3, p1_id: p.id, p2_id: o, p1_wins: 0, p2_wins: 0, draws: 0, kind: "normal", done: false };
+      st = { t: { id: 0, name: "TEST – Night City Brawl", status: "running", venue_id: D.venues[0]?.id, date: today,
+        round_ends_at: new Date(Date.now() + 10.5 * 60000).toISOString() }, m, all: [m], fresh: true };
+      store.set("jobMin", false);
+      navigator.vibrate?.([60, 40, 60]);
+      render();
+      const at = (ms, fn) => setTimeout(() => { if (Date.now() < demoUntil) fn(); }, ms);
+      at(5000, () => timeCall(10)); at(13000, () => timeCall(5)); at(21000, () => timeCall(1));
+      at(30000, () => { st = { ...st, m: { ...m, done: true, p1_wins: 2, p2_wins: 1 }, fresh: true }; navigator.vibrate?.(40); render(); });
+      setTimeout(() => { demoUntil = 0; st = null; render(); poll(); }, 45000);
+    }
+    return { start, render, state, poll, demo };
   })();
 
   function viewJob() {
