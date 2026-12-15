@@ -816,7 +816,7 @@
     const snap = () => { undo = JSON.parse(JSON.stringify(L)); };
 
     $view.innerHTML = `<a class="back" href="#/tools">◂ Tools</a><h1>Náhodný reveal legendy</h1>
-      <p class="sub">Nastav legendy podle stolu: klepnutí na kartu = ready / spent, 👁 = skrytá / odhalená.</p>
+      <p class="sub">Nastav legendy podle stolu: klepnutí na kartu = ready / spent, tlačítko pod ní = skrytá / odhalená.</p>
       <div class="lg" id="lg"></div>`;
     const root = document.getElementById("lg");
 
@@ -826,18 +826,19 @@
         <div class="lg-slot${mode === "target" && !l.shown ? " pick" : ""}${rolling === i ? " roll" : ""}${picked === i ? " won" : ""}${target === i && mode !== "target" ? " aim" : ""}" data-i="${i}">
           <button class="lg-card${l.spent ? " spent" : ""}${l.shown ? " shown" : ""}" type="button" data-card="${i}" aria-label="Slot ${i + 1}: ${l.shown ? "odhalená" : "skrytá"}, ${st(l)}">
             <span class="lg-in">
-              <span class="lg-face lg-back"><b>LEGEND</b><i>${i + 1}</i></span>
-              <span class="lg-face lg-front"><b>REVEALED</b><i>${i + 1}</i></span>
+              <span class="lg-face lg-back"><b>LEGENDA</b><i>${i + 1}</i></span>
+              <span class="lg-face lg-front"><b>REVEALED</b><i>${i + 1}</i><b>LEGENDA</b></span>
             </span>
           </button>
         </div>`).join("")}</div>
         <div class="lg-row lg-meta">${L.map((l, i) => `<div>
+          <span class="lg-slotno">SLOT ${i + 1}</span>
           <span class="lg-st ${l.spent ? "s" : "r"}">${st(l)}</span>
-          <button class="lg-eye" type="button" data-eye="${i}">${l.shown ? "👁 odhalená" : "▣ skrytá"}</button></div>`).join("")}</div>
+          <button class="lg-eye${l.shown ? " on" : ""}" type="button" data-eye="${i}">${l.shown ? "👁 Odhalená" : "▣ Skrytá"}</button></div>`).join("")}</div>
         <div class="lg-msg" id="lgMsg">${msg()}</div>
-        <div class="lg-ctrl">
-          ${mode === "target" ? `<button class="btn ghost" type="button" id="lgCancel">Zrušit</button>`
-            : `<button class="btn lg-go" type="button" id="lgGo" ${H.length && !busy ? "" : "disabled"}>🎲 Náhodný reveal</button>`}
+        ${mode === "target" ? `<button class="btn ghost lg-go" type="button" id="lgCancel">Zrušit výběr</button>`
+          : `<button class="btn lg-go" type="button" id="lgGo" ${H.length && !busy ? "" : "disabled"}>🎲 Náhodný reveal</button>`}
+        <div class="lg-ctrl lg-bottom">
           <button class="btn ghost" type="button" id="lgUndo" ${undo && !busy ? "" : "disabled"}>↶ Zpět</button>
           <button class="btn ghost" type="button" id="lgReset" ${busy ? "disabled" : ""}>Reset</button>
         </div>`;

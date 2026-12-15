@@ -861,14 +861,20 @@ html.tv-open .tcall { display: none; }
 .lg-st { font-size: 12px; font-weight: 700; letter-spacing: .12em; padding: 2px 8px; border-radius: 4px; }
 .lg-st.r { color: #050607; background: var(--c); }
 .lg-st.s { color: var(--mute); background: rgba(125, 154, 161, .15); box-shadow: inset 0 0 0 1px rgba(125, 154, 161, .35); }
-.lg-eye { all: unset; cursor: pointer; font-size: 12px; color: var(--mute); padding: 4px 8px; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--line); }
+.lg-slotno { font-size: 13px; font-weight: 800; letter-spacing: .14em; color: var(--y); }
+.lg-eye { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; min-height: 44px; display: grid; place-items: center; font-size: 13px; font-weight: 700; color: var(--mute); border-radius: 8px; background: rgba(125, 154, 161, .08); box-shadow: inset 0 0 0 1px rgba(125, 154, 161, .35); -webkit-tap-highlight-color: transparent; }
+.lg-eye.on { color: var(--c); background: rgba(0, 229, 255, .1); box-shadow: inset 0 0 0 1px var(--c); }
+.lg-eye:active { transform: scale(.97); }
 .lg-msg { min-height: 24px; margin: 16px 0 10px; text-align: center; color: var(--mute); }
 .lg-msg b { color: var(--txt); }
 .lg-ctrl { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-.lg-go { min-width: 200px; }
+.lg-go { display: block; width: 100%; min-height: 56px; font-size: 17px; }
+.lg-bottom { margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--line); }
+.lg-bottom .btn { flex: 1; }
 .lg-ask { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: rgba(0, 0, 0, .7); padding: 20px; }
 .lg-ask-in { max-width: 360px; background: var(--panel); border: 1px solid var(--y-dim); border-radius: 12px; padding: 18px; box-shadow: 0 0 30px rgba(252, 232, 10, .15); }
 .lg-ask-in p { margin: 0 0 10px; }
 .lg-ask-t { font-weight: 800; color: var(--y); letter-spacing: .08em; text-transform: uppercase; }
 @media (prefers-reduced-motion: reduce) { .lg-card, .lg-in { transition: none; } .lg-slot.pick { animation: none; } }
 .lg-front b { font-size: clamp(8px, 2.4vw, 12px); letter-spacing: .06em; }
+.lg-back b { font-size: clamp(9px, 2.6vw, 13px); letter-spacing: .08em; }
