@@ -862,7 +862,7 @@
         while (rolling !== win) { rolling = H[k % H.length]; draw(); await sleep(70 + steps * 14); k++; }
       }
       rolling = null; picked = win; busy = false;
-      if (win !== target && L[win].spent !== L[target].spent) return ask(win);
+      if (target !== null && win !== target && L[win].spent !== L[target].spent) return ask(win);
       reveal(win);
     }
     function ask(win) {
@@ -901,6 +901,8 @@
       if (id === "lgGo") {
         const H = hidden(); picked = null;
         if (H.length === 1) { target = H[0]; snap(); reveal(H[0]); return; } // jediná skrytá → bez losování
+        // všechny skryté ve stejném stavu (jen ready / jen spent) → není co prohazovat, losuje se hned
+        if (H.every(i => L[i].spent === L[H[0]].spent)) { target = null; snap(); roll(); return; }
         mode = "target"; target = null; draw();
       } else if (id === "lgCancel") { mode = "idle"; draw(); }
       else if (id === "lgUndo" && undo) { L = undo; undo = null; picked = target = null; save(); draw(); }
