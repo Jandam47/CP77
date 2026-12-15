@@ -933,3 +933,7 @@ html.lg2-open .shell { visibility: hidden; }
 .cd-ring .cd3d { position: absolute; inset: 0; width: 100% !important; height: 100% !important; z-index: 1; }
 .cd-ring .cd3d.done { filter: drop-shadow(0 0 14px rgba(252, 232, 10, .35)); }
 .cd-ring.cube .cd-rt, .cd-ring.cube .cd-ract { position: relative; z-index: 2; }
+/* CyberDice: zásobník – kostky jako 3D obrázky v klidu */
+.cd-slot { position: relative; display: grid; place-items: center; }
+.cd-slot .cd-3d { width: 118%; height: 118%; object-fit: contain; pointer-events: none; user-select: none; -webkit-user-drag: none; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .6)); }
+.cd-slot .cd-lk { position: absolute; inset: 0; display: grid; place-items: center; font-size: 18px; filter: drop-shadow(0 0 3px #000); }

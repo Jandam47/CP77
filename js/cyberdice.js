@@ -102,7 +102,7 @@
       const slots = TYPES.map(t => {
         const used = owned(side, t), l = t === 20 && lk;
         return `<div class="cd-slot${used ? " used" : ""}${l ? " lock" : ""}${off && !used ? " off" : ""}" data-t="${t}" role="button" tabindex="0"
-          aria-label="${L("Kostka", "Die")} d${t}${used ? L(" – už je na stole", " – already on the table") : off ? L(" – teď nelze, kostku bere jen hráč na tahu a jen jednu za tah", " – not now, only the active player takes one die per turn") : l ? L(" – zamčená, nejdřív polož ostatní", " – locked, place the other dice first") : ""}">${dieSVG(t, l ? "🔒" : "d" + t)}</div>`;
+          aria-label="${L("Kostka", "Die")} d${t}${used ? L(" – už je na stole", " – already on the table") : off ? L(" – teď nelze, kostku bere jen hráč na tahu a jen jednu za tah", " – not now, only the active player takes one die per turn") : l ? L(" – zamčená, nejdřív polož ostatní", " – locked, place the other dice first") : ""}"><img class="cd-3d" src="${new URL(`../assets/dice/d${t}.png`, SRC).href}" alt="" draggable="false">${l ? '<span class="cd-lk">🔒</span>' : ""}</div>`;
       }).join("");
       const dice = mine.map(d => `<div class="cd-die${d.v % 2 ? " odd" : " even"}${d.owner !== side ? " stolen" : ""}${d.id === fresh ? " fresh" : ""}"
           data-id="${d.id}" role="button" tabindex="0" aria-label="d${d.t}, ${L("hodnota", "value")} ${d.v}${d.owner !== side ? L(", ukradená", ", stolen") : ""}">

@@ -111,11 +111,11 @@ function makeDie(n, color) {
 }
 
 // natočení, ve kterém stěna s číslem v míří ke kameře a číslo stojí rovně
-function restFor(faces, v) {
+function restFor(faces, v, tiltAmt = .5) {
   const f = faces.find(x => x.num === v);
   const q1 = new Quaternion().setFromUnitVectors(f.n, V(0, 0, 1));
   const u = f.up.clone().applyQuaternion(q1);
-  const tilt = (Math.random() - .5) * .5;
+  const tilt = (Math.random() - .5) * tiltAmt;
   return new Quaternion().setFromAxisAngle(V(0, 0, 1), Math.atan2(u.x, u.y) + tilt).multiply(q1);
 }
 
@@ -172,4 +172,26 @@ export function throwDie(host, n, value, color = "#FCE80A") {
     host.addEventListener("click", skip, true);
     raf = requestAnimationFrame(frame);
   });
+}
+
+// statický obrázek kostky v klidu (pro zásobník vlevo) – sestavuje se jednou do assets/dice/d{n}.png
+export function still(n, color, px = 192) {
+  const renderer = new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1); renderer.setSize(px, px);
+  const scene = new Scene(), cam = new PerspectiveCamera(30, 1, .1, 50);
+  cam.position.set(0, 0, 9);
+  scene.add(new AmbientLight(0xffffff, .55));
+  const L1 = new DirectionalLight(0xffffff, 1.6); L1.position.set(2, 4, 6); scene.add(L1);
+  const L2 = new DirectionalLight(color, .9); L2.position.set(-4, -2, 3); scene.add(L2);
+  const die = makeDie(n, color);
+  die.grp.scale.setScalar(2.05);
+  // nejvyšší číslo vepředu, kostka lehce natočená, ať je vidět, že je 3D
+  const q = restFor(die.faces, n, 0);
+  const [ax, ay] = n === 4 ? [-.75, .8] : [-.38, .42]; // čtyřstěn víc natočit, jinak vypadá plochý
+  die.grp.quaternion.copy(new Quaternion().setFromAxisAngle(V(1, 0, 0), ax).multiply(new Quaternion().setFromAxisAngle(V(0, 1, 0), ay)).multiply(q));
+  scene.add(die.grp);
+  renderer.render(scene, cam);
+  const url = renderer.domElement.toDataURL("image/png");
+  renderer.dispose();
+  return url;
 }
