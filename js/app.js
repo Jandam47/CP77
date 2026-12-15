@@ -834,6 +834,53 @@
     ov.querySelector("#lg1p").onclick = () => { store.set("legendsMode", 1); close(); viewLegends(); };
     ov.querySelector("#lgRot").onclick = () => { ov.classList.toggle("flip"); store.set("legendsFlip", ov.classList.contains("flip")); };
   }
+  // 3D hod mincí: líc a rub = čísla dvou skrytých legend; vrátí číslo, které padlo
+  function flipCoin(host, sides) {
+    return new Promise(resolve => {
+      const a = new Uint32Array(1); crypto.getRandomValues(a);
+      const up = a[0] % 2, final = sides[up];
+      const ov = document.createElement("div");
+      ov.className = "lg-dice lg-coinov";
+      const face = (n, cls) => `<div class="cn-f ${cls}"><span class="cn-ring">LEGEND</span><b>${n}</b></div>`;
+      // hrana mince = několik vrstev za sebou
+      const edge = Array.from({ length: 9 }, (_, i) => `<div class="cn-e" style="transform:translateZ(${(i - 4) * 1.2}px)"></div>`).join("");
+      ov.innerHTML = `<div class="cn-stage"><div class="cn-sh"></div><div class="cn-mv"><div class="cn-c">${edge}${face(sides[0], "f0")}${face(sides[1], "f1")}</div></div></div>
+        <p class="lg-dice-t">Hod mincí…</p>`;
+      host.append(ov);
+      const mv = ov.querySelector(".cn-mv"), coin = ov.querySelector(".cn-c"), sh = ov.querySelector(".cn-sh");
+      const dur = matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 1700;
+      const flips = 6 + (a[0] >> 1) % 3;                    // počet půlotáček nahoru a dolů
+      const endX = 360 * flips + (up ? 180 : 0);             // f1 je otočená o 180°
+      const tilt = ((a[0] >> 3) % 21) - 10;
+      mv.animate([
+        { transform: "translateY(40px) scale(.9)" },
+        { transform: "translateY(-190px) scale(1.15)", offset: .42, easing: "cubic-bezier(.3,0,.7,1)" },
+        { transform: "translateY(0) scale(1)", offset: .8, easing: "cubic-bezier(.5,0,.9,.6)" },
+        { transform: "translateY(-14px) scale(1)", offset: .88, easing: "ease-out" },
+        { transform: "translateY(0) scale(1)" },
+      ], { duration: dur, fill: "forwards", easing: "ease-out" });
+      coin.animate([
+        { transform: `rotateZ(${tilt}deg) rotateX(0deg)` },
+        { transform: `rotateZ(${tilt}deg) rotateX(${endX - 50}deg)`, offset: .8 },
+        { transform: `rotateZ(${tilt}deg) rotateX(${endX + 14}deg)`, offset: .88 },
+        { transform: `rotateZ(${tilt}deg) rotateX(${endX}deg)` },
+      ], { duration: dur, fill: "forwards", easing: "cubic-bezier(.25,.6,.4,1)" });
+      sh.animate([{ transform: "scale(1)", opacity: .7 }, { transform: "scale(.35)", opacity: .25, offset: .42 }, { transform: "scale(1)", opacity: .8, offset: .8 }, { transform: "scale(1)", opacity: .8 }],
+        { duration: dur, fill: "forwards" });
+      setTimeout(() => navigator.vibrate?.(25), dur * .8);
+      let ended = false;
+      const fin = () => {
+        if (ended) return; ended = true;
+        ov.getAnimations({ subtree: true }).forEach(x => x.finish());
+        ov.classList.add("done"); ov.querySelector(".lg-dice-t").innerHTML = `Padla <b>legenda ${final}</b>`;
+        navigator.vibrate?.([20, 40, 30]);
+        setTimeout(() => { ov.remove(); resolve(final); }, 1100);
+      };
+      const timer = setTimeout(fin, dur);
+      ov.onclick = () => { clearTimeout(timer); fin(); };
+    });
+  }
+
   // 3D hod šestistěnnou kostkou se štítky na stěnách; vrátí štítek stěny, která padla nahoru
   function throwD6(host, labels) {
     return new Promise(resolve => {
@@ -973,8 +1020,9 @@
     async function roll() {
       const H = hidden(); busy = true; draw();
       // kostka d6: stěny rozdělené rovným dílem mezi skryté legendy (3 skryté = 1,1,2,2,3,3; 2 skryté např. 1,1,1,3,3,3)
-      const labels = Array.from({ length: 6 }, (_, k) => L[H[Math.floor(k * H.length / 6)]].n);
-      const n = await throwD6(host, labels);
+      // poslední dvě skryté → hod mincí, jinak kostka
+      const n = H.length === 2 ? await flipCoin(host, [L[H[0]].n, L[H[1]].n])
+        : await throwD6(host, Array.from({ length: 6 }, (_, k) => L[H[Math.floor(k * H.length / 6)]].n));
       const win = H.find(i => L[i].n === n);
       rolling = null; picked = win; busy = false;
       if (target !== null && win !== target && L[win].spent !== L[target].spent) return ask(win);
