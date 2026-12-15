@@ -33,6 +33,10 @@
   }
 
   let root = null, lock = null;
+  // 3D kostky (three.js) se načtou až při prvním hodu; když WebGL nejde, zůstane kolo s čísly
+  const SRC = document.currentScript?.src || location.href;
+  let dice3d = null;
+  const load3d = () => (dice3d ||= import(new URL("vendor/dice3d.min.js", SRC).href).catch(e => { dice3d = null; throw e; }));
 
   function close() {
     root?.remove(); root = null;
@@ -180,12 +184,25 @@
           <button type="button" data-a="x">${L("Zrušit", "Cancel")}</button></div>`;
       host.append(ov);
       const $secs = [...ov.querySelectorAll(".sec")], $val = ov.querySelector(".ctr text");
-      let spinning = false, skip = false;
+      let spinning = false, skip = false, no3d = false;
 
       const done = cb => { ov.remove(); busy = false; cb?.(); };
       const show = v => { $secs.forEach(s => s.classList.toggle("hot", +s.dataset.v === v)); $val.textContent = v; };
 
+      async function spin3d() {
+        spinning = true; skip = false;
+        ov.classList.remove("manual", "landed"); ov.classList.add("spinning", "cube");
+        const final = rand(t);
+        let cleanup;
+        try { cleanup = await (await load3d()).throwDie(ov, t, final, COL[t]); }
+        catch (e) { ov.classList.remove("cube"); no3d = true; spinning = false; return spin(); }
+        show(final); spinning = false;
+        ov.classList.remove("spinning"); ov.classList.add("landed");
+        navigator.vibrate?.([20, 40, 30]);
+        setTimeout(() => { cleanup(); done(() => opts.onPick(final, true)); }, 900);
+      }
       function spin() {
+        if (!no3d) return spin3d();
         spinning = true; skip = false;
         ov.classList.remove("manual", "landed"); ov.classList.add("spinning");
         const final = rand(t);

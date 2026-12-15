@@ -1172,7 +1172,7 @@
   async function updateApp() {
     const btn = document.getElementById("appUpd");
     if (btn) { btn.disabled = true; btn.textContent = "Stahuji…"; }
-    const files = ["./", "index.html", "sw.js", "css/app.css", "js/app.js", "js/config.js", "js/cyberdice.js", "js/vendor/qrcode.min.js", "manifest.webmanifest"];
+    const files = ["./", "index.html", "sw.js", "css/app.css", "js/app.js", "js/config.js", "js/cyberdice.js", "js/vendor/qrcode.min.js", "js/vendor/dice3d.min.js", "manifest.webmanifest"];
     let lm = null;
     await Promise.all(files.map(f => fetch(f, { cache: "reload" }).then(r => { if (f === "js/app.js") lm = r.headers.get("last-modified"); }).catch(() => {})));
     try { if ("caches" in window) for (const k of await caches.keys()) await caches.delete(k); } catch (e) {}

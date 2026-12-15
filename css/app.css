@@ -928,3 +928,8 @@ html.lg2-open .shell { visibility: hidden; }
 .lg-dice .cd3 { --s: clamp(80px, 24vmin, 120px); }
 .lg-dice-t { position: relative; z-index: 3; margin-top: calc(clamp(80px, 24vmin, 120px) + 70px); color: var(--mute); font-size: 15px; letter-spacing: .06em; }
 .lg-dice-t b { color: var(--y); }
+/* CyberDice: 3D hod (three.js plátno přes kolo) */
+.cd-ring.cube .rw { visibility: hidden; }
+.cd-ring .cd3d { position: absolute; inset: 0; width: 100% !important; height: 100% !important; z-index: 1; }
+.cd-ring .cd3d.done { filter: drop-shadow(0 0 14px rgba(252, 232, 10, .35)); }
+.cd-ring.cube .cd-rt, .cd-ring.cube .cd-ract { position: relative; z-index: 2; }
