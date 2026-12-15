@@ -921,7 +921,7 @@ html.lg2-open .shell { visibility: hidden; }
 .cd3-sh { position: absolute; left: calc(var(--s) * -.55); top: calc(var(--s) * .45); width: calc(var(--s) * 1.1); height: calc(var(--s) * .3); border-radius: 50%;
   background: radial-gradient(closest-side, rgba(252, 232, 10, .35), transparent); filter: blur(4px); opacity: 0; }
 .cd3.done .cd3-f { box-shadow: inset 0 0 16px rgba(252, 232, 10, .45), 0 0 26px rgba(252, 232, 10, .6); transition: box-shadow .3s; }
-.cd3-f.num { display: grid; place-items: center; padding: 0; }
+.cd3-f.num { display: grid; grid-template: 1fr / 1fr; place-items: center; padding: 0; gap: 0; }
 .cd3-f.num b { font-size: calc(var(--s) * .56); font-weight: 800; line-height: 1; color: var(--y); text-shadow: 0 0 10px rgba(252, 232, 10, .7); }
 .lg-dice { position: fixed; inset: 0; z-index: 85; background: rgba(0, 0, 0, .55); display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .lg2 .lg-dice { position: absolute; }
