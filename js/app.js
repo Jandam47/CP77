@@ -938,7 +938,13 @@
           <div class="lg-mv"><button class="lg-card${l.spent ? " spent" : ""}${l.shown ? " shown" : ""}" type="button" data-card="${i}" aria-label="Slot ${i + 1}, legenda ${l.n}: ${l.shown ? "odhalená" : "skrytá"}, ${st(l)}">
             <span class="lg-in">
               <span class="lg-face lg-back"><b>LEGENDA</b><i>${l.n}</i></span>
-              <span class="lg-face lg-front"><b>REVEALED</b><i>${l.n}</i><b>LEGENDA</b></span>
+              <span class="lg-face lg-front">
+                <span class="lf-frame"></span><span class="lf-holo"></span>
+                <span class="lf-top"><em>LEGEND</em><u>0${l.n}</u></span>
+                <span class="lf-num" data-n="${l.n}">${l.n}</span>
+                <span class="lf-stamp">REVEALED</span>
+                <span class="lf-bot"><s></s>NIGHT CITY<s></s></span>
+              </span>
             </span>
           </button></div>
         </div>`).join("")}</div>
