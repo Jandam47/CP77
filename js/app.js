@@ -696,7 +696,7 @@
   const TOOLS_TREE = () => ({ label: "Tools", children: [
     { label: "CyberDice", icon: "dice", color: "#FCE80A", go: "#/tools/cyberdice" },
     { label: "Časomíra kola", short: "Časomíra", icon: "clock", color: "#00E5FF", go: "#/tools/casomira" },
-    { label: "Náhodný reveal legendy", short: "Reveal", icon: "cards", color: "#FF2E57", go: "#/tools/legendy" },
+    { label: "Randocall – náhodný reveal legendy", short: "Randocall", icon: "cards", color: "#FF2E57", go: "#/tools/legendy" },
   ] });
   const openToolsWheel = onClose => openWheel(TOOLS_TREE(), { title: "Tools", hint: "Co potřebuješ?", onClose });
   let diceFrom = "#/tools/casomira";
@@ -810,8 +810,8 @@
     if (store.get("legendsMode", 1) === 2) return legends2();
     $view.innerHTML = `<div class="lg-head"><a class="back" href="#/tools">◂ Tools</a>
         <button class="btn ghost lg-2p" type="button" id="lg2p">👥 2 hráči</button></div>
-      <h1>Náhodný reveal legendy</h1>
-      <p class="sub">Nastav legendy podle stolu: klepnutí na kartu = ready / spent, tlačítko pod ní = skrytá / odhalená.</p>
+      <h1>Randocall</h1>
+      <p class="sub">Náhodný reveal legendy. Nastav legendy podle stolu: klepnutí na kartu = ready / spent, tlačítko pod ní = skrytá / odhalená.</p>
       <div class="lg" id="lg"></div>`;
     legendsUI(document.getElementById("lg"), "legends", document.body);
     document.getElementById("lg2p").onclick = () => { store.set("legendsMode", 2); legends2(); };
