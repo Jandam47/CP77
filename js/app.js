@@ -978,13 +978,20 @@
       mode = "ask"; draw();
       const box = document.createElement("div");
       box.className = "lg-ask";
+      // mini ukázka prohození: dvě karty si v smyčce vyměňují místa (spent = na boku)
+      const mini = (i, cls) => `<span class="lg-mini ${cls}"><span class="lg-mc${L[i].spent ? " sp" : ""}"><i>${L[i].n}</i></span></span>`;
+      const lo = Math.min(win, target), hi = Math.max(win, target);
       box.innerHTML = `<div class="lg-ask-in">
-        <p class="lg-ask-t">Vylosována legenda ${L[win].n}</p>
+        <p class="lg-ask-t" data-t="Vylosována legenda ${L[win].n}">Vylosována legenda ${L[win].n}</p>
+        <div class="lg-swap">${mini(lo, "a")}<span class="lg-swap-ar">⇄</span>${mini(hi, "b")}</div>
+        <div class="lg-swaplab"><span>slot ${lo + 1}</span><span>slot ${hi + 1}</span></div>
         <p>Legenda ${L[win].n} je ve slotu ${win + 1} <b>${st(L[win])}</b>, ale chtěl jsi otočit slot ${target + 1}, který je <b>${st(L[target])}</b>.</p>
         <p>Prohodit legendy ${L[win].n} a ${L[target].n}? Legenda ${L[win].n} půjde do slotu ${target + 1} (${st(L[target])}) a odhalí se tam.</p>
         <div class="lg-ctrl"><button class="btn" type="button" data-a="1">Prohodit</button><button class="btn ghost" type="button" data-a="0">Nechat</button></div></div>`;
-      box.onclick = e => {
-        const b = e.target.closest("[data-a]"); if (!b) return;
+      box.onclick = async e => {
+        const b = e.target.closest("[data-a]"); if (!b || box.classList.contains("out")) return;
+        box.classList.add("out"); // zavření: panel se stáhne do čáry
+        await sleep(matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 260);
         box.remove();
         if (b.dataset.a !== "1") return reveal(win);
         // prohození: vylosovaná legenda letí nahoře do označeného slotu, druhá dole na její místo, pak se otočí
