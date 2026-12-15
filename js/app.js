@@ -806,8 +806,10 @@
   // Reveal: označíš slot, který chceš otočit → náhodně se vylosuje jedna ze skrytých;
   // když má jiný stav (ready/spent) než označený slot, nabídne prohození stavů → vylosovaná se odhalí.
   function viewLegends() {
-    const fresh = () => [0, 1, 2].map(() => ({ spent: false, shown: false }));
+    // sloty jsou pevné (stav ready/spent drží slot), legenda n se při prohození přestěhuje do jiného slotu
+    const fresh = () => [0, 1, 2].map(i => ({ n: i + 1, spent: false, shown: false }));
     let L = store.get("legends", null); if (!Array.isArray(L) || L.length !== 3) L = fresh();
+    L.forEach((l, i) => { if (!l.n) l.n = i + 1; });
     let undo = null, mode = "idle", picked = null, target = null, rolling = null, busy = false;
     const save = () => store.set("legends", L);
     const rnd = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
@@ -824,10 +826,10 @@
       const H = hidden();
       root.innerHTML = `<div class="lg-row">${L.map((l, i) => `
         <div class="lg-slot${mode === "target" && !l.shown ? " pick" : ""}${rolling === i ? " roll" : ""}${picked === i ? " won" : ""}${target === i && mode !== "target" ? " aim" : ""}" data-i="${i}">
-          <button class="lg-card${l.spent ? " spent" : ""}${l.shown ? " shown" : ""}" type="button" data-card="${i}" aria-label="Slot ${i + 1}: ${l.shown ? "odhalená" : "skrytá"}, ${st(l)}">
+          <button class="lg-card${l.spent ? " spent" : ""}${l.shown ? " shown" : ""}" type="button" data-card="${i}" aria-label="Slot ${i + 1}, legenda ${l.n}: ${l.shown ? "odhalená" : "skrytá"}, ${st(l)}">
             <span class="lg-in">
-              <span class="lg-face lg-back"><b>LEGENDA</b><i>${i + 1}</i></span>
-              <span class="lg-face lg-front"><b>REVEALED</b><i>${i + 1}</i><b>LEGENDA</b></span>
+              <span class="lg-face lg-back"><b>LEGENDA</b><i>${l.n}</i></span>
+              <span class="lg-face lg-front"><b>REVEALED</b><i>${l.n}</i><b>LEGENDA</b></span>
             </span>
           </button>
         </div>`).join("")}</div>
@@ -848,7 +850,7 @@
       if (mode === "target") return `<b>Klepni na slot, který chceš otočit.</b>`;
       if (mode === "ask") return "";
       if (rolling !== null) return "Losuju…";
-      if (picked !== null) return `Odhalena legenda ve slotu <b>${picked + 1}</b> (${st(L[picked])}).`;
+      if (picked !== null) return `Odhalena legenda <b>${L[picked].n}</b> ve slotu <b>${picked + 1}</b> (${st(L[picked])}).`;
       return H.length ? `Skryté: ${H.map(i => i + 1).join(", ")}` : "Všechny legendy jsou odhalené.";
     }
 
@@ -870,14 +872,15 @@
       const box = document.createElement("div");
       box.className = "lg-ask";
       box.innerHTML = `<div class="lg-ask-in">
-        <p class="lg-ask-t">Vylosován slot ${win + 1}</p>
-        <p>Vylosovaná legenda je <b>${st(L[win])}</b>, ale chtěl jsi otočit slot ${target + 1}, který je <b>${st(L[target])}</b>.</p>
-        <p>Prohodit ready / spent mezi sloty ${win + 1} a ${target + 1}?</p>
+        <p class="lg-ask-t">Vylosována legenda ${L[win].n}</p>
+        <p>Legenda ${L[win].n} je ve slotu ${win + 1} <b>${st(L[win])}</b>, ale chtěl jsi otočit slot ${target + 1}, který je <b>${st(L[target])}</b>.</p>
+        <p>Prohodit legendy ${L[win].n} a ${L[target].n}? Legenda ${L[win].n} půjde do slotu ${target + 1} (${st(L[target])}) a odhalí se tam.</p>
         <div class="lg-ctrl"><button class="btn" type="button" data-a="1">Prohodit</button><button class="btn ghost" type="button" data-a="0">Nechat</button></div></div>`;
       box.onclick = e => {
         const b = e.target.closest("[data-a]"); if (!b) return;
-        if (b.dataset.a === "1") { const t = L[win].spent; L[win].spent = L[target].spent; L[target].spent = t; }
-        box.remove(); reveal(win);
+        let at = win;
+        if (b.dataset.a === "1") { const t = L[win].n; L[win].n = L[target].n; L[target].n = t; at = target; }
+        box.remove(); reveal(at);
       };
       document.body.append(box);
       addEventListener("hashchange", () => box.remove(), { once: true });
