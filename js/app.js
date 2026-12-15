@@ -835,10 +835,10 @@
     ov.querySelector("#lgRot").onclick = () => { ov.classList.toggle("flip"); store.set("legendsFlip", ov.classList.contains("flip")); };
   }
   // 3D hod mincí: líc a rub = čísla dvou skrytých legend; vrátí číslo, které padlo
-  function flipCoin(host, sides) {
+  function flipCoin(host, sides, forced) {
     return new Promise(resolve => {
       const a = new Uint32Array(1); crypto.getRandomValues(a);
-      const up = a[0] % 2, final = sides[up];
+      const up = forced ?? a[0] % 2, final = sides[up];
       const ov = document.createElement("div");
       ov.className = "lg-dice lg-coinov";
       const face = (n, cls) => `<div class="cn-f ${cls}"><span class="cn-ring">LEGEND</span><b>${n}</b></div>`;
@@ -882,7 +882,8 @@
   }
 
   // 3D hod šestistěnnou kostkou se štítky na stěnách; vrátí štítek stěny, která padla nahoru
-  function throwD6(host, labels) {
+  // forced = pozice v labels daná ověřitelným hodem (jinak náhodně)
+  function throwD6(host, labels, forced) {
     return new Promise(resolve => {
       const ov = document.createElement("div");
       ov.className = "lg-dice";
@@ -890,7 +891,9 @@
       // zamíchat štítky na stěny, výsledek = náhodná stěna
       const lab = labels.slice();
       for (let i = lab.length - 1; i > 0; i--) { const j = rnd(i + 1); [lab[i], lab[j]] = [lab[j], lab[i]]; }
-      const pos = ["f1", "f6", "f3", "f4", "f5", "f2"], fi = rnd(6), final = lab[fi];
+      const want = forced == null ? null : labels[forced];
+      const pick = want == null ? [0, 1, 2, 3, 4, 5] : [0, 1, 2, 3, 4, 5].filter(i => lab[i] === want);
+      const pos = ["f1", "f6", "f3", "f4", "f5", "f2"], fi = pick[rnd(pick.length)], final = lab[fi];
       ov.innerHTML = `<div class="cd3"><div class="cd3-sh"></div><div class="cd3-mv"><div class="cd3-c">
         ${pos.map((c, i) => `<div class="cd3-f num ${c}"><b>${lab[i]}</b></div>`).join("")}</div></div></div>
         <p class="lg-dice-t">Hod kostkou…</p>`;
@@ -1005,7 +1008,10 @@
         <div class="lg-ctrl lg-bottom">
           <button class="btn ghost" type="button" data-act="lgUndo" ${undo && !busy ? "" : "disabled"}>↶ Zpět</button>
           <button class="btn ghost" type="button" data-act="lgReset" ${busy ? "disabled" : ""}>Reset</button>
-        </div>`;
+        </div>
+        ${window.CP77Fair?.supported() ? `<div class="lg-ctrl lg-fair">
+          <button class="btn ghost${CP77Fair.on() ? " on" : ""}" type="button" data-act="lgFair">🔒 Ověřitelný hod: ${CP77Fair.on() ? "ZAP" : "VYP"}</button>
+          <button class="btn ghost" type="button" data-act="lgLog">Záznamy</button></div>` : ""}`;
       return animate(a);
     }
     function msg() {
@@ -1021,8 +1027,15 @@
       const H = hidden(); busy = true; draw();
       // kostka d6: stěny rozdělené rovným dílem mezi skryté legendy (3 skryté = 1,1,2,2,3,3; 2 skryté např. 1,1,1,3,3,3)
       // poslední dvě skryté → hod mincí, jinak kostka
-      const n = H.length === 2 ? await flipCoin(host, [L[H[0]].n, L[H[1]].n])
-        : await throwD6(host, Array.from({ length: 6 }, (_, k) => L[H[Math.floor(k * H.length / 6)]].n));
+      const coin = H.length === 2;
+      const opts = coin ? [L[H[0]].n, L[H[1]].n] : Array.from({ length: 6 }, (_, k) => L[H[Math.floor(k * H.length / 6)]].n);
+      let forced;
+      if (window.CP77Fair?.on()) { // ověřitelný hod: výsledek určí zámek + klepnutí soupeře
+        const r = await CP77Fair.roll({ host, n: opts.length, what: coin ? "Randocall · mince" : "Randocall · kostka", labels: opts });
+        if (!r) { busy = false; target = null; draw(); return; }
+        forced = r.index;
+      }
+      const n = coin ? await flipCoin(host, opts, forced) : await throwD6(host, opts, forced);
       const win = H.find(i => L[i].n === n);
       rolling = null; picked = win; busy = false;
       if (target !== null && win !== target && L[win].spent !== L[target].spent) return ask(win);
@@ -1082,6 +1095,8 @@
         mode = "target"; target = null; draw();
       } else if (id === "lgCancel") { mode = "idle"; draw(); }
       else if (id === "lgUndo" && undo) { L = undo; undo = null; picked = target = null; save(); draw(); }
+      else if (id === "lgFair") { CP77Fair.set(!CP77Fair.on()); draw(); }
+      else if (id === "lgLog") CP77Fair.openLog();
       else if (id === "lgReset") { snap(); L = fresh(); picked = target = null; save(); draw(); }
     };
     draw();
@@ -1233,7 +1248,7 @@
   async function updateApp() {
     const btn = document.getElementById("appUpd");
     if (btn) { btn.disabled = true; btn.textContent = "Stahuji…"; }
-    const files = ["./", "index.html", "sw.js", "css/app.css", "js/app.js", "js/config.js", "js/cyberdice.js", "js/vendor/qrcode.min.js", "js/vendor/dice3d.min.js", "manifest.webmanifest"];
+    const files = ["./", "index.html", "sw.js", "js/fair.js", "css/app.css", "js/app.js", "js/config.js", "js/cyberdice.js", "js/vendor/qrcode.min.js", "js/vendor/dice3d.min.js", "manifest.webmanifest"];
     let lm = null;
     await Promise.all(files.map(f => fetch(f, { cache: "reload" }).then(r => { if (f === "js/app.js") lm = r.headers.get("last-modified"); }).catch(() => {})));
     try { if ("caches" in window) for (const k of await caches.keys()) await caches.delete(k); } catch (e) {}

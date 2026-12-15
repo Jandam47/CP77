@@ -33,6 +33,13 @@
   }
 
   let root = null, lock = null;
+  const fairOn = () => !!window.CP77Fair?.on();
+  // ověřitelný hod (zámek + klepnutí soupeře) → hodnota 1..n, null = zrušeno; jinak běžná náhoda
+  async function pick(host, n) {
+    if (!fairOn()) return rand(n);
+    const r = await CP77Fair.roll({ host, n, what: `d${n}` });
+    return r ? r.index + 1 : null;
+  }
   // 3D kostky (three.js) se načtou až při prvním hodu; když WebGL nejde, zůstane kolo s čísly
   const SRC = document.currentScript?.src || location.href;
   let dice3d = null;
@@ -192,8 +199,9 @@
 
       async function spin3d() {
         spinning = true; skip = false;
+        const final = await pick(ov, t);
+        if (final == null) { spinning = false; return done(); }
         ov.classList.remove("manual", "landed"); ov.classList.add("spinning", "cube");
-        const final = rand(t);
         let cleanup;
         try { cleanup = await (await load3d()).throwDie(ov, t, final, COL[t]); }
         catch (e) { ov.classList.remove("cube"); no3d = true; spinning = false; return spin(); }
@@ -202,11 +210,12 @@
         navigator.vibrate?.([20, 40, 30]);
         setTimeout(() => { cleanup(); done(() => opts.onPick(final, true)); }, 900);
       }
-      function spin() {
+      async function spin() {
         if (!no3d) return spin3d();
         spinning = true; skip = false;
+        const final = await pick(ov, t);
+        if (final == null) { spinning = false; return done(); }
         ov.classList.remove("manual", "landed"); ov.classList.add("spinning");
-        const final = rand(t);
         let cur = (opts.value || rand(t)) - 1;
         const total = 2 * t + ((final - 1 - cur + t) % t) + (t < 8 ? t : 0);
         const w = Array.from({ length: total }, (_, k) => .25 + 3.2 * (k / total) ** 3);
@@ -256,7 +265,7 @@
         if (T().on) T().took = true;
       });
       if (S.mode === "sim") {
-        if (!S.anim) return add(rand(t));
+        if (!S.anim) { busy = true; return pick(sideEl(side), t).then(v => { busy = false; if (v != null) add(v); }); }
         return ring(side, t, { roll: true, onPick: add });
       }
       ring(side, t, { value: null, onPick: add });
@@ -374,6 +383,11 @@
         { label: T().on ? L("End of turn zapnutý", "End of turn on") : L("End of turn vypnutý", "End of turn off"), short: T().on ? L("Tahy ZAP", "Turns ON") : L("Tahy VYP", "Turns OFF"), icon: "tier", color: "#00E5FF",
           run: () => T().on ? act("", L("Tahy vypnuté", "Turns off"), () => { S.turns = { on: false }; }) : askStarter() },
         { label: L("Historie", "History"), icon: "clock", color: "#f59e0b", run: history },
+        window.CP77Fair?.supported() && { label: L("Ověřitelný hod", "Verifiable roll"), short: fairOn() ? L("Ověř. ZAP", "Fair ON") : L("Ověř. VYP", "Fair OFF"), icon: "tier", color: "#30a46c", children: [
+          { label: fairOn() ? L("Vypnout ověřitelný hod", "Turn verifiable roll off") : L("Zapnout ověřitelný hod", "Turn verifiable roll on"),
+            short: fairOn() ? L("Vypnout", "Turn off") : L("Zapnout", "Turn on"), icon: "play", run: () => { CP77Fair.set(!fairOn()); toast(fairOn() ? L("Ověřitelný hod zapnutý", "Verifiable roll on") : L("Ověřitelný hod vypnutý", "Verifiable roll off")); } },
+          { label: L("Záznamy a ověření", "Records & verification"), short: L("Záznamy", "Records"), icon: "clock", run: () => CP77Fair.openLog() },
+        ] },
         { label: "Restart", icon: "restart", color: "#FF2E57", children: [
           { label: T().on ? L("Nová hra (kdo začíná?)", "New game (who starts?)") : L("Smazat všechny kostky", "Clear all dice"), short: L("Ano, restart", "Yes, restart"), icon: "restart", color: "#FF2E57",
             run: () => T().on ? askStarter() : act("", L("Restart stolu", "Table reset"), () => { S.dice = []; }) },
