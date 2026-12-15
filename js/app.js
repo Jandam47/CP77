@@ -458,7 +458,7 @@
     const d = playerData(p.id);
     $view.innerHTML = playerHead(p, d, `<a class="back" href="#/hraci">◂ Žebříček</a>`) +
       grp("Statistika", statsHTML(d)) +
-      (p.user_id ? grp("Odznaky", badgesHTML(badgeStats(p.id, d.myTs, d.all))) : "") +
+      (p.user_id ? grp("Achievements", badgesHTML(badgeStats(p.id, d.myTs, d.all))) : "") +
       grp("Head-to-head", h2hHTML(d)) +
       grp(`Turnaje <small>${d.myTs.length}</small>`, historyHTML(d));
     bindRowLinks();
@@ -683,7 +683,7 @@
   ] });
   const PROFILE_ITEMS = () => [
     { id: "job", label: "Můj zápas", icon: "dice", color: "#FF2E57", go: "#/zapas" },
-    { id: "ach", label: "Odznaky", icon: "medal", color: "#FCE80A", go: "#/profil/odznaky" },
+    { id: "ach", label: "Achievements", icon: "medal", color: "#FCE80A", go: "#/profil/odznaky" },
     { id: "stat", label: "Statistika", icon: "chart", color: "#00E5FF", go: "#/profil/statistika" },
     { id: "hist", label: "Historie", icon: "clock", color: "#a855f7", go: "#/profil/historie" },
     { id: "set", label: "Nastavení", icon: "gear", color: "#FF2E57", go: "#/nastaveni" },
@@ -1087,7 +1087,7 @@
       const p = myPlayer();
       $view.innerHTML = `<div class="phead"><div><h1>${esc(me.nick)}</h1>
           <p class="sub">Přihlášen přes Discord${discordName ? ` (${esc(discordName)})` : ""}${p ? ` · melee: ${esc(p.melee_username)}` : ""}</p></div>${verifiedEmblem(!!p)}</div>
-        ${p ? "" : `<div class="note">Spáruj svůj účet s nickem z melee.gg v <a href="#/nastaveni" style="color:var(--c)">Nastavení</a>, odemkneš odznaky a statistiky.</div>`}
+        ${p ? "" : `<div class="note">Spáruj svůj účet s nickem z melee.gg v <a href="#/nastaveni" style="color:var(--c)">Nastavení</a>, odemkneš achievementy a statistiky.</div>`}
         <div class="plinks">${PROFILE_ITEMS().map(i => `<a class="plink" href="${i.go}" style="--c:${i.color}">${wIcon(i.icon, 0, 0, 26)}<b>${i.label}</b>${i.id === "set" ? `<i class="pbadge" id="gearBadge" hidden></i>` : ""}</a>`).join("")}</div>`;
       if (me.role === "admin") pendingCount().then(n => { const b = document.getElementById("gearBadge"); if (b && n) { b.textContent = n; b.hidden = false; } });
       return;
@@ -1106,7 +1106,7 @@
     if (!sb || !session || !me) { location.hash = "#/profil"; return; }
     const p = myPlayer();
     const back = `<a class="back" href="#/profil">◂ Profil</a>`;
-    const titles = { odznaky: "Odznaky", statistika: "Statistika", historie: "Historie" };
+    const titles = { odznaky: "Achievements", statistika: "Statistika", historie: "Historie" };
     if (!p) {
       $view.innerHTML = `${back}<h1>${titles[part]}</h1><div class="note">Tvůj účet ještě není spárovaný s nickem z melee.gg. Spáruj ho v <a href="#/nastaveni" style="color:var(--c)">Nastavení</a> a po schválení se ti tu ukáže ${part === "odznaky" ? "všechno, co jsi získal" : "tvoje statistika z turnajů"}.</div>`;
       return;
@@ -1474,10 +1474,10 @@
           <div class="pb"><b>${i + 1}.</b><small>${pod[i].p ?? 0} b · ${pod[i].w ?? 0}-${pod[i].d ?? 0}-${pod[i].l ?? 0}</small></div></div>`).join("")}</div>
         <ol class="tv-rest" start="4">${rest.map(r => `<li><span>${tvName(r.pid)}</span><b>${r.p ?? 0} b</b><small>${r.w ?? 0}-${r.d ?? 0}-${r.l ?? 0}</small></li>`).join("")}</ol>
       </section>
-      <section class="tv-gains"><h3>Nové odznaky</h3>
+      <section class="tv-gains"><h3>Nové achievementy</h3>
         ${gains.map(g => `<div class="tv-g"><div class="gn">${tvName(g.pid)}${M.player[g.pid]?.user_id ? "" : " <small>(spáruj účet na cp77.cz)</small>"}</div>
           <div class="gb">${g.gained.map(b => `<div class="gi" title="${esc(b.desc)}">${badgeSVG(b, 64)}<b style="color:${RARITY[b.lvl].c}">${esc(b.name)}</b><small>${RARITY[b.lvl].name}</small></div>`).join("")}</div></div>`).join("")
-          || `<div class="tv-none">Tentokrát bez nových odznaků</div>`}
+          || `<div class="tv-none">Tentokrát bez nových achievementů</div>`}
       </section></main>`;
   }
 
