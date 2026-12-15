@@ -944,3 +944,12 @@ html.lg2-open .shell { visibility: hidden; }
 .cd-die.stolen .cd-3d { opacity: .8; filter: drop-shadow(0 0 0 transparent) drop-shadow(0 0 6px rgba(255, 46, 87, .7)); }
 @media (hover: hover) { .cd-die:hover .cd-3d { filter: brightness(1.25) drop-shadow(0 3px 5px rgba(0, 0, 0, .6)); } }
 @media (prefers-reduced-motion: reduce) { .cd-die.fresh .cd-3d { animation: none; } }
+/* CyberDice: kdo začíná – hod d20 v obou polovinách */
+.cd-askbtns .cd-dicebtn { height: 64px; border-color: #f59e0b; color: #f59e0b; background: rgba(245, 158, 11, .08); font-size: 20px; }
+.cd-askbtns .cd-dicebtn:active { background: #f59e0b; color: #050607; }
+.cd-roll { position: absolute; inset: 0; z-index: 6; background: rgba(2, 4, 5, .72); }
+.cd-roll .cd3d { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
+.cd-rollt { position: absolute; left: 0; right: 0; bottom: 2%; z-index: 2; margin: 0; text-align: center; color: var(--mute); font: 700 20px "Rajdhani", sans-serif; letter-spacing: .12em; }
+.cd-rollt b { display: block; font-size: 34px; line-height: 1; color: #f59e0b; }
+.cd-rollt.win { color: var(--y); text-shadow: 0 0 12px rgba(252, 232, 10, .7); }
+.cd-ask .cd-rolled { color: var(--txt); } .cd-ask .cd-rolled b { color: #f59e0b; }

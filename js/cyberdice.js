@@ -392,17 +392,21 @@
       else toast(`${L("Na tahu", "Active")}: ${sideName(T().cur)} · ${L("kolo", "turn")} ${T().round}`);
     }
 
-    function askStarter() {
+    // rolled = { op, me } po hodu d20: vítěz hodu vybírá, kdo začne
+    function askStarter(rolled) {
       busy = true;
       const ov = hov = document.createElement("div");
       ov.className = "cd-hist cd-ask"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", L("Kdo začíná?", "Who starts?"));
       ov.innerHTML = `<div class="cd-hhead"><h2>${L("Kdo začíná?", "Who starts?")}</h2><span>End of turn</span></div>
+        ${rolled ? `<p class="cd-asknote cd-rolled">🎲 d20 – ${L("horní", "top")} <b>${rolled.op}</b> : ${L("dolní", "bottom")} <b>${rolled.me}</b>.
+          <b>${rolled.op > rolled.me ? L("Horní hráč", "Top player") : L("Dolní hráč", "Bottom player")}</b> ${L("vybírá, kdo začne.", "chooses who starts.")}</p>` : ""}
         <p class="cd-asknote">${L("Stůl se vynuluje a začne nová hra.", "The table resets and a new game starts.")} ${solo()
           ? L("Vpravo dole bude END OF TURN, a když hraje soupeř, tlačítko SOUPEŘ DOHRÁL.", "END OF TURN appears bottom right; on your rival's turn the button says RIVAL DONE.")
           : L("Tlačítko END OF TURN bude vpravo dole u hráče na tahu.", "The END OF TURN button appears bottom right for the active player.")}</p>
         <div class="cd-askbtns">
           ${solo() ? `<button type="button" data-p="me">${L("Začínám já", "I start")}</button>
           <button type="button" data-p="op">${L("Začíná soupeř", "Rival starts")}</button>` : `<button type="button" data-p="op">▲ ${L("Horní hráč", "Top player")}</button>
+          ${rolled ? "" : `<button type="button" data-p="dice" class="cd-dicebtn">🎲 ${L("Rozhodnout kostkou", "Roll for it")}</button>`}
           <button type="button" data-p="me">▼ ${L("Dolní hráč", "Bottom player")}</button>`}</div>
         <div class="cd-ract"><button type="button" data-a="x">${L("Zrušit", "Cancel")}</button></div>`;
       ov.addEventListener("click", e => {
@@ -410,13 +414,48 @@
         const b = e.target.closest("button"); if (!b) return;
         ov.remove(); hov = null; busy = false;
         const p = b.dataset.p; if (!p) return;
-        act("", `${L("Nová hra s tahy – začíná", "New game with turns – starts:")} ${sideName(p)}`, () => {
-          S.dice = [];
-          S.turns = { on: true, first: p, cur: p, round: 1, n: 0, took: false, prevEmpty: false, startEmpty: false, ot: false };
-        });
-        toast(`${L("Začíná", "Starts")}: ${sideName(p)} · ${L("kolo", "turn")} 1`);
+        if (p === "dice") return rollStarter();
+        startTurns(p, rolled ? ` (d20: ${rolled.op} : ${rolled.me})` : "");
       });
       root.append(ov);
+    }
+    // oba hráči hodí d20 (každý ve své polovině), vyšší začíná; při shodě se hází znovu
+    async function rollStarter() {
+      busy = true;
+      const lay = side => { const d = document.createElement("div"); d.className = "cd-roll"; sideEl(side).append(d); return d; };
+      const hosts = { op: lay("op"), me: lay("me") };
+      let v;
+      for (;;) {
+        v = { op: rand(20), me: rand(20) };
+        Object.values(hosts).forEach(h => { h.innerHTML = ""; });
+        let cleans = [];
+        try {
+          const mod = await load3d();
+          cleans = await Promise.all(["op", "me"].map(sd => mod.throwDie(hosts[sd], 20, v[sd], COL[20])));
+        } catch (e) { /* bez 3D jen čísla */ }
+        const tie = v.op === v.me;
+        for (const sd of ["op", "me"]) {
+          const win = !tie && v[sd] > v[sd === "op" ? "me" : "op"];
+          const t = document.createElement("p");
+          t.className = "cd-rollt" + (win ? " win" : "");
+          t.innerHTML = `<b>${v[sd]}</b> ${tie ? L("remíza – házíte znovu", "tie – roll again") : win ? L("VYBER SI, KDO ZAČNE", "CHOOSE WHO STARTS") : ""}`;
+          hosts[sd].append(t);
+        }
+        navigator.vibrate?.(tie ? [30, 60, 30] : [20, 40, 80]);
+        await new Promise(r => setTimeout(r, tie ? 1400 : 2200));
+        cleans.forEach(c => c?.());
+        if (!tie) break;
+      }
+      Object.values(hosts).forEach(h => h.remove());
+      busy = false;
+      askStarter(v);
+    }
+    function startTurns(p, note = "") {
+      act("", `${L("Nová hra s tahy – začíná", "New game with turns – starts:")} ${sideName(p)}${note}`, () => {
+        S.dice = [];
+        S.turns = { on: true, first: p, cur: p, round: 1, n: 0, took: false, prevEmpty: false, startEmpty: false, ot: false };
+      });
+      toast(`${L("Začíná", "Starts")}: ${sideName(p)} · ${L("kolo", "turn")} 1`);
     }
 
     // výstražná páska přes celou obrazovku (overtime / 1 tah do overtime)
