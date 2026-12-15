@@ -956,3 +956,9 @@ html.lg2-open .shell { visibility: hidden; }
 .cd-rollt b { display: block; font-size: 34px; line-height: 1; color: #f59e0b; }
 .cd-rollt.win { color: var(--y); text-shadow: 0 0 12px rgba(252, 232, 10, .7); }
 .cd-ask .cd-rolled { color: var(--txt); } .cd-ask .cd-rolled b { color: #f59e0b; }
+/* CyberDice: schovaný panel statistik (v režimu tahů zůstane jen END OF TURN) */
+.cd-half.nostats { grid-template-columns: auto 1fr !important; }
+.cd-half.nostats > .cd-stats { display: none; }
+.cd-half.nostats.eotcol { grid-template-columns: auto 1fr auto !important; }
+.cd-half.nostats.eotcol > .cd-stats { display: flex; flex-direction: column; justify-content: flex-end; width: 70px; }
+.cd-half.nostats.eotcol > .cd-stats > div:not(.cd-eot) { display: none; }

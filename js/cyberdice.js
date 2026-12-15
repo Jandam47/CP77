@@ -116,7 +116,8 @@
           ? `<button class="cd-eot" type="button" aria-label="${L("Konec tahu – předat prioritu", "End of turn – pass priority")}">END<br>OF TURN</button>`
           : `<div class="cd-eot need" role="note" aria-label="${L("Nejdřív hoď kostkou, pak můžeš ukončit tah", "Roll a die first, then you can end your turn")}">${L("NEJDŘÍV<br>HOĎ", "ROLL<br>FIRST")}</div>`)
         : `<div class="cd-eot wait" aria-hidden="true">${L("ČEKÁ", "WAIT")}</div>`;
-      return `<section class="cd-half ${side}${tOn ? (act_ ? " turn" : " wait") : ""}" data-side="${side}">
+      const ns = S.stats === false ? ` nostats${tOn ? " eotcol" : ""}` : "";
+      return `<section class="cd-half ${side}${tOn ? (act_ ? " turn" : " wait") : ""}${ns}" data-side="${side}">
         <div class="cd-tray">${slots}</div>
         <div class="cd-mid">
           <div class="cd-field">${dice || `<p class="cd-empty">${hint}</p>`}</div>
@@ -364,6 +365,9 @@
         { label: L("Nastavení", "Settings"), icon: "gear", color: "#30a46c", children: [
           { label: S.anim ? L("Animace zapnutá", "Animation on") : L("Animace vypnutá", "Animation off"), short: S.anim ? L("Animace ZAP", "Anim ON") : L("Animace VYP", "Anim OFF"),
             icon: "play", color: "#30a46c", run: set(() => { S.anim = !S.anim; }) },
+          { label: S.stats === false ? L("Panel statistik schovaný", "Stats panel hidden") : L("Panel statistik zobrazený", "Stats panel shown"),
+            short: S.stats === false ? L("Statistiky VYP", "Stats OFF") : L("Statistiky ZAP", "Stats ON"),
+            icon: "tier", color: "#FCE80A", run: set(() => { S.stats = S.stats === false; }) },
           { label: S.lang === "en" ? "Language: English" : "Jazyk: čeština", short: S.lang === "en" ? "EN → CZ" : "CZ → EN",
             icon: "globe", color: "#00E5FF", run: set(() => { S.lang = S.lang === "en" ? "cs" : "en"; }) },
         ] },
