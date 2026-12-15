@@ -879,3 +879,25 @@ html.tv-open .tcall { display: none; }
 @media (prefers-reduced-motion: reduce) { .lg-card, .lg-in { transition: none; } .lg-slot.pick { animation: none; } }
 .lg-front b { font-size: clamp(8px, 2.4vw, 12px); letter-spacing: .06em; }
 .lg-back b { font-size: clamp(9px, 2.6vw, 13px); letter-spacing: .08em; }
+.lg-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.lg-2p { min-height: 40px; padding: 0 16px; font-size: 14px; }
+/* režim 2 hráčů: celá obrazovka, dvě poloviny, horní otočená k soupeři */
+html.lg2-open .shell { visibility: hidden; }
+.lg2 { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; background: var(--k);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.lg2-half { flex: 1 1 0; min-height: 0; position: relative; transform: translateZ(0); display: flex; align-items: center; justify-content: center; padding: 8px 12px; overflow: hidden; }
+.lg2-top { border-bottom: 2px solid var(--y-dim); transition: transform .45s ease; }
+.lg2.flip .lg2-top { transform: rotate(180deg); }
+.lg2-bar { display: flex; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--line); }
+.lg2-bar .btn { flex: 1; min-height: 44px; }
+.lg.compact { width: 100%; max-width: min(520px, calc((50dvh - 248px) * 3.3)); min-width: 260px; padding: 0; }
+.lg.compact .lg-meta { margin-top: 4px; }
+.lg.compact .lg-meta > div { gap: 4px; }
+.lg.compact .lg-slotno { font-size: 11px; }
+.lg.compact .lg-st { font-size: 10px; padding: 1px 6px; }
+.lg.compact .lg-eye { min-height: 36px; font-size: 12px; }
+.lg.compact .lg-msg { margin: 6px 0; min-height: 18px; font-size: 13px; }
+.lg.compact .lg-go { min-height: 46px; font-size: 15px; }
+.lg.compact .lg-bottom { margin-top: 8px; padding-top: 8px; }
+.lg.compact .lg-bottom .btn { min-height: 36px; font-size: 13px; }
+.lg2 .lg-ask { position: absolute; }
