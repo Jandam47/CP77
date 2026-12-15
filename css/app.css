@@ -962,3 +962,9 @@ html.lg2-open .shell { visibility: hidden; }
 .cd-half.nostats.eotcol { grid-template-columns: auto 1fr auto !important; }
 .cd-half.nostats.eotcol > .cd-stats { display: flex; flex-direction: column; justify-content: flex-end; width: 70px; }
 .cd-half.nostats.eotcol > .cd-stats > div:not(.cd-eot) { display: none; }
+/* Randocall: rub skryté legendy – grafika karty, číslo legendy v černém štítku dole */
+.lg-back { background: #000 url("../assets/legend-back.jpg") center / cover no-repeat; border: 1px solid rgba(252, 232, 10, .6); box-shadow: none; justify-content: center; }
+.lg-back::before { display: none; }
+.lg-back b { display: none; }
+.lg-back i { min-width: 1.4em; padding: .12em .25em .06em; clip-path: polygon(0 0, 100% 0, 100% 72%, 80% 100%, 0 100%); background: #050607; color: var(--y);
+  font: 900 clamp(22px, 8vw, 40px) / 1 "Orbitron", "Rajdhani", sans-serif; text-align: center; text-shadow: 0 0 8px rgba(252, 232, 10, .8); outline: 2px solid var(--y); outline-offset: -4px; }
