@@ -106,7 +106,7 @@
       }).join("");
       const dice = mine.map(d => `<div class="cd-die${d.v % 2 ? " odd" : " even"}${d.owner !== side ? " stolen" : ""}${d.id === fresh ? " fresh" : ""}"
           data-id="${d.id}" role="button" tabindex="0" aria-label="d${d.t}, ${L("hodnota", "value")} ${d.v}${d.owner !== side ? L(", ukradená", ", stolen") : ""}">
-          <span class="cd-pe">${d.v % 2 ? L("LICHÁ", "ODD") : L("SUDÁ", "EVEN")}</span>${dieSVG(d.t, d.v)}${d.owner !== side ? '<span class="cd-st" title="${L("Ukradená soupeři", "Stolen from rival")}">⇄</span>' : ""}<span class="cd-dt" style="color:${COL[d.t]}">D${d.t}</span></div>`).join("");
+          <span class="cd-pe">${d.v % 2 ? L("LICHÁ", "ODD") : L("SUDÁ", "EVEN")}</span><img class="cd-3d" src="${new URL(`../assets/dice/d${d.t}-${d.v}.png`, SRC).href}" alt="${d.v}" draggable="false">${d.owner !== side ? '<span class="cd-st" title="${L("Ukradená soupeři", "Stolen from rival")}">⇄</span>' : ""}<span class="cd-dt" style="color:${COL[d.t]}">D${d.t}</span></div>`).join("");
       const hint = S.mode === "sim" ? L("Přetáhni kostku zleva sem a hoď", "Drag a die here from the left to roll") : L("Přetáhni kostku zleva sem a nastav hodnotu", "Drag a die here from the left and set its value");
       const tOn = T().on, act_ = tOn && T().cur === side, oppTurn = tOn && solo() && side === "me" && T().cur === "op";
       const eot = !tOn ? "" : oppTurn

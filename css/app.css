@@ -937,3 +937,10 @@ html.lg2-open .shell { visibility: hidden; }
 .cd-slot { position: relative; display: grid; place-items: center; }
 .cd-slot .cd-3d { width: 118%; height: 118%; object-fit: contain; pointer-events: none; user-select: none; -webkit-user-drag: none; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .6)); }
 .cd-slot .cd-lk { position: absolute; inset: 0; display: grid; place-items: center; font-size: 18px; filter: drop-shadow(0 0 3px #000); }
+/* CyberDice: hozené kostky na stole – 3D v klidu s padlým číslem */
+.cd-die .cd-3d { display: block; width: 118%; height: 118%; margin: -9%; object-fit: contain; pointer-events: none; user-select: none; -webkit-user-drag: none;
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .6)); }
+.cd-die.fresh .cd-3d { animation: cdpop .45s ease-out; }
+.cd-die.stolen .cd-3d { opacity: .8; filter: drop-shadow(0 0 0 transparent) drop-shadow(0 0 6px rgba(255, 46, 87, .7)); }
+@media (hover: hover) { .cd-die:hover .cd-3d { filter: brightness(1.25) drop-shadow(0 3px 5px rgba(0, 0, 0, .6)); } }
+@media (prefers-reduced-motion: reduce) { .cd-die.fresh .cd-3d { animation: none; } }

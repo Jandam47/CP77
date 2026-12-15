@@ -174,8 +174,8 @@ export function throwDie(host, n, value, color = "#FCE80A") {
   });
 }
 
-// statický obrázek kostky v klidu (pro zásobník vlevo) – sestavuje se jednou do assets/dice/d{n}.png
-export function still(n, color, px = 192) {
+// statický obrázek kostky v klidu – sestavuje se jednou: zásobník assets/dice/d{n}.png, hozená assets/dice/d{n}-{hodnota}.png
+export function still(n, color, px = 192, value = n, rest = false) {
   const renderer = new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(1); renderer.setSize(px, px);
   const scene = new Scene(), cam = new PerspectiveCamera(30, 1, .1, 50);
@@ -185,9 +185,10 @@ export function still(n, color, px = 192) {
   const L2 = new DirectionalLight(color, .9); L2.position.set(-4, -2, 3); scene.add(L2);
   const die = makeDie(n, color);
   die.grp.scale.setScalar(2.05);
-  // nejvyšší číslo vepředu, kostka lehce natočená, ať je vidět, že je 3D
-  const q = restFor(die.faces, n, 0);
-  const [ax, ay] = n === 4 ? [-.75, .8] : [-.38, .42]; // čtyřstěn víc natočit, jinak vypadá plochý
+  // dané číslo vepředu, kostka lehce natočená, ať je vidět, že je 3D
+  const q = restFor(die.faces, value, 0);
+  // zásobník: víc natočená (čtyřstěn ještě víc, jinak vypadá plochý); hozená: skoro čelem jako na konci hodu
+  const [ax, ay] = rest ? [-.16, .2] : n === 4 ? [-.75, .8] : [-.38, .42];
   die.grp.quaternion.copy(new Quaternion().setFromAxisAngle(V(1, 0, 0), ax).multiply(new Quaternion().setFromAxisAngle(V(0, 1, 0), ay)).multiply(q));
   scene.add(die.grp);
   renderer.render(scene, cam);
