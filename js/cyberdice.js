@@ -300,11 +300,16 @@
         drag.moved = true;
         ghost = document.createElement("div");
         ghost.className = "cd-ghost" + (S.flip && drag.side === "op" ? " rot" : "");
-        ghost.innerHTML = drag.src.querySelector(".cd-svg").outerHTML;
+        ghost.innerHTML = (drag.src.querySelector(".cd-3d, .cd-svg")?.outerHTML) || "";
+        drag.tilt = 0; drag.lx = e.clientX;
         document.body.append(ghost);
         drag.src.classList.add("dragging");
       }
       ghost.style.left = e.clientX + "px"; ghost.style.top = e.clientY + "px";
+      // kostka se pod prstem naklání ve směru pohybu a po zastavení se srovná
+      drag.tilt = Math.max(-28, Math.min(28, drag.tilt * .55 + (e.clientX - drag.lx) * 1.4)); drag.lx = e.clientX;
+      ghost.style.setProperty("--r", `${drag.tilt.toFixed(1)}deg`);
+      clearTimeout(drag.calm); drag.calm = setTimeout(() => { if (ghost) { drag && (drag.tilt = 0); ghost.style.setProperty("--r", "0deg"); } }, 90);
       mark(target(e.clientX, e.clientY));
     });
     root.addEventListener("pointerup", e => {
