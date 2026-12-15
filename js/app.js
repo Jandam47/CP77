@@ -834,6 +834,58 @@
     ov.querySelector("#lg1p").onclick = () => { store.set("legendsMode", 1); close(); viewLegends(); };
     ov.querySelector("#lgRot").onclick = () => { ov.classList.toggle("flip"); store.set("legendsFlip", ov.classList.contains("flip")); };
   }
+  // 3D hod šestistěnnou kostkou se štítky na stěnách; vrátí štítek stěny, která padla nahoru
+  function throwD6(host, labels) {
+    return new Promise(resolve => {
+      const ov = document.createElement("div");
+      ov.className = "lg-dice";
+      const rnd = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
+      // zamíchat štítky na stěny, výsledek = náhodná stěna
+      const lab = labels.slice();
+      for (let i = lab.length - 1; i > 0; i--) { const j = rnd(i + 1); [lab[i], lab[j]] = [lab[j], lab[i]]; }
+      const pos = ["f1", "f6", "f3", "f4", "f5", "f2"], fi = rnd(6), final = lab[fi];
+      ov.innerHTML = `<div class="cd3"><div class="cd3-sh"></div><div class="cd3-mv"><div class="cd3-c">
+        ${pos.map((c, i) => `<div class="cd3-f num ${c}"><b>${lab[i]}</b></div>`).join("")}</div></div></div>
+        <p class="lg-dice-t">Hod kostkou…</p>`;
+      host.append(ov);
+      const st = ov.querySelector(".cd3"), mv = st.querySelector(".cd3-mv"), cube = st.querySelector(".cd3-c"), sh = st.querySelector(".cd3-sh");
+      // natočení, při kterém je daná stěna vepředu
+      const END = { f1: [0, 0], f6: [0, 180], f3: [0, -90], f4: [0, 90], f5: [-90, 0], f2: [90, 0] };
+      const [ex, ey] = END[pos[fi]], sx = rnd(2) ? -1 : 1;
+      const rx = ex + 360 * (2 + rnd(2)) * (rnd(2) ? -1 : 1), ry = ey + 360 * (2 + rnd(2)) * sx, rz = rnd(31) - 15;
+      const dur = matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 1500, from = sx * -170;
+      mv.animate([
+        { transform: `translate(${from}px,-150px) rotate(${-sx * 40}deg)` },
+        { transform: `translate(${from * .45}px,0) rotate(${-sx * 20}deg)`, offset: .3, easing: "ease-out" },
+        { transform: `translate(${from * .25}px,-60px) rotate(${-sx * 10}deg)`, offset: .48, easing: "ease-in" },
+        { transform: `translate(${from * .08}px,0) rotate(${rz / 2}deg)`, offset: .66, easing: "ease-out" },
+        { transform: `translate(${from * .03}px,-18px) rotate(${rz}deg)`, offset: .78, easing: "ease-in" },
+        { transform: `translate(0,0) rotate(${rz}deg)`, offset: .88 },
+        { transform: `translate(0,0) rotate(${rz}deg)` },
+      ], { duration: dur, fill: "forwards" });
+      cube.animate([
+        { transform: `rotateX(${rx + 140}deg) rotateY(${ry - 260 * sx}deg)` },
+        { transform: `rotateX(${rx + 30}deg) rotateY(${ry - 60 * sx}deg)`, offset: .66 },
+        { transform: `rotateX(${rx}deg) rotateY(${ry}deg)`, offset: .9, easing: "cubic-bezier(.2,.7,.3,1)" },
+        { transform: `rotateX(${rx}deg) rotateY(${ry}deg)` },
+      ], { duration: dur, easing: "cubic-bezier(.3,.1,.3,1)", fill: "forwards" });
+      sh.animate([{ opacity: 0, transform: `translateX(${from}px) scale(.4)` }, { opacity: .7, transform: `translateX(${from * .45}px) scale(1)`, offset: .3 },
+        { opacity: .45, transform: `translateX(${from * .25}px) scale(.7)`, offset: .48 }, { opacity: .8, transform: "translateX(0) scale(1)", offset: .88 }, { opacity: .8, transform: "none" }],
+        { duration: dur, fill: "forwards" });
+      [.3, .66, .88].forEach(o => setTimeout(() => navigator.vibrate?.(o < .5 ? 25 : 12), dur * o));
+      let ended = false;
+      const fin = () => {
+        if (ended) return; ended = true;
+        st.getAnimations({ subtree: true }).forEach(a => a.finish());
+        st.classList.add("done"); ov.querySelector(".lg-dice-t").innerHTML = `Padla <b>legenda ${final}</b>`;
+        navigator.vibrate?.([20, 40, 30]);
+        setTimeout(() => { ov.remove(); resolve(final); }, 1100);
+      };
+      const timer = setTimeout(fin, dur);
+      ov.onclick = () => { clearTimeout(timer); fin(); }; // ťuknutí přeskočí animaci
+    });
+  }
+
   // jedna sada tří legend; key = kam se ukládá stav, host = kam se vkládá dotaz na prohození
   function legendsUI(root, key, host) {
     // sloty jsou pevné (stav ready/spent drží slot), legenda n se při prohození přestěhuje do jiného slotu
@@ -913,14 +965,11 @@
     }
 
     async function roll() {
-      const H = hidden(); busy = true;
-      const win = H[rnd(H.length)];
-      if (H.length > 1) { // krátké „ruletové“ projetí skrytých slotů
-        let k = rnd(H.length);
-        const steps = 10 + rnd(H.length) + H.length * 2;
-        for (let n = 0; n < steps; n++) { rolling = H[k % H.length]; draw(); navigator.vibrate?.(8); await sleep(70 + n * 14); k++; }
-        while (rolling !== win) { rolling = H[k % H.length]; draw(); await sleep(70 + steps * 14); k++; }
-      }
+      const H = hidden(); busy = true; draw();
+      // kostka d6: stěny rozdělené rovným dílem mezi skryté legendy (3 skryté = 1,1,2,2,3,3; 2 skryté např. 1,1,1,3,3,3)
+      const labels = Array.from({ length: 6 }, (_, k) => L[H[Math.floor(k * H.length / 6)]].n);
+      const n = await throwD6(host, labels);
+      const win = H.find(i => L[i].n === n);
       rolling = null; picked = win; busy = false;
       if (target !== null && win !== target && L[win].spent !== L[target].spent) return ask(win);
       reveal(win);
