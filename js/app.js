@@ -822,16 +822,48 @@
       <div class="lg" id="lg"></div>`;
     const root = document.getElementById("lg");
 
-    function draw() {
+    // animace (Web Animations): přesun karty mezi sloty, otočení na bok (spent) a otočení lícem (reveal)
+    const slotEl = i => root.querySelector(`.lg-slot[data-i="${i}"]`);
+    const deg = spent => spent ? 90 : 0;
+    const quiet = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function animate(a) {
+      if (!a || quiet) return 0;
+      let dur = 0;
+      for (const m of a.moves || []) { // m = {from, to, wasSpent}: karta teď ve slotu „to“ přiletí ze slotu „from“
+        const el = slotEl(m.to), fr = slotEl(m.from)?.getBoundingClientRect(), tr = el?.getBoundingClientRect();
+        if (!el || !fr || !tr) continue;
+        const dx = fr.left - tr.left, mv = el.querySelector(".lg-mv"), card = el.querySelector(".lg-card");
+        const lift = m.up ? -34 : 26;
+        el.style.zIndex = m.up ? 3 : 2;
+        mv.animate([{ transform: `translate(${dx}px,0)` }, { transform: `translate(${dx / 2}px,${lift}px) scale(${m.up ? 1.14 : .94})`, offset: .5 }, { transform: "none" }],
+          { duration: 720, easing: "cubic-bezier(.45,0,.25,1)" }).onfinish = () => { el.style.zIndex = ""; };
+        card.animate([{ transform: `rotate(${deg(m.wasSpent)}deg)` }, { transform: `rotate(${deg(L[m.to].spent)}deg)` }], { duration: 720, easing: "ease-in-out" });
+        dur = 720;
+      }
+      for (const r of a.rot || []) { // klepnutí: ready ↔ spent
+        slotEl(r)?.querySelector(".lg-card")?.animate([{ transform: `rotate(${deg(!L[r].spent)}deg)` }, { transform: `rotate(${deg(L[r].spent)}deg)` }],
+          { duration: 380, easing: "cubic-bezier(.3,1.4,.5,1)" });
+      }
+      if (a.flip != null) { // otočení lícem nahoru / zpět
+        const el = slotEl(a.flip), inn = el?.querySelector(".lg-in"), on = L[a.flip].shown;
+        inn?.animate([{ transform: `rotateY(${on ? 0 : 180}deg)` }, { transform: `rotateY(${on ? 90 : 90}deg) scale(1.15)`, offset: .5 }, { transform: `rotateY(${on ? 180 : 0}deg)` }],
+          { duration: 700, easing: "cubic-bezier(.4,0,.3,1)" });
+        if (on) el?.querySelector(".lg-mv")?.animate([{ filter: "none" }, { filter: "drop-shadow(0 0 18px rgba(0,229,255,.9))", offset: .6 }, { filter: "none" }], { duration: 1100 });
+        dur = Math.max(dur, 700);
+      }
+      return dur;
+    }
+
+    function draw(a) {
       const H = hidden();
       root.innerHTML = `<div class="lg-row">${L.map((l, i) => `
         <div class="lg-slot${mode === "target" && !l.shown ? " pick" : ""}${rolling === i ? " roll" : ""}${picked === i ? " won" : ""}${target === i && mode !== "target" ? " aim" : ""}" data-i="${i}">
-          <button class="lg-card${l.spent ? " spent" : ""}${l.shown ? " shown" : ""}" type="button" data-card="${i}" aria-label="Slot ${i + 1}, legenda ${l.n}: ${l.shown ? "odhalená" : "skrytá"}, ${st(l)}">
+          <div class="lg-mv"><button class="lg-card${l.spent ? " spent" : ""}${l.shown ? " shown" : ""}" type="button" data-card="${i}" aria-label="Slot ${i + 1}, legenda ${l.n}: ${l.shown ? "odhalená" : "skrytá"}, ${st(l)}">
             <span class="lg-in">
               <span class="lg-face lg-back"><b>LEGENDA</b><i>${l.n}</i></span>
               <span class="lg-face lg-front"><b>REVEALED</b><i>${l.n}</i><b>LEGENDA</b></span>
             </span>
-          </button>
+          </button></div>
         </div>`).join("")}</div>
         <div class="lg-row lg-meta">${L.map((l, i) => `<div>
           <span class="lg-slotno">SLOT ${i + 1}</span>
@@ -844,6 +876,7 @@
           <button class="btn ghost" type="button" id="lgUndo" ${undo && !busy ? "" : "disabled"}>↶ Zpět</button>
           <button class="btn ghost" type="button" id="lgReset" ${busy ? "disabled" : ""}>Reset</button>
         </div>`;
+      return animate(a);
     }
     function msg() {
       const H = hidden();
@@ -878,15 +911,20 @@
         <div class="lg-ctrl"><button class="btn" type="button" data-a="1">Prohodit</button><button class="btn ghost" type="button" data-a="0">Nechat</button></div></div>`;
       box.onclick = e => {
         const b = e.target.closest("[data-a]"); if (!b) return;
-        let at = win;
-        if (b.dataset.a === "1") { const t = L[win].n; L[win].n = L[target].n; L[target].n = t; at = target; }
-        box.remove(); reveal(at);
+        box.remove();
+        if (b.dataset.a !== "1") return reveal(win);
+        // prohození: vylosovaná legenda letí nahoře do označeného slotu, druhá dole na její místo, pak se otočí
+        const t = L[win].n; L[win].n = L[target].n; L[target].n = t;
+        mode = "idle"; busy = true; picked = null;
+        const d = draw({ moves: [{ from: win, to: target, wasSpent: L[win].spent, up: true }, { from: target, to: win, wasSpent: L[target].spent }] });
+        navigator.vibrate?.(20);
+        setTimeout(() => { busy = false; reveal(target); }, d + 120);
       };
       document.body.append(box);
       addEventListener("hashchange", () => box.remove(), { once: true });
     }
     function reveal(i) {
-      mode = "idle"; picked = i; L[i].shown = true; save(); draw();
+      mode = "idle"; picked = i; L[i].shown = true; save(); draw({ flip: i });
       navigator.vibrate?.([40, 30, 80]);
     }
 
@@ -898,8 +936,8 @@
         const i = +sl.dataset.i; if (L[i].shown) return;
         target = i; mode = "idle"; snap(); roll(); return;
       }
-      if (c) { snap(); const i = +c.dataset.card; L[i].spent = !L[i].spent; picked = null; target = null; save(); draw(); return; }
-      if (eye) { snap(); const i = +eye.dataset.eye; L[i].shown = !L[i].shown; picked = null; target = null; save(); draw(); return; }
+      if (c) { snap(); const i = +c.dataset.card; L[i].spent = !L[i].spent; picked = null; target = null; save(); draw({ rot: [i] }); return; }
+      if (eye) { snap(); const i = +eye.dataset.eye; L[i].shown = !L[i].shown; picked = null; target = null; save(); draw({ flip: i }); return; }
       const id = e.target.id;
       if (id === "lgGo") {
         const H = hidden(); picked = null;
