@@ -264,7 +264,7 @@
       ring(d.side, d.t, {
         value: d.v,
         onPick: (v, rolled) => act(d.side, `d${d.t}: ${d.v} → ${v}${rolled ? L(" (přehozeno)", " (rerolled)") : ""}`, () => { d.v = v; fresh = d.id; }),
-        onRemove: () => act(d.side, `d${d.t} (${d.v}) ${L("vrácena do zásobníku", "returned to tray")}`, () => { S.dice = S.dice.filter(x => x !== d); }),
+        onRemove: T().on ? null : () => act(d.side, `d${d.t} (${d.v}) ${L("vrácena do zásobníku", "returned to tray")}`, () => { S.dice = S.dice.filter(x => x !== d); }),
       });
     }
 
@@ -325,6 +325,8 @@
         if (v === d.v) { navigator.vibrate?.([10, 30, 10]); return; }
         act(d.side, `d${d.t}: ${d.v} → ${v} (${tg.d > 0 ? "+1" : "−1"})`, () => { d.v = v; fresh = d.id; }); navigator.vibrate?.(15); return;
       }
+      // v režimu tahů se kostka do zásobníku nevrací (zablokovalo by to tah) – jen tlačítkem Zpět
+      if (tg.zone === "tray" && T().on) return toast(L("V režimu tahů kostku nelze vrátit do zásobníku – použij ↶ Zpět.", "In turn mode a die can't go back to the tray – use ↶ Undo."));
       if (tg.zone === "tray") return act(d.side, `d${d.t} (${d.v}) ${L("vrácena do zásobníku", "returned to tray")}`, () => { S.dice = S.dice.filter(x => x !== d); });
       if (tg.side !== d.side) {
         act(tg.side, `d${d.t} (${d.v}) ${d.owner === tg.side ? L("vzata zpět", "taken back") : L("ukradena", "stolen")}`, () => { d.side = tg.side; fresh = d.id; });
