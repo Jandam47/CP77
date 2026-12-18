@@ -838,8 +838,8 @@
         <li><b>Ready all</b> – odtapne všechny legendy${pro ? " i eddies" : ""}.</li>
         ${pro ? `<li><b>+ EURO / DOLLAR</b> – prodáš kartu za eddie. <b>Podržením</b> vrátíš posledního. Klepnutí na eddie = tap / odtap.</li>
         <li><b>RANDOM CALL</b> – nejdřív zaplatíš: klepneš na ready legendu nebo eddie a ta se tapne. Když zbývá jediný volný zdroj, zaplatím za tebe já.
-          Pak se losuje: 3 skryté = kostka, 2 skryté = mince, 1 skrytá se odhalí rovnou. Když vylosovaná legenda leží jinak (ready/spent) než slot, který chceš otočit, nabídnu prohození.</li>`
-        : `<li><b>🎲 Náhodný reveal</b> – losuje mezi skrytými legendami (kostka / mince). Když vylosovaná leží jinak než slot, který chceš otočit, nabídnu prohození.</li>`}
+          Když jsou skryté legendy ready i spent, zeptám se, jakou chceš callnout. Pak se losuje: 3 skryté = kostka, 2 skryté = mince, 1 skrytá se odhalí rovnou. Když vylosovaná leží jinak, než jsi chtěl, přesunu ji do slotu s tím stavem.</li>`
+        : `<li><b>🎲 Náhodný reveal</b> – když jsou skryté legendy ready i spent, zeptám se, jakou chceš callnout. Pak losuje kostka / mince a vylosovanou případně přesunu do slotu s požadovaným stavem.</li>`}
         <li><b>((•)) Ovládání</b> – Zpět, Reset, Ověřitelný hod, Záznamy hodů a přepnutí Pro / Simple.</li>
         <li><b>👥 2 hráči</b> – rozdělí obrazovku pro dva, horní půlka je otočená k soupeři.</li>
       </ul>
@@ -1007,6 +1007,7 @@
     let E = store.get(key + "Ed", []); if (!Array.isArray(E)) E = [];
     const pro = () => store.get("legendsPro", true);
     const solo = host === document.body;
+    let want = null; // požadovaný stav vylosované legendy: false = ready, true = spent, null = je to jedno
     let undo = null, mode = "idle", picked = null, target = null, rolling = null, busy = false, paid = false, lpFired = false, autoPay = null, dragDone = false;
     const save = () => { store.set(key, L); store.set(key + "Ed", E); };
     const rnd = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
@@ -1099,7 +1100,7 @@
     function msg() {
       const H = hidden();
       const x = pro() ? ` <button class="lg-x" type="button" data-act="lgCancel">Zrušit</button>` : "";
-      if (mode === "pay" || mode === "auto") return "&nbsp;"; // otázka je v bublině u tlačítka
+      if (mode === "pay" || mode === "auto" || mode === "choose") return "&nbsp;"; // otázka je v bublině / okně
       if (mode === "target") return `<b>Klepni na slot, který chceš otočit.</b>${x}`;
       if (mode === "ask") return "";
       if (rolling !== null) return "Losuju…";
@@ -1123,41 +1124,21 @@
       const n = coin ? await flipCoin(host, opts, forced) : await throwD6(host, opts, forced);
       const win = H.find(i => L[i].n === n);
       rolling = null; picked = win; busy = false;
-      if (target !== null && win !== target && L[win].spent !== L[target].spent) return ask(win);
+      // vylosovaná leží jinak, než jsi chtěl → přesune se do (prvního) skrytého slotu s požadovaným stavem
+      const j = want == null || L[win].spent === want ? -1 : H.find(i => i !== win && L[i].spent === want) ?? -1;
+      if (j >= 0) return swapInto(win, j);
       reveal(win);
     }
-    function ask(win) {
-      mode = "ask"; draw();
-      const box = document.createElement("div");
-      box.className = "lg-ask";
-      // mini ukázka prohození: dvě karty si v smyčce vyměňují místa (spent = na boku)
-      const mini = (i, cls) => `<span class="lg-mini ${cls}"><span class="lg-mc${L[i].spent ? " sp" : ""}"><i>${L[i].n}</i></span></span>`;
-      const lo = Math.min(win, target), hi = Math.max(win, target);
-      box.innerHTML = `<div class="lg-ask-in">
-        <p class="lg-ask-t" data-t="Vylosována legenda ${L[win].n}">Vylosována legenda ${L[win].n}</p>
-        <div class="lg-swap">${mini(lo, "a")}<span class="lg-swap-ar">⇄</span>${mini(hi, "b")}</div>
-        <div class="lg-swaplab"><span>slot ${lo + 1}</span><span>slot ${hi + 1}</span></div>
-        <p>Legenda ${L[win].n} je ve slotu ${win + 1} <b>${st(L[win])}</b>, ale chtěl jsi otočit slot ${target + 1}, který je <b>${st(L[target])}</b>.</p>
-        <p>Prohodit legendy ${L[win].n} a ${L[target].n}? Legenda ${L[win].n} půjde do slotu ${target + 1} (${st(L[target])}) a odhalí se tam.</p>
-        <div class="lg-ctrl"><button class="btn" type="button" data-a="1">Prohodit</button><button class="btn ghost" type="button" data-a="0">Nechat</button></div></div>`;
-      box.onclick = async e => {
-        const b = e.target.closest("[data-a]"); if (!b || box.classList.contains("out")) return;
-        box.classList.add("out"); // zavření: panel se stáhne do čáry
-        await sleep(matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 260);
-        box.remove();
-        if (b.dataset.a !== "1") return reveal(win);
-        // prohození: vylosovaná legenda letí nahoře do označeného slotu, druhá dole na její místo, pak se otočí
-        const t = L[win].n; L[win].n = L[target].n; L[target].n = t;
-        mode = "idle"; busy = true; picked = null;
-        const d = draw({ moves: [{ from: win, to: target, wasSpent: L[win].spent, up: true }, { from: target, to: win, wasSpent: L[target].spent }] });
-        navigator.vibrate?.(20);
-        setTimeout(() => { busy = false; reveal(target); }, d + 120);
-      };
-      host.append(box);
-      addEventListener("hashchange", () => box.remove(), { once: true });
+    function swapInto(win, j) {
+      note = `Legenda <b>${L[win].n}</b> leží ${st(L[win])} – přesouvám ji do slotu <b>${j + 1}</b> (${st(L[j])}).`;
+      const t = L[win].n; L[win].n = L[j].n; L[j].n = t;
+      mode = "idle"; busy = true; picked = null; target = j;
+      const d = draw({ moves: [{ from: win, to: j, wasSpent: L[win].spent, up: true }, { from: j, to: win, wasSpent: L[j].spent }] });
+      navigator.vibrate?.(20);
+      setTimeout(() => { busy = false; target = null; reveal(j); }, d + 450);
     }
     function reveal(i) {
-      mode = "idle"; picked = i; paid = false; L[i].shown = true; save(); draw({ flip: i });
+      mode = "idle"; picked = i; paid = false; want = null; L[i].shown = true; save(); draw({ flip: i });
       navigator.vibrate?.([40, 30, 80]);
     }
 
@@ -1166,8 +1147,33 @@
       const H = hidden(); picked = null;
       if (H.length === 1) { target = H[0]; flowSnap(); reveal(H[0]); return; } // jediná skrytá → bez losování
       // všechny skryté ve stejném stavu (jen ready / jen spent) → není co prohazovat, losuje se hned
-      if (H.every(i => L[i].spent === L[H[0]].spent)) { target = null; flowSnap(); roll(); return; }
-      mode = "target"; target = null; draw();
+      if (H.every(i => L[i].spent === L[H[0]].spent)) { want = null; target = null; flowSnap(); roll(); return; }
+      chooseState();
+    }
+    // otázka: call ready, nebo spent legendu? (grafika: karta rovně / na boku)
+    function chooseState() {
+      const H = hidden(), nR = H.filter(i => !L[i].spent).length, nS = H.length - nR;
+      const cnt = n => `${n} ${n === 1 ? "skrytá" : "skryté"}`;
+      mode = "choose"; draw();
+      const box = document.createElement("div");
+      box.className = "lg-ask lg-choose";
+      box.innerHTML = `<div class="lg-ask-in">
+        <div class="lg-ch-head">${BOT_SVG}<div><p class="lg-ask-t" data-t="Ready, nebo spent?">Ready, nebo spent?</p><p class="lg-ch-sub">Jakou legendu chceš callnout?</p></div></div>
+        <div class="lg-ch">
+          <button class="lg-ch-o r" type="button" data-s="0"><span class="lg-ch-slot"><span class="lg-ch-card"><i>?</i></span></span><b>READY</b><small>${cnt(nR)}</small></button>
+          <button class="lg-ch-o s" type="button" data-s="1"><span class="lg-ch-slot"><span class="lg-ch-card sp"><i>?</i></span></span><b>SPENT</b><small>${cnt(nS)}</small></button>
+        </div>
+        <button class="lg-x" type="button" data-s="x">Zrušit</button></div>`;
+      box.onclick = async e => {
+        const b = e.target.closest("[data-s]"); if (!b || box.classList.contains("out")) return;
+        box.classList.add("out");
+        await sleep(quiet ? 0 : 260);
+        box.remove();
+        if (b.dataset.s === "x") { mode = "idle"; paid = false; draw(); return; }
+        want = b.dataset.s === "1"; mode = "idle"; target = null; flowSnap(); roll();
+      };
+      host.append(box);
+      addEventListener("hashchange", () => box.remove(), { once: true });
     }
     // zaplacení: vybraná karta se tapne (spent) a pokračuje se losováním
     function pay(kind, i) {
@@ -1309,7 +1315,7 @@
     root.addEventListener("contextmenu", e => { if (e.target.closest('[data-act="edAdd"]')) e.preventDefault(); });
 
     root.onclick = e => {
-      if (busy || mode === "ask") return;
+      if (busy || mode === "ask" || mode === "choose") return;
       const c = e.target.closest("[data-card]"), eye = e.target.closest("[data-eye]"), ed = e.target.closest("[data-ed]");
       const act = e.target.closest("[data-act]")?.dataset.act;
       if (act === "lgCancel") { mode = "idle"; target = null; draw(); return; }

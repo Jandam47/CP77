@@ -1202,3 +1202,26 @@ html.lg2-open .shell { visibility: hidden; }
 .lg-info.in .lg-info-in .bot { width: 44px; height: 50px; }
 .lg-ibtn { left: auto; right: -6px; color: var(--y); box-shadow: inset 0 0 0 1px var(--y); }
 @media (prefers-reduced-motion: reduce) { .lg-info-in, .lg-bub.auto .bot-arm { animation: none; } }
+/* Randocall: otázka „Ready, nebo spent?“ s grafikou karty rovně / na boku */
+.lg-choose .lg-ask-in { max-width: 340px; text-align: center; }
+.lg-ch-head { display: flex; align-items: center; gap: 10px; text-align: left; margin-bottom: 10px; }
+.lg-ch-head .bot { width: 48px; height: 54px; }
+.lg-ch-head .lg-ask-t { margin: 0; }
+.lg-ch-sub { margin: 2px 0 0 !important; font-size: 14px; color: var(--mute); }
+.lg-ch { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.lg-ch-o { all: unset; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 6px 10px; border-radius: 12px;
+  background: rgba(255, 255, 255, .03); box-shadow: inset 0 0 0 1.5px var(--oc); transition: transform .12s, background .2s; -webkit-tap-highlight-color: transparent; }
+.lg-ch-o:active { transform: scale(.95); background: rgba(255, 255, 255, .08); }
+.lg-ch-o.r { --oc: var(--c); } .lg-ch-o.s { --oc: var(--mute); }
+.lg-ch-o b { font-size: 18px; letter-spacing: .14em; color: var(--oc); }
+.lg-ch-o.s b { color: var(--txt); }
+.lg-ch-o small { font-size: 12px; color: var(--mute); }
+.lg-ch-slot { width: 74px; height: 74px; display: grid; place-items: center; }
+.lg-ch-card { width: 46px; height: 64px; border-radius: 6px; display: grid; place-items: center; background: #000 url("../assets/legend-back.jpg") center / cover;
+  box-shadow: 0 0 0 1.5px var(--oc), 0 0 14px rgba(0, 229, 255, .25); animation: chWobble 2.4s ease-in-out infinite; }
+.lg-ch-card.sp { rotate: 90deg; filter: brightness(.75); box-shadow: 0 0 0 1.5px var(--oc); animation-delay: -1.2s; }
+.lg-ch-card i { font: 900 22px/1 "Orbitron", "Rajdhani", sans-serif; font-style: normal; color: var(--y); background: #050607; padding: 2px 6px; box-shadow: 0 0 0 1px var(--y); }
+.lg-ch-card.sp i { rotate: -90deg; }
+.lg-choose .lg-x { margin: 0; }
+@keyframes chWobble { 50% { translate: 0 -3px; } }
+@media (prefers-reduced-motion: reduce) { .lg-ch-card { animation: none; } }
