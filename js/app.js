@@ -872,7 +872,11 @@
     <rect x="12.5" y="8.5" width="10" height="9" rx="1" fill="currentColor" opacity=".35"/>
     ${[[14, 22], [17.5, 22], [21, 22], [14, 26], [17.5, 26], [21, 26], [14, 30], [17.5, 30], [21, 30]].map(([x, y]) => `<rect x="${x - 1.2}" y="${y - 1.2}" width="2.4" height="2.4" fill="currentColor"/>`).join("")}
     <path d="M25 39a8 8 0 0 0 8-8M25 44a13 13 0 0 0 13-13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="25" cy="34" r="2.6" fill="currentColor"/></svg>`;
-  function callBar(hidden, on, off, pro) {
+  // prompt = { t, k }: otázka „Čím platíš?“ se ukáže přímo v tlačítku (bublina zakrývala eddies)
+  function callBar(hidden, on, off, pro, prompt = null) {
+    if (prompt) return `<button class="callbar on ask" type="button" data-act="lgGo" aria-label="${prompt.t}">
+      <span class="cb-icon">${BOT_SVG}</span>
+      <span class="cb-main"><span class="cb-top">HOLO · PLATBA</span><span class="cb-sel">${prompt.t}</span><span class="cb-keys">${prompt.k}</span></span></button>`;
     return `<button class="callbar${on ? " on" : ""}" type="button" data-act="lgGo" aria-label="Random Call${pro ? " – klepni, podržením bez placení" : ""}" ${off ? "disabled" : ""}>
       <span class="cb-icon">${HOLO_SVG}<b class="cb-n">${hidden}</b></span>
       <span class="cb-main">
@@ -1128,10 +1132,12 @@
         </div>` : ""}
         <div class="lg-msg">${msg()}</div>
         <div class="lg-callrow">
-          ${callBar(H.length, mode === "pay" || mode === "choose" || mode === "auto", !H.length || busy, pro())}
-          ${mode === "auto" && autoPay ? `<div class="lg-bub auto" role="status">${BOT_SVG}<div class="bub-tx"><b>Platím za tebe</b>
+          ${callBar(H.length, mode === "pay" || mode === "choose" || mode === "auto", !H.length || busy, pro(),
+            mode === "pay" ? { t: "ČÍM PLATÍŠ?", k: `Klepni na ready kartu <span class="lg-x" role="button" data-act="lgCancel">Zrušit</span>` }
+              : mode === "auto" && autoPay ? { t: "PLATÍM ZA TEBE", k: `Jediný volný zdroj – ${autoPay[0] === "L" ? `legenda ${L[autoPay[1]].n}` : `eddie ${autoPay[1] + 1}`}` } : null)}
+          ${false && mode === "auto" && autoPay ? `<div class="lg-bub auto" role="status">${BOT_SVG}<div class="bub-tx"><b>Platím za tebe</b>
             <span>Zbývá jediný volný zdroj – ${autoPay[0] === "L" ? `legenda ${L[autoPay[1]].n}` : `eddie ${autoPay[1] + 1}`}. Tapnu ho.</span></div></div>` : ""}
-          ${mode === "pay" ? `<div class="lg-bub" role="dialog" aria-label="Čím platíš?">${BOT_SVG}<div class="bub-tx"><b>Čím platíš?</b>
+          ${false ? `<div class="lg-bub" role="dialog" aria-label="Čím platíš?">${BOT_SVG}<div class="bub-tx"><b>Čím platíš?</b>
             <span>Klepni na ready legendu nebo eddie – tapne se.</span><button class="lg-x" type="button" data-act="lgCancel">Zrušit</button></div></div>` : ""}
         </div>
         ${solo ? "" : `<button class="lg-mbtn" type="button" data-act="lgMenu" aria-label="Ovládání">${TAP_SVG}</button>

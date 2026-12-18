@@ -1305,3 +1305,18 @@ html.lg2-open .shell { visibility: hidden; }
 .lg.compact .cb-n { font-size: 24px; } .lg.compact .cb-sel { font-size: 18px; padding: 5px 10px; } .lg.compact .lg-callrow { margin-top: 2px; }
 .lg.compact .cb-top, .lg.compact .cb-keys { font-size: 10.5px; }
 @media (prefers-reduced-motion: reduce) { .callbar.on .cb-sel, .callbar.on .cb-icon svg, .callbar.pop, .callbar.pop .cb-sel { animation: none; } }
+/* bublina „Čím platíš?“ vyjede POD tlačítkem, ať nezakrývá eddies */
+.lg-callrow .lg-bub { top: calc(100% + 12px); bottom: auto; transform-origin: 50% -40px; }
+.lg-callrow .lg-bub::after { bottom: auto; top: -9px; border-right: 0; border-bottom: 0; border-left: 1.5px solid var(--y); border-top: 1.5px solid var(--y); }
+.lg-callrow .lg-bub.auto::after { border-color: #30a46c; }
+/* ve 2 hráčích je otázka přímo v tlačítku */
+.callbar.ask .cb-icon .bot { width: 46px; height: 52px; }
+.lg.compact .callbar.ask .cb-icon .bot { width: 38px; height: 42px; }
+.callbar.ask .cb-sel { background: var(--y); box-shadow: 0 0 18px rgba(252, 232, 10, .5); }
+.callbar.ask .cb-keys { justify-content: flex-start; color: var(--txt); letter-spacing: .02em; gap: 8px; align-items: center; }
+.callbar.ask .lg-x { margin: 0; }
+.callbar.ask .cb-icon .bot { animation: botPop .45s cubic-bezier(.2, 1.5, .4, 1) both; }
+.callbar.ask .cb-sel { animation: askIn .35s ease-out both, cbOn 1s ease-in-out .35s infinite; }
+@keyframes botPop { from { transform: translateY(30px) scale(.3); opacity: 0; } }
+@keyframes askIn { from { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); } }
+@media (prefers-reduced-motion: reduce) { .callbar.ask .cb-icon .bot, .callbar.ask .cb-sel { animation: none; } }
