@@ -1096,7 +1096,7 @@ html.lg2-open .shell { visibility: hidden; }
 .ed-empty { width: 100%; text-align: center; font-size: 11px; letter-spacing: .3em; color: var(--mute); opacity: .7; }
 .ed { all: unset; position: relative; flex: 0 1 42px; min-width: 12px; height: 54px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .ed-c { position: absolute; left: 2px; top: 6px; width: 30px; height: 42px; border-radius: 4px; display: grid; place-items: center; transition: transform .3s;
-  background: #000 url("../assets/legend-back.jpg") center / cover; box-shadow: 0 0 0 1px var(--y), 2px 3px 6px rgba(0, 0, 0, .7); }
+  background: #FCE80A url("../assets/eddie-back.jpg") center / cover; box-shadow: 0 0 0 1px #050607, 2px 3px 6px rgba(0, 0, 0, .7); }
 .ed-c b { font: 900 11px/1 "Orbitron", "Rajdhani", sans-serif; color: var(--y); background: #050607; padding: 2px 3px; box-shadow: 0 0 0 1px var(--y); }
 .ed.spent .ed-c { transform: rotate(90deg); filter: brightness(.6); }
 .ed.pick .ed-c, .lg-slot.pay .lg-card:not(.spent) { animation: lgPayPulse 1s ease-in-out infinite; }
