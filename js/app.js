@@ -811,12 +811,13 @@
   function viewLegends() {
     document.querySelector(".lg2")?.remove();
     if (store.get("legendsMode", 1) === 2) return legends2();
-    $view.innerHTML = `<div class="lg-bgimg" aria-hidden="true"></div><div class="lg-head"><button class="btn lg-rall" type="button" id="lgRall">Ready all</button>
+    $view.innerHTML = `<div class="lg-bgimg" aria-hidden="true"></div><div class="lg-page"><div class="lg-head">
+        <button class="rb rb-rall" type="button" id="lgRall" aria-label="Ready all – odtapnout vše">${ringBtn("READY", "ALL", "rall")}</button>
         <span class="lg-hbtns"><button class="btn ghost lg-ctl" type="button" id="lgInfo" aria-label="Informace">${INFO_SVG}</button>
         <button class="btn ghost lg-ctl" type="button" id="lgCtl" aria-label="Ovládání">${TAP_SVG}</button>
         <button class="btn ghost lg-2p" type="button" id="lg2p">👥 2 hráči</button></span></div>
       <h1 class="sr-only">Randocall</h1>
-      <div class="lg" id="lg"></div>`;
+      <div class="lg" id="lg"></div></div>`;
     const ui = legendsUI(document.getElementById("lg"), "legends", document.body, { rerender: viewLegends });
     document.getElementById("lg2p").onclick = () => { store.set("legendsMode", 2); legends2(); };
     document.getElementById("lgCtl").onclick = () => ui.menu();
@@ -868,7 +869,9 @@
   let rbSeq = 0;
   function ringBtn(top, bottom, center) {
     const id = `rb${++rbSeq}`;
-    const mid = center === "d6"
+    const mid = center === "rall"
+      ? `<path class="rb-ico" d="M38.5 47a12 12 0 0 1 21-5.5M61.5 53a12 12 0 0 1-21 5.5"/><path class="rb-ico" d="M60.5 35.5v6.5h-6.5M39.5 64.5v-6.5h6.5"/>`
+      : center === "d6"
       ? `<rect class="rb-d6" x="38" y="38" width="24" height="24" rx="4"/>${[[44, 44], [56, 44], [50, 50], [44, 56], [56, 56]].map(([x, y]) => `<circle class="rb-pip" cx="${x}" cy="${y}" r="2.3"/>`).join("")}`
       : `<path class="rb-plus" d="M50 38v24M38 50h24"/>`;
     return `<svg class="rb-svg" viewBox="0 0 100 100" aria-hidden="true"><defs>

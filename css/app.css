@@ -1251,3 +1251,11 @@ html.lg2-open .shell { visibility: hidden; }
 .lg-dice .cd3d { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
 .lg-coinov.gl .lg-dice-t { position: relative; z-index: 2; margin-top: calc(clamp(96px, 30vmin, 150px) + 120px); }
 .lg-coinov.gl.done .cd3d { filter: drop-shadow(0 0 22px rgba(252, 232, 10, .55)); }
+/* Randocall: celé na střed + kulaté zelené READY ALL */
+.lg-page { min-height: 100%; display: flex; flex-direction: column; justify-content: center; max-width: 560px; margin: 0 auto; }
+.lg-head { align-items: center; }
+.rb.rb-rall { --rc: #30a46c; --rg: rgba(48, 164, 108, .55); width: 62px; height: 62px; }
+.rb-rall .rb-t { font-size: 13px; }
+.rb-ico { fill: none; stroke: var(--rc, var(--y)); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+.rb-rall .rb-r { fill: rgba(48, 164, 108, .12); }
+.lg-page > .lg { width: 100%; margin: 0; }
