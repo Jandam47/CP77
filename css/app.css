@@ -1130,3 +1130,36 @@ html.lg2-open .shell { visibility: hidden; }
 .lg-pm-t { margin: 0 0 4px; font-weight: 800; letter-spacing: .12em; color: var(--c); text-transform: uppercase; }
 .lg-pm-in .btn { min-height: 38px; font-size: 14px; }
 @media (prefers-reduced-motion: reduce) { .ed.pick .ed-c, .lg-slot.pay .lg-card, .rb-call.on .rb-o { animation: none; } }
+/* Randocall: bublina „Čím platíš?“ vyjede z tlačítka Random Call, s robo-pomocníkem */
+.lg-act { position: relative; }
+.lg-bub { position: absolute; right: 0; bottom: calc(100% + 12px); z-index: 8; width: min(300px, 100%); display: flex; align-items: center; gap: 8px;
+  padding: 10px 12px 10px 8px; border-radius: 12px; background: linear-gradient(160deg, #0f1a1e, #070a0b); border: 1.5px solid var(--y);
+  box-shadow: 0 0 0 3px rgba(5, 6, 7, .9), 0 10px 30px rgba(0, 0, 0, .7), 0 0 22px rgba(252, 232, 10, .25);
+  transform-origin: calc(100% - 38px) calc(100% + 50px); animation: bubIn .45s cubic-bezier(.2, 1.3, .4, 1) both; }
+.lg-bub::after { content: ""; position: absolute; right: 30px; bottom: -9px; width: 16px; height: 16px; background: #070a0b; border-right: 1.5px solid var(--y); border-bottom: 1.5px solid var(--y); rotate: 45deg; }
+.bub-tx { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
+.bub-tx b { font-size: 18px; letter-spacing: .06em; color: var(--y); text-transform: uppercase; }
+.bub-tx span { font-size: 13px; color: var(--txt); line-height: 1.25; }
+.bub-tx .lg-x { margin: 4px 0 0; }
+.lg.compact .lg-bub { width: min(270px, 100%); padding: 8px 10px 8px 6px; } .lg.compact .bub-tx b { font-size: 15px; } .lg.compact .bub-tx span { font-size: 12px; }
+.bot { flex: 0 0 auto; width: 52px; height: 58px; overflow: visible; }
+.lg.compact .bot { width: 42px; height: 48px; }
+.bot-b { animation: botBob 1.8s ease-in-out infinite; }
+.bot-ant { fill: #FF2E57; animation: botAnt 1.2s steps(1) infinite; }
+.bot-eyes { transform-box: fill-box; transform-origin: center; animation: botBlink 3.4s infinite; }
+.bot-arm { transform-box: view-box; transform-origin: 44px 49px; animation: botWave .5s ease-in-out 3 .3s; }
+@keyframes bubIn { 0% { opacity: 0; transform: scale(.12); } 60% { opacity: 1; } 100% { transform: none; } }
+@keyframes botBob { 50% { transform: translateY(-3px); } }
+@keyframes botAnt { 50% { fill: #FCE80A; } }
+@keyframes botBlink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@keyframes botWave { 50% { transform: rotate(-28deg); } }
+/* stisk kulatých tlačítek: promáčknutí, záblesk a rozběhnutý kroužek */
+.rb.press { transform: scale(.88); filter: brightness(1.35); transition: transform .08s, filter .08s; }
+.rb.press .rb-o { stroke-width: 4; }
+.rb.pop { animation: rbPop .42s cubic-bezier(.3, 1.6, .5, 1); }
+.rb.pop .rb-r { transform-box: fill-box; transform-origin: center; animation: rbSpin .5s ease-out; }
+.rb.pop .rb-svg { animation: rbFlash .5s ease-out; }
+@keyframes rbPop { 0% { transform: scale(.88); } 100% { transform: none; } }
+@keyframes rbSpin { from { transform: rotate(-120deg) scale(1.15); } }
+@keyframes rbFlash { 0% { filter: drop-shadow(0 0 14px var(--rc, #FCE80A)) brightness(1.5); } 100% { filter: none; } }
+@media (prefers-reduced-motion: reduce) { .lg-bub, .bot-b, .bot-ant, .bot-eyes, .bot-arm, .rb.pop, .rb.pop .rb-r, .rb.pop .rb-svg { animation: none; } }

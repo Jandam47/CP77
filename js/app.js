@@ -819,6 +819,19 @@
     document.getElementById("lg2p").onclick = () => { store.set("legendsMode", 2); legends2(); };
     document.getElementById("lgCtl").onclick = () => ui.menu();
   }
+  // malý robo-pomocník do bubliny (vlastní návrh): anténa, hlava s vizorem, mávající ručka
+  const BOT_SVG = `<svg class="bot" viewBox="0 0 64 72" aria-hidden="true">
+    <g class="bot-b">
+      <line x1="32" y1="4" x2="32" y2="14" stroke="#7d9aa1" stroke-width="2"/><circle class="bot-ant" cx="32" cy="5" r="3.2"/>
+      <rect x="12" y="14" width="40" height="30" rx="9" fill="#0b1114" stroke="#FCE80A" stroke-width="2.2"/>
+      <rect x="17" y="21" width="30" height="14" rx="6" fill="#06262c" stroke="#00E5FF" stroke-width="1.4"/>
+      <g class="bot-eyes"><rect x="22" y="25" width="6" height="6" rx="2" fill="#00E5FF"/><rect x="36" y="25" width="6" height="6" rx="2" fill="#00E5FF"/></g>
+      <path d="M8 26v8M56 26v8" stroke="#FCE80A" stroke-width="3" stroke-linecap="round"/>
+      <path d="M20 46h24l-3 14H23z" fill="#0b1114" stroke="#FCE80A" stroke-width="2"/>
+      <rect x="27" y="50" width="10" height="4" rx="1" fill="#FF2E57"/>
+      <path d="M20 49l-8 6" stroke="#7d9aa1" stroke-width="3" stroke-linecap="round"/>
+      <g class="bot-arm"><path d="M44 49l8-8" stroke="#7d9aa1" stroke-width="3" stroke-linecap="round"/><circle cx="53" cy="40" r="3" fill="#FCE80A"/></g>
+    </g></svg>`;
   const TAP_SVG = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="2.6" fill="currentColor"/>
     <path d="M8 16a5.6 5.6 0 0 1 0-8M16 8a5.6 5.6 0 0 1 0 8M5 19a9.8 9.8 0 0 1 0-14M19 5a9.8 9.8 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>`;
   // kulaté tlačítko s textem do kruhu (nahoře / dole) a znakem uprostřed
@@ -1006,6 +1019,7 @@
       return dur;
     }
 
+    let pressed = null;
     function draw(a) {
       const H = hidden();
       root.innerHTML = `<div class="lg-row">${L.map((l, i) => `
@@ -1032,6 +1046,8 @@
             : `<span class="ed-empty">EDDIES</span>`}</div>
           <button class="rb rb-ed" type="button" data-act="edAdd" aria-label="Prodat kartu za eddie (podržením vrátíš poslední)" ${busy ? "disabled" : ""}>${ringBtn("EURO", "DOLLAR", "+")}</button>
           <button class="rb rb-call${mode === "pay" || mode === "target" ? " on" : ""}" type="button" data-act="lgGo" aria-label="Random Call" ${H.length && !busy ? "" : "disabled"}>${ringBtn("RANDOM", "CALL", "d6")}</button>
+          ${mode === "pay" ? `<div class="lg-bub" role="dialog" aria-label="Čím platíš?">${BOT_SVG}<div class="bub-tx"><b>Čím platíš?</b>
+            <span>Klepni na ready legendu nebo eddie – tapne se.</span><button class="lg-x" type="button" data-act="lgCancel">Zrušit</button></div></div>` : ""}
         </div>
         <div class="lg-msg">${msg()}</div>` : `
         <div class="lg-msg">${msg()}</div>
@@ -1045,13 +1061,14 @@
         ${window.CP77Fair?.supported() ? `<div class="lg-ctrl lg-fair">
           <button class="btn ghost${CP77Fair.on() ? " on" : ""}" type="button" data-act="lgFair">🔒 Ověřitelný hod: ${CP77Fair.on() ? "ZAP" : "VYP"}</button>
           <button class="btn ghost" type="button" data-act="lgLog">Záznamy</button></div>` : ""}`}`;
+      if (pressed) { root.querySelector(`.rb[data-act="${pressed}"]`)?.classList.add("pop"); pressed = null; }
       return animate(a);
     }
     let note = "";
     function msg() {
       const H = hidden();
       const x = pro() ? ` <button class="lg-x" type="button" data-act="lgCancel">Zrušit</button>` : "";
-      if (mode === "pay") return `<b>Čím Random Call platíš?</b> Klepni na ready legendu nebo eddie.${x}`;
+      if (mode === "pay") return "&nbsp;"; // otázka je v bublině u tlačítka
       if (mode === "target") return `<b>Klepni na slot, který chceš otočit.</b>${x}`;
       if (mode === "ask") return "";
       if (rolling !== null) return "Losuju…";
@@ -1184,6 +1201,13 @@
     }
     function doReset() { if (busy) return; snap(); L = fresh(); E = []; picked = target = null; paid = false; mode = "idle"; save(); draw(); }
 
+    root.addEventListener("pointerdown", e => {
+      const rb = e.target.closest(".rb"); if (!rb || rb.disabled) return;
+      rb.classList.remove("pop"); rb.classList.add("press"); pressed = rb.dataset.act;
+    });
+    for (const t of ["pointerup", "pointercancel", "pointerleave"]) root.addEventListener(t, e => {
+      const rb = e.target.closest?.(".rb"); if (rb?.classList.contains("press")) { rb.classList.remove("press"); rb.classList.add("pop"); }
+    });
     // podržení + = vrátit posledního eddieho
     let lpT = null;
     root.addEventListener("pointerdown", e => {
