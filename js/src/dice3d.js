@@ -233,16 +233,14 @@ export function throwCoin(host, sides, up) {
     host.append(renderer.domElement);
     const scene = new Scene(), cam = new PerspectiveCamera(35, w / h, .1, 50);
     cam.position.set(0, 0, 9);
-    scene.add(new AmbientLight(0xffffff, .5));
-    const L1 = new DirectionalLight(0xffffff, 2.2); L1.position.set(3, 5, 6); scene.add(L1);
-    const L2 = new DirectionalLight(0xfce80a, .8); L2.position.set(-4, -3, 2); scene.add(L2);
-    const metal = { metalness: .75, roughness: .32 };
+    // světlejší: víc světla zepředu, méně „kovu“ (kov bez odrazů okolí tmavne) a lehké vlastní světlo z textury
+    scene.add(new AmbientLight(0xffffff, 1.1));
+    const L1 = new DirectionalLight(0xffffff, 2.4); L1.position.set(2, 4, 7); scene.add(L1);
+    const L2 = new DirectionalLight(0xfff3a0, 1.1); L2.position.set(-4, -2, 4); scene.add(L2);
+    const metal = { metalness: .3, roughness: .38 };
     const geo = new CylinderGeometry(1, 1, .12, 72);
-    const coin = new Mesh(geo, [
-      new MeshStandardMaterial({ map: coinEdge(), ...metal }),
-      new MeshStandardMaterial({ map: coinFace(sides[0]), ...metal }),
-      new MeshStandardMaterial({ map: coinFace(sides[1]), ...metal }),
-    ]);
+    const mat = map => new MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: .35, ...metal });
+    const coin = new Mesh(geo, [mat(coinEdge()), mat(coinFace(sides[0])), mat(coinFace(sides[1]))]);
     coin.rotation.y = Math.PI / 2; // natočení textur na čepičkách, ať čísla stojí rovně
     const grp = new Group(); grp.add(coin); scene.add(grp);
     const size = Math.min(1, (w / h) * 1.4); grp.scale.setScalar(size);
