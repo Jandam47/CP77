@@ -817,9 +817,10 @@
         <span class="lg-lbtns"><button class="rb rb-rall" type="button" id="lgRall" aria-label="Ready all – odtapnout vše">${ringBtn("READY", "ALL", "rall")}</button>
         <button class="rb rb-solo" type="button" id="lgSolo" aria-label="Go Solo – označit odhalenou legendu">${ringBtn("GO", "SOLO", "solo")}</button>
         <button class="rb rb-kia" type="button" id="lgKia" aria-label="Flatlined – legenda K.I.A.">${ringBtn("FLAT", "LINED", "kia")}</button></span>
+        <span class="lg-rgrp"><button class="lg-hreset" type="button" id="lgHReset" aria-label="Podrž 2 sekundy pro reset"><span class="hr-fill"></span><span class="hr-t">HOLD TO RESET</span></button>
         <span class="lg-hbtns"><button class="btn ghost lg-ctl" type="button" id="lgInfo" aria-label="Informace">${INFO_SVG}</button>
         <button class="btn ghost lg-ctl" type="button" id="lgCtl" aria-label="Ovládání">${TAP_SVG}</button>
-        <button class="btn ghost lg-2p" type="button" id="lg2p" aria-label="2 hráči">👥<span class="lg-2pt"> 2 hráči</span></button></span></div>
+        <button class="btn ghost lg-2p" type="button" id="lg2p" aria-label="2 hráči">👥<span class="lg-2pt"> 2 hráči</span></button></span></span></div>
       <h1 class="sr-only">Randocall</h1>
       <div class="lg" id="lg"></div></div>`;
     const ui = legendsUI(document.getElementById("lg"), "legends", document.body, { rerender: viewLegends });
@@ -828,7 +829,48 @@
     document.getElementById("lgInfo").onclick = () => legendsInfo(document.body);
     document.getElementById("lgRall").onclick = () => ui.readyAll();
     document.getElementById("lgSolo").onclick = () => ui.mark("solo");
+    holdToReset(document.getElementById("lgHReset"), $view.querySelector(".lg-page"), () => ui.reset());
     document.getElementById("lgKia").onclick = () => ui.mark("kia");
+  }
+  // „Hold to reset“: držením 2 s se obrazovka postupně rozglitchuje (4 stupně po půl vteřině) a pak se stůl resetuje
+  function holdToReset(btn, page, onReset) {
+    const D = 2000, quiet = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let t0 = 0, raf = 0, lvl = 0, ov = null;
+    const fill = btn.querySelector(".hr-fill");
+    const setLvl = n => {
+      if (n === lvl) return;
+      lvl = n;
+      for (const k of [1, 2, 3, 4]) page.classList.toggle("g" + k, !quiet && n === k);
+      page.classList.toggle("glx", !quiet && n > 0);
+      if (n > 0 && !ov && !quiet) { ov = document.createElement("div"); ov.className = "glx-ov"; document.body.append(ov); }
+      if (ov) ov.dataset.l = n;
+      if (n > 0) { navigator.vibrate?.(15 * n); window.CP77Sfx?.play("tap"); }
+    };
+    const stop = () => {
+      cancelAnimationFrame(raf); raf = 0; t0 = 0;
+      fill.style.width = "0%"; btn.classList.remove("holding");
+      setLvl(0); ov?.remove(); ov = null;
+    };
+    const frame = now => {
+      const p = Math.min(1, (now - t0) / D);
+      fill.style.width = (p * 100).toFixed(1) + "%";
+      setLvl(Math.min(4, Math.floor(p * 4) + 1));
+      if (p < 1) { raf = requestAnimationFrame(frame); return; }
+      // vrchol glitche → reset → doznění
+      raf = 0; navigator.vibrate?.([60, 40, 120]); window.CP77Sfx?.play("swap");
+      onReset();
+      page.classList.add("gboom");
+      setTimeout(() => { page.classList.remove("gboom"); stop(); }, quiet ? 0 : 380);
+    };
+    btn.addEventListener("pointerdown", e => {
+      if (e.button > 0 || raf) return;
+      btn.setPointerCapture?.(e.pointerId);
+      t0 = performance.now(); btn.classList.add("holding"); raf = requestAnimationFrame(frame);
+    });
+    for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) btn.addEventListener(ev, () => { if (raf) stop(); });
+    btn.addEventListener("contextmenu", e => e.preventDefault());
+    btn.addEventListener("click", e => e.preventDefault());
+    addEventListener("hashchange", stop, { once: true });
   }
   const INFO_SVG = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5z" fill="none" stroke="currentColor" stroke-width="1.7"/>
     <path d="M12 10.5v6" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/><circle cx="12" cy="7.5" r="1.5" fill="currentColor"/></svg>`;
@@ -846,6 +888,7 @@
         <li><b>Podrž kartu a přetáhni</b> na jinou – legendy si prohodí místa (ready/spent zůstává u slotu).</li>
         <li><b>Go Solo</b> (žluté) – klepni na odhalenou legendu a dostane razítko SOLO. Solo legendou se nedá platit. Znovu klepnutím se solo zruší.</li>
         <li><b>Flatlined</b> (červené) – legenda zešedne s razítkem K.I.A. a nejde s ní nic dělat (tapnout, platit, přesunout). Znovu klepnutím ji oživíš.</li>
+        <li><b>HOLD TO RESET</b> – podrž 2 sekundy: obrazovka se rozglitchuje a začne nová hra (legendy skryté a ready, eddies pryč).</li>
         <li><b>Ready all</b> – odtapne všechny legendy${pro ? " i eddies" : ""}.</li>
         ${pro ? `<li><b>+ EURO / DOLLAR</b> – prodáš kartu za eddie. <b>Podržením</b> vrátíš posledního. Klepnutí na eddie = tap / odtap.</li>
         <li><b>RANDOM CALL</b> – nejdřív zaplatíš: klepneš na ready legendu nebo eddie a ta se tapne. Když zbývá jediný volný zdroj, zaplatím za tebe já. <b>Podržením</b> Random Callu otočíš legendu bez placení.
@@ -1530,7 +1573,7 @@
       if (!L.some(l => l.shown)) { note = "Nejdřív musí být nějaká legenda odhalená."; return draw(); }
       picked = target = null; mode = k; draw();
     }
-    return { menu, readyAll, mark };
+    return { menu, readyAll, mark, reset: () => { mode = "idle"; doReset(); } };
   }
 
   // ---------------------------------------------------------------- tools: round timer

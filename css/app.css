@@ -1342,3 +1342,29 @@ html.lg2-open .shell { visibility: hidden; }
 .lg-card.kia { cursor: not-allowed; }
 .lg-card.solo .lg-front { box-shadow: 0 0 0 2px var(--y), 0 0 22px rgba(252, 232, 10, .45); }
 .lg.compact .lg-st-solo, .lg.compact .lg-st-kia { font-size: clamp(11px, 3.6vw, 16px); padding: 3px 6px; }
+/* Randocall: HOLD TO RESET nad 2 hráči + glitch obrazovky */
+.lg-rgrp { display: flex; flex-direction: column; align-items: stretch; gap: 6px; margin-left: auto; }
+.lg-hreset { all: unset; position: relative; overflow: hidden; box-sizing: border-box; height: 30px; padding: 0 12px; display: grid; place-items: center; cursor: pointer;
+  border-radius: 3px; background: rgba(255, 46, 87, .08); box-shadow: inset 0 0 0 1.5px var(--red); clip-path: polygon(0 0, 100% 0, 100% 65%, 94% 100%, 0 100%);
+  touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.hr-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, rgba(255, 46, 87, .35), var(--red)); }
+.hr-t { position: relative; font: 800 12.5px/1 "Rajdhani", sans-serif; letter-spacing: .18em; color: var(--red); white-space: nowrap; }
+.lg-hreset.holding .hr-t { color: #fff; text-shadow: 0 0 6px var(--red); animation: hrBlink .25s steps(2) infinite; }
+@keyframes hrBlink { 50% { opacity: .6; } }
+.lg-page.glx { will-change: transform, filter; }
+.lg-page.g1 { animation: gj1 .18s steps(2) infinite; }
+.lg-page.g2 { animation: gj2 .12s steps(2) infinite; filter: drop-shadow(2px 0 0 rgba(255, 46, 87, .7)) drop-shadow(-2px 0 0 rgba(0, 229, 255, .7)); }
+.lg-page.g3 { animation: gj3 .09s steps(2) infinite; filter: drop-shadow(4px 0 0 rgba(255, 46, 87, .8)) drop-shadow(-4px 0 0 rgba(0, 229, 255, .8)) saturate(1.8) hue-rotate(-12deg); }
+.lg-page.g4 { animation: gj4 .07s steps(2) infinite; filter: drop-shadow(8px 0 0 rgba(255, 46, 87, .9)) drop-shadow(-8px 0 0 rgba(0, 229, 255, .9)) saturate(2.4) contrast(1.4) hue-rotate(25deg); }
+.lg-page.gboom { animation: gboom .38s ease-out; }
+@keyframes gj1 { 0% { transform: translate(1px, 0); } 50% { transform: translate(-1px, 1px); } }
+@keyframes gj2 { 0% { transform: translate(3px, -1px) skewX(1deg); } 50% { transform: translate(-3px, 1px) skewX(-1deg); } }
+@keyframes gj3 { 0% { transform: translate(6px, -2px) skewX(3deg); clip-path: inset(0 0 8% 0); } 50% { transform: translate(-6px, 3px) skewX(-2deg); clip-path: inset(6% 0 0 0); } }
+@keyframes gj4 { 0% { transform: translate(12px, -4px) skewX(7deg) scaleY(1.03); clip-path: inset(12% 0 18% 0); } 33% { transform: translate(-14px, 5px) skewX(-6deg); clip-path: inset(0 0 35% 0); filter: invert(1); }
+  66% { transform: translate(8px, 2px) skewX(4deg); clip-path: inset(30% 0 0 0); } }
+@keyframes gboom { 0% { filter: brightness(3) saturate(0); transform: scale(1.04); } 100% { filter: none; transform: none; } }
+.glx-ov { position: fixed; inset: 0; z-index: 145; pointer-events: none; mix-blend-mode: screen; opacity: 0; transition: opacity .2s;
+  background: repeating-linear-gradient(0deg, rgba(0, 229, 255, .18) 0 2px, transparent 2px 5px), linear-gradient(90deg, transparent 0 20%, rgba(255, 46, 87, .25) 20% 24%, transparent 24% 61%, rgba(252, 232, 10, .25) 61% 63%, transparent 63%);
+  animation: glxBars .12s steps(3) infinite; }
+.glx-ov[data-l="1"] { opacity: .15; } .glx-ov[data-l="2"] { opacity: .35; } .glx-ov[data-l="3"] { opacity: .6; } .glx-ov[data-l="4"] { opacity: .95; animation-duration: .06s; }
+@keyframes glxBars { 0% { background-position: 0 0, 0 0; } 33% { background-position: 0 7px, 40px 0; } 66% { background-position: 0 -3px, -70px 0; } }
