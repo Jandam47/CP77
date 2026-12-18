@@ -1380,3 +1380,21 @@ html.lg2-open .shell { visibility: hidden; }
 .lg-pm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .lg-pm-grid .btn { min-height: 34px; padding: 4px 6px; font-size: 12.5px; line-height: 1.1; color: var(--ic); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ic) 60%, transparent); }
 .lg.compact .lg-bottom, .lg.compact .lg-fair { display: none; } /* ve 2 hráčích je to v menu ovládání */
+/* přehlednost: prázdný řádek zpráv nezabírá místo */
+.lg-msg:empty { min-height: 0; margin: 6px 0; }
+/* 2 hráči na šířku (telefon na ležato / PC): poloviny vedle sebe, levá otočená k soupeři */
+@media (orientation: landscape) {
+  .lg2 { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr) auto; }
+  .lg2-half { min-height: 0; }
+  .lg2-top { border-bottom: 0; border-right: 2px solid var(--y-dim); }
+  .lg2-bar { grid-column: 1 / -1; }
+  .lg2 .lg.compact { max-width: 520px; }
+}
+/* nízká obrazovka (malý telefon, telefon na šířku, notebook): menší hlavička Randocallu */
+@media (max-height: 799px) {
+  .lg-head .rb.rb-rall, .lg-head .rb.rb-solo, .lg-head .rb.rb-kia { width: 46px; height: 46px; }
+  .lg-head .rb .rb-t { font-size: 15px; }
+  .lg-hreset { height: 26px; }
+  .lg-hbtns .lg-ctl, .lg-hbtns .lg-2p { min-height: 34px; height: 34px; }
+  .lg-head { margin-bottom: 6px; }
+}

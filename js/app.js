@@ -1161,6 +1161,24 @@
       return dur;
     }
 
+    // přizpůsobení výšce: když se obsah nevejde, zúží se řádek karet (výška karet = 1/3 šířky)
+    function fit() {
+      const sc = solo ? document.getElementById("view") : host;
+      if (!sc || !root.isConnected) return;
+      if (solo) root.classList.toggle("compact", innerHeight < 800); // nízká obrazovka → kompaktní prvky jako ve 2 hráčích
+      const rows = root.querySelectorAll(":scope > .lg-row");
+      rows.forEach(r => { r.style.maxWidth = ""; });
+      for (let k = 0; k < 3; k++) { // pár kroků – zúžení karet občas změní i zalomení ostatních řádků
+        const over = sc.scrollHeight - sc.clientHeight;
+        if (over <= 2 || !rows[0]) break;
+        const w = Math.max(150, rows[0].offsetWidth - over * 3.2 - 6);
+        if (w >= rows[0].offsetWidth) break;
+        rows.forEach(r => { r.style.maxWidth = w + "px"; r.style.marginInline = "auto"; });
+      }
+    }
+    const ro = new ResizeObserver(() => fit());
+    queueMicrotask(() => { const sc = solo ? document.getElementById("view") : host; if (sc) ro.observe(sc); });
+    addEventListener("hashchange", () => ro.disconnect(), { once: true });
     let pressed = null;
     function draw(a) {
       const H = hidden();
@@ -1210,6 +1228,7 @@
           <button class="btn ghost" type="button" data-act="lgLog">Záznamy</button></div>` : ""}`}`;
       if (pressed) { root.querySelector(`.rb[data-act="${pressed}"], .callbar[data-act="${pressed}"]`)?.classList.add("pop"); pressed = null; }
       if (solo) { document.getElementById("lgSolo")?.classList.toggle("on", mode === "solo"); document.getElementById("lgKia")?.classList.toggle("on", mode === "kia"); }
+      fit();
       return animate(a);
     }
     let note = "";
@@ -1224,7 +1243,7 @@
       if (rolling !== null) return "Losuju…";
       if (note) { const n = note; note = ""; return n; }
       if (picked !== null) return `Odhalena legenda <b>${L[picked].n}</b> ve slotu <b>${picked + 1}</b> (${st(L[picked])}).`;
-      return H.length ? `Skryté: ${H.map(i => i + 1).join(", ")}` : "Všechny legendy jsou odhalené.";
+      return H.length ? "" : "Všechny legendy jsou odhalené.";
     }
 
     async function roll() {
