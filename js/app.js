@@ -840,7 +840,7 @@
         <li><b>Podrž kartu a přetáhni</b> na jinou – legendy si prohodí místa (ready/spent zůstává u slotu).</li>
         <li><b>Ready all</b> – odtapne všechny legendy${pro ? " i eddies" : ""}.</li>
         ${pro ? `<li><b>+ EURO / DOLLAR</b> – prodáš kartu za eddie. <b>Podržením</b> vrátíš posledního. Klepnutí na eddie = tap / odtap.</li>
-        <li><b>RANDOM CALL</b> – nejdřív zaplatíš: klepneš na ready legendu nebo eddie a ta se tapne. Když zbývá jediný volný zdroj, zaplatím za tebe já.
+        <li><b>RANDOM CALL</b> – nejdřív zaplatíš: klepneš na ready legendu nebo eddie a ta se tapne. Když zbývá jediný volný zdroj, zaplatím za tebe já. <b>Podržením</b> Random Callu otočíš legendu bez placení.
           Když jsou skryté legendy ready i spent, zeptám se, jakou chceš callnout. Pak se losuje: 3 skryté = kostka, 2 skryté = mince, 1 skrytá se odhalí rovnou. Když vylosovaná leží jinak, než jsi chtěl, přesunu ji do slotu s tím stavem.</li>`
         : `<li><b>🎲 Náhodný reveal</b> – když jsou skryté legendy ready i spent, zeptám se, jakou chceš callnout. Pak losuje kostka / mince a vylosovanou případně přesunu do slotu s požadovaným stavem.</li>`}
         <li><b>((•)) Ovládání</b> – Zpět, Reset, Ověřitelný hod, Záznamy hodů a přepnutí Pro / Simple.</li>
@@ -1355,6 +1355,20 @@
     for (const t of ["pointerup", "pointercancel"]) root.addEventListener(t, () => { if (drag && !drag.on) { clearTimeout(drag.t); drag = null; } });
     root.addEventListener("contextmenu", e => { if (e.target.closest("[data-card]")) e.preventDefault(); });
 
+    // podržení Random Call = call bez placení (ve hře jde legenda otočit i zdarma)
+    let lcT = null, lcFired = false;
+    root.addEventListener("pointerdown", e => {
+      const b = e.target.closest('[data-act="lgGo"]');
+      if (!b || b.disabled || busy || !pro() || mode !== "idle") return;
+      lcFired = false; clearTimeout(lcT);
+      lcT = setTimeout(() => {
+        lcFired = true; navigator.vibrate?.([30, 40, 30]);
+        note = "Call bez placení."; picked = null; go();
+      }, 550);
+    });
+    for (const t of ["pointerup", "pointerleave", "pointercancel"]) root.addEventListener(t, () => clearTimeout(lcT));
+    root.addEventListener("contextmenu", e => { if (e.target.closest('[data-act="lgGo"]')) e.preventDefault(); });
+
     // podržení + = vrátit posledního eddieho
     let lpT = null;
     root.addEventListener("pointerdown", e => {
@@ -1392,6 +1406,7 @@
       if (eye) { snap(); const i = +eye.dataset.eye; L[i].shown = !L[i].shown; picked = null; target = null; save(); draw({ flip: i }); return; }
       const id = act;
       if (id === "lgGo") {
+        if (lcFired) { lcFired = false; return; } // klik po podržení – call už běží
         if (!pro()) return go();
         // Pro: nejdřív zaplatit – tapnout jednu ready kartu (legendu nebo eddie)
         const res = [...L.map((l, i) => l.spent ? null : ["L", i]), ...E.map((x, i) => x.spent ? null : ["E", i])].filter(Boolean);
