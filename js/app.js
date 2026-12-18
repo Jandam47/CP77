@@ -1371,10 +1371,17 @@
       host.querySelector(".lg-pm")?.remove();
       const pm = document.createElement("div");
       pm.className = "lg-pm";
-      pm.innerHTML = `<div class="lg-pm-in"><p class="lg-pm-t">Ovládání</p>${items.map((it, i) => `<button class="btn ghost" type="button" data-pm="${i}">${it.label}</button>`).join("")}
-        <button class="btn" type="button" data-pm="x">Zavřít</button></div>`;
+      // 2 hráči: všechno najednou v mřížce, nahoře přepínač Simple / Pro
+      const grid = items.filter(it => !/^Režim:/.test(it.label));
+      pm.innerHTML = `<div class="lg-pm-in">
+        <div class="lg-pm-head"><p class="lg-pm-t">Ovládání</p>
+          <div class="lg-seg" role="group" aria-label="Režim"><button type="button" data-mode="0" class="${pro() ? "" : "on"}">SIMPLE</button><button type="button" data-mode="1" class="${pro() ? "on" : ""}">PRO</button></div>
+          <button class="lg-pm-x" type="button" data-pm="x" aria-label="Zavřít">✕</button></div>
+        <div class="lg-pm-grid">${grid.map(it => `<button class="btn ghost" type="button" data-pm="${items.indexOf(it)}" style="--ic:${it.color || "var(--c)"}">${it.label}</button>`).join("")}</div></div>`;
       pm.onclick = e => {
         e.stopPropagation();
+        const m = e.target.closest("[data-mode]");
+        if (m) { const want = m.dataset.mode === "1"; pm.remove(); if (want !== pro()) { store.set("legendsPro", want); rerender ? rerender() : draw(); } return; }
         const b = e.target.closest("[data-pm]");
         if (!b && e.target !== pm) return;
         pm.remove();
