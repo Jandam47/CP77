@@ -867,6 +867,20 @@
     </g></svg>`;
   const TAP_SVG = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="2.6" fill="currentColor"/>
     <path d="M8 16a5.6 5.6 0 0 1 0-8M16 8a5.6 5.6 0 0 1 0 8M5 19a9.8 9.8 0 0 1 0-14M19 5a9.8 9.8 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>`;
+  // hlavní tlačítko Random Call ve stylu holofonu (ikona v rámečku s počtem skrytých + vybraný řádek „RANDOM CALL“)
+  const HOLO_SVG = `<svg viewBox="0 0 40 48" aria-hidden="true"><rect x="9" y="4" width="17" height="32" rx="3.5" fill="none" stroke="currentColor" stroke-width="2.4"/>
+    <rect x="12.5" y="8.5" width="10" height="9" rx="1" fill="currentColor" opacity=".35"/>
+    ${[[14, 22], [17.5, 22], [21, 22], [14, 26], [17.5, 26], [21, 26], [14, 30], [17.5, 30], [21, 30]].map(([x, y]) => `<rect x="${x - 1.2}" y="${y - 1.2}" width="2.4" height="2.4" fill="currentColor"/>`).join("")}
+    <path d="M25 39a8 8 0 0 0 8-8M25 44a13 13 0 0 0 13-13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="25" cy="34" r="2.6" fill="currentColor"/></svg>`;
+  function callBar(hidden, on, off, pro) {
+    return `<button class="callbar${on ? " on" : ""}" type="button" data-act="lgGo" aria-label="Random Call${pro ? " – klepni, podržením bez placení" : ""}" ${off ? "disabled" : ""}>
+      <span class="cb-icon">${HOLO_SVG}<b class="cb-n">${hidden}</b></span>
+      <span class="cb-main">
+        <span class="cb-top">HOLO · LEGENDS <i>${hidden ? `${hidden} SKRYT${hidden === 1 ? "Á" : "É"}` : "VŠE ODHALENO"}</i></span>
+        <span class="cb-sel">${hidden ? "RANDOM CALL" : "NIKDO NEZBÝVÁ"}</span>
+        <span class="cb-keys"><span><kbd>TAP</kbd> CALL</span>${pro ? `<span><kbd>HOLD</kbd> ZDARMA</span>` : ""}</span>
+      </span></button>`;
+  }
   // kulaté tlačítko s textem do kruhu (nahoře / dole) a znakem uprostřed
   let rbSeq = 0;
   function ringBtn(top, bottom, center) {
@@ -1111,16 +1125,15 @@
           <div class="ed-zone">${E.length ? `<span class="ed-count">€$ ${E.length} · ${E.filter(x => !x.spent).length} ready</span>` : ""}${E.length ? E.map((x, i) => `<button class="ed${x.spent ? " spent" : ""}${(mode === "pay" && !x.spent) || (mode === "auto" && autoPay?.[0] === "E" && autoPay[1] === i) ? " pick" : ""}" type="button" data-ed="${i}" aria-label="Eddie ${i + 1}: ${x.spent ? "spent" : "ready"}"><span class="ed-c"><b>€$</b></span></button>`).join("")
             : `<span class="ed-empty">EDDIES</span>`}</div>
           <button class="rb rb-ed" type="button" data-act="edAdd" aria-label="Prodat kartu za eddie (podržením vrátíš poslední)" ${busy ? "disabled" : ""}>${ringBtn("EURO", "DOLLAR", "+")}</button>
-          <button class="rb rb-call${mode === "pay" || mode === "target" ? " on" : ""}" type="button" data-act="lgGo" aria-label="Random Call" ${H.length && !busy ? "" : "disabled"}>${ringBtn("RANDOM", "CALL", "d6")}</button>
+        </div>` : ""}
+        <div class="lg-msg">${msg()}</div>
+        <div class="lg-callrow">
+          ${callBar(H.length, mode === "pay" || mode === "choose" || mode === "auto", !H.length || busy, pro())}
           ${mode === "auto" && autoPay ? `<div class="lg-bub auto" role="status">${BOT_SVG}<div class="bub-tx"><b>Platím za tebe</b>
             <span>Zbývá jediný volný zdroj – ${autoPay[0] === "L" ? `legenda ${L[autoPay[1]].n}` : `eddie ${autoPay[1] + 1}`}. Tapnu ho.</span></div></div>` : ""}
           ${mode === "pay" ? `<div class="lg-bub" role="dialog" aria-label="Čím platíš?">${BOT_SVG}<div class="bub-tx"><b>Čím platíš?</b>
             <span>Klepni na ready legendu nebo eddie – tapne se.</span><button class="lg-x" type="button" data-act="lgCancel">Zrušit</button></div></div>` : ""}
         </div>
-        <div class="lg-msg">${msg()}</div>` : `
-        <div class="lg-msg">${msg()}</div>
-        ${mode === "target" ? `<button class="btn ghost lg-go" type="button" data-act="lgCancel">Zrušit výběr</button>`
-          : `<button class="btn lg-go" type="button" data-act="lgGo" ${H.length && !busy ? "" : "disabled"}>🎲 Náhodný reveal</button>`}`}
         ${solo ? "" : `<button class="lg-mbtn" type="button" data-act="lgMenu" aria-label="Ovládání">${TAP_SVG}</button>
           <button class="lg-mbtn lg-ibtn" type="button" data-act="lgInfo" aria-label="Informace">${INFO_SVG}</button>`}
         ${pro() ? "" : `<div class="lg-ctrl lg-bottom">
@@ -1130,7 +1143,7 @@
         ${window.CP77Fair?.supported() ? `<div class="lg-ctrl lg-fair">
           <button class="btn ghost${CP77Fair.on() ? " on" : ""}" type="button" data-act="lgFair">🔒 Ověřitelný hod: ${CP77Fair.on() ? "ZAP" : "VYP"}</button>
           <button class="btn ghost" type="button" data-act="lgLog">Záznamy</button></div>` : ""}`}`;
-      if (pressed) { root.querySelector(`.rb[data-act="${pressed}"]`)?.classList.add("pop"); pressed = null; }
+      if (pressed) { root.querySelector(`.rb[data-act="${pressed}"], .callbar[data-act="${pressed}"]`)?.classList.add("pop"); pressed = null; }
       return animate(a);
     }
     let note = "";
@@ -1335,11 +1348,11 @@
     function doReset() { if (busy) return; snap(); L = fresh(); E = []; picked = target = null; paid = false; mode = "idle"; save(); draw(); }
 
     root.addEventListener("pointerdown", e => {
-      const rb = e.target.closest(".rb"); if (!rb || rb.disabled) return;
+      const rb = e.target.closest(".rb, .callbar"); if (!rb || rb.disabled) return;
       rb.classList.remove("pop"); rb.classList.add("press"); pressed = rb.dataset.act;
     });
     for (const t of ["pointerup", "pointercancel", "pointerleave"]) root.addEventListener(t, e => {
-      const rb = e.target.closest?.(".rb"); if (rb?.classList.contains("press")) { rb.classList.remove("press"); rb.classList.add("pop"); }
+      const rb = e.target.closest?.(".rb, .callbar"); if (rb?.classList.contains("press")) { rb.classList.remove("press"); rb.classList.add("pop"); }
     });
     // podržení legendy → přetáhnout na jinou = prohození legend (číslo + skrytá/odhalená), ready/spent zůstává u slotu
     let drag = null;

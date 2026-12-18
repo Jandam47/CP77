@@ -1273,3 +1273,35 @@ html.lg2-open .shell { visibility: hidden; }
 .st-v { font-size: 12px; color: var(--mute); white-space: nowrap; }
 .st-how { margin-top: 10px !important; font-size: 13px; }
 .st-note { font-size: 12px; color: var(--mute); }
+/* Randocall: hlavní tlačítko RANDOM CALL ve stylu holofonu */
+.lg-callrow { position: relative; margin-top: 6px; }
+.lg-callrow .lg-bub { right: 50%; translate: 50% 0; transform-origin: 50% calc(100% + 40px); }
+.lg-callrow .lg-bub::after { right: calc(50% - 8px); }
+.callbar { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: stretch; gap: 10px; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; --hc: #5fd3d9; --hr: #ff5a52; transition: transform .1s, filter .15s; }
+.cb-icon { position: relative; flex: 0 0 auto; width: 78px; height: 78px; display: grid; place-items: center; color: var(--hc); background: #071a1f;
+  clip-path: polygon(0 0, 62% 0, 70% 10%, 100% 10%, 100% 100%, 12% 100%, 0 88%); box-shadow: inset 0 0 0 2px var(--hc); }
+.cb-icon::before { content: ""; position: absolute; inset: 0; clip-path: inherit; border: 2px solid var(--hc); pointer-events: none; }
+.cb-icon svg { width: 40px; height: 48px; translate: -9px 4px; filter: drop-shadow(0 0 6px rgba(95, 211, 217, .7)); }
+.cb-n { position: absolute; right: 6px; top: 10px; font: 700 30px/1 "Rajdhani", sans-serif; color: #f5e663; text-shadow: 0 0 8px rgba(245, 230, 99, .6); }
+.cb-main { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 6px 0; border-top: 1px solid rgba(255, 90, 82, .45); border-bottom: 1px solid rgba(255, 90, 82, .45); }
+.cb-top { display: flex; justify-content: space-between; gap: 6px; font: 700 12px/1 "Rajdhani", sans-serif; letter-spacing: .1em; color: var(--hr); text-transform: uppercase; }
+.cb-top i { font-style: normal; color: rgba(255, 90, 82, .75); }
+.cb-sel { display: block; padding: 7px 12px; font: 800 22px/1 "Rajdhani", sans-serif; letter-spacing: .12em; color: #0a1214; background: var(--hc);
+  clip-path: polygon(0 0, 100% 0, 100% 62%, 95% 100%, 0 100%); box-shadow: 0 0 18px rgba(95, 211, 217, .5); }
+.cb-keys { display: flex; justify-content: flex-end; gap: 12px; font: 700 12px/1 "Rajdhani", sans-serif; letter-spacing: .08em; color: var(--hr); }
+.cb-keys kbd { display: inline-grid; place-items: center; min-width: 18px; height: 16px; margin-right: 4px; padding: 0 4px; border-radius: 3px; font: inherit; font-size: 10px;
+  color: var(--hc); box-shadow: inset 0 0 0 1.5px var(--hc); }
+.callbar.on .cb-sel { animation: cbOn 1s ease-in-out infinite; }
+.callbar.on .cb-icon svg { animation: cbRing .5s ease-in-out infinite alternate; }
+.callbar[disabled] { cursor: default; filter: grayscale(.8) brightness(.6); }
+.callbar.press { transform: scale(.97); filter: brightness(1.25); }
+.callbar.pop { animation: rbPop .4s cubic-bezier(.3, 1.6, .5, 1); }
+.callbar.pop .cb-sel { animation: cbFlash .45s ease-out; }
+@keyframes cbOn { 50% { box-shadow: 0 0 30px rgba(95, 211, 217, .95); filter: brightness(1.15); } }
+@keyframes cbRing { from { rotate: -6deg; } to { rotate: 6deg; } }
+@keyframes cbFlash { 0% { filter: brightness(1.8); } }
+.lg.compact .cb-icon { width: 62px; height: 62px; } .lg.compact .cb-icon svg { width: 32px; height: 38px; }
+.lg.compact .cb-n { font-size: 24px; } .lg.compact .cb-sel { font-size: 18px; padding: 5px 10px; } .lg.compact .lg-callrow { margin-top: 2px; }
+.lg.compact .cb-top, .lg.compact .cb-keys { font-size: 10.5px; }
+@media (prefers-reduced-motion: reduce) { .callbar.on .cb-sel, .callbar.on .cb-icon svg, .callbar.pop, .callbar.pop .cb-sel { animation: none; } }
