@@ -1247,3 +1247,7 @@ html.lg2-open .shell { visibility: hidden; }
 /* skryté pro oko, dostupné pro čtečky obrazovky */
 .sr-only { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .lg-head { margin-bottom: 12px; }
+/* Randocall: 3D mince přes three.js */
+.lg-dice .cd3d { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
+.lg-coinov.gl .lg-dice-t { position: relative; z-index: 2; margin-top: calc(clamp(96px, 30vmin, 150px) + 120px); }
+.lg-coinov.gl.done .cd3d { filter: drop-shadow(0 0 22px rgba(252, 232, 10, .55)); }

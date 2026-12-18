@@ -6,7 +6,7 @@
 import {
   WebGLRenderer, Scene, PerspectiveCamera, BufferGeometry, Float32BufferAttribute, Mesh, MeshStandardMaterial,
   MeshBasicMaterial, AmbientLight, DirectionalLight, CanvasTexture, PlaneGeometry, EdgesGeometry, LineSegments,
-  LineBasicMaterial, Vector3, Quaternion, Group, SRGBColorSpace, DoubleSide,
+  LineBasicMaterial, Vector3, Quaternion, Group, SRGBColorSpace, DoubleSide, CylinderGeometry, RepeatWrapping,
 } from "three";
 
 // ------------------------------------------------------------ tvary (stěny jako mnohoúhelníky)
@@ -195,4 +195,94 @@ export function still(n, color, px = 192, value = n, rest = false) {
   const url = renderer.domElement.toDataURL("image/png");
   renderer.dispose();
   return url;
+}
+
+
+// ------------------------------------------------------------ 3D mince (Randocall: poslední dvě skryté legendy)
+// sides = [číslo na líci, číslo na rubu], up = 0/1 = která strana skončí nahoře (ke kameře)
+function coinFace(num) {
+  const cv = document.createElement("canvas"); cv.width = cv.height = 256;
+  const g = cv.getContext("2d");
+  const gr = g.createRadialGradient(96, 86, 10, 128, 128, 128);
+  gr.addColorStop(0, "#fff7b0"); gr.addColorStop(.35, "#fce80a"); gr.addColorStop(.75, "#c9b308"); gr.addColorStop(1, "#7a6a04");
+  g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+  g.strokeStyle = "#6b5a03"; g.lineWidth = 10; g.beginPath(); g.arc(128, 128, 120, 0, Math.PI * 2); g.stroke();
+  g.strokeStyle = "rgba(5,6,7,.55)"; g.lineWidth = 3; g.setLineDash([7, 6]); g.beginPath(); g.arc(128, 128, 100, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
+  g.fillStyle = "rgba(5,6,7,.75)"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.font = '800 22px Rajdhani, "Arial Narrow", Arial, sans-serif'; g.fillText("L E G E N D", 128, 58);
+  g.font = '900 120px Orbitron, Rajdhani, Arial, sans-serif';
+  g.fillStyle = "rgba(255,255,255,.45)"; g.fillText(String(num), 128, 146);
+  g.fillStyle = "#050607"; g.fillText(String(num), 128, 142);
+  const t = new CanvasTexture(cv); t.colorSpace = SRGBColorSpace; t.anisotropy = 4;
+  return t;
+}
+function coinEdge() {
+  const cv = document.createElement("canvas"); cv.width = 256; cv.height = 16;
+  const g = cv.getContext("2d");
+  for (let x = 0; x < 256; x += 4) { g.fillStyle = (x / 4) % 2 ? "#8a7a05" : "#f2dc22"; g.fillRect(x, 0, 4, 16); }
+  const t = new CanvasTexture(cv); t.colorSpace = SRGBColorSpace; t.wrapS = RepeatWrapping; t.repeat.set(6, 1);
+  return t;
+}
+
+export function throwCoin(host, sides, up) {
+  return new Promise(resolve => {
+    const w = host.clientWidth, h = host.clientHeight;
+    const renderer = new WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(w, h);
+    renderer.domElement.className = "cd3d";
+    host.append(renderer.domElement);
+    const scene = new Scene(), cam = new PerspectiveCamera(35, w / h, .1, 50);
+    cam.position.set(0, 0, 9);
+    scene.add(new AmbientLight(0xffffff, .5));
+    const L1 = new DirectionalLight(0xffffff, 2.2); L1.position.set(3, 5, 6); scene.add(L1);
+    const L2 = new DirectionalLight(0xfce80a, .8); L2.position.set(-4, -3, 2); scene.add(L2);
+    const metal = { metalness: .75, roughness: .32 };
+    const geo = new CylinderGeometry(1, 1, .12, 72);
+    const coin = new Mesh(geo, [
+      new MeshStandardMaterial({ map: coinEdge(), ...metal }),
+      new MeshStandardMaterial({ map: coinFace(sides[0]), ...metal }),
+      new MeshStandardMaterial({ map: coinFace(sides[1]), ...metal }),
+    ]);
+    coin.rotation.y = Math.PI / 2; // natočení textur na čepičkách, ať čísla stojí rovně
+    const grp = new Group(); grp.add(coin); scene.add(grp);
+    const size = Math.min(1, (w / h) * 1.4); grp.scale.setScalar(size);
+    // líc (+Y) ke kameře = otočení o +90° kolem X, rub = −90°
+    const endX = (up ? -1 : 1) * Math.PI / 2;
+    const turns = (7 + Math.floor(Math.random() * 3)) * Math.PI * 2;
+    const tiltZ = (Math.random() - .5) * .5;
+    const D = matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 2100;
+    const ease = t => 1 - Math.pow(1 - t, 2.2);
+    let t0 = performance.now(), done = false, raf = 0, hit = false;
+    const X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 1);
+    function pose(t) {
+      // let: vyhození nahoru (a ke kameře), pád, malý odskok; rotace kolem osy X se zpomaluje až do dopadu
+      const fly = Math.min(1, t / .72);
+      const base = .35;
+      const y = t < .72 ? 4 * 1.35 * fly * (1 - fly) + base : t < .84 ? 4 * .3 * ((t - .72) / .12) * (1 - (t - .72) / .12) + base : base;
+      const z = t < .72 ? 1.1 * Math.sin(Math.PI * fly) : 0;
+      grp.position.set(0, y, z);
+      const spin = turns * (1 - ease(Math.min(1, t / .8)));
+      // po dopadu se mince ještě chvíli „vrtí“ (tlumené kývání), jako když dosedá na stůl
+      const s = Math.max(0, (t - .8) / .2), wob = t > .8 ? .35 * Math.exp(-4 * s) * Math.sin(s * 22) : 0, wob2 = t > .8 ? .25 * Math.exp(-4 * s) * Math.cos(s * 22) : 0;
+      grp.quaternion.copy(new Quaternion().setFromAxisAngle(Z, tiltZ + (t < .8 ? Math.sin(t * 9) * .25 : 0)))
+        .multiply(new Quaternion().setFromAxisAngle(Y, wob2))
+        .multiply(new Quaternion().setFromAxisAngle(X, endX + spin + wob));
+    }
+    function frame(now) {
+      const t = Math.min(1, (now - t0) / D);
+      pose(t);
+      if (!hit && t >= .72) { hit = true; navigator.vibrate?.(25); }
+      renderer.render(scene, cam);
+      if (t < 1 && !done) raf = requestAnimationFrame(frame); else finish();
+    }
+    function finish() {
+      if (done) return; done = true; cancelAnimationFrame(raf);
+      pose(1); renderer.render(scene, cam);
+      host.removeEventListener("click", skip, true);
+      resolve(() => { renderer.domElement.remove(); renderer.dispose(); geo.dispose(); coin.material.forEach(m => { m.map?.dispose(); m.dispose(); }); });
+    }
+    const skip = e => { e.stopPropagation(); finish(); };
+    host.addEventListener("click", skip, true);
+    raf = requestAnimationFrame(frame);
+  });
 }

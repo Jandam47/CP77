@@ -898,10 +898,32 @@
     ov.querySelector("#lgRot").onclick = () => { ov.classList.toggle("flip"); store.set("legendsFlip", ov.classList.contains("flip")); };
   }
   // 3D hod mincí: líc a rub = čísla dvou skrytých legend; vrátí číslo, které padlo
-  function flipCoin(host, sides, forced) {
+  // 3D mince (three.js, sdílené s CyberDice); když WebGL nejde, použije se CSS mince níž
+  let dice3dMod = null;
+  const loadDice3d = () => (dice3dMod ||= import(new URL("js/vendor/dice3d.min.js", location.href).href).catch(e => { dice3dMod = null; throw e; }));
+  async function flipCoin(host, sides, forced) {
+    const a = new Uint32Array(1); crypto.getRandomValues(a);
+    const up = forced ?? a[0] % 2, final = sides[up];
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const ov = document.createElement("div");
+      ov.className = "lg-dice lg-coinov gl";
+      ov.innerHTML = `<p class="lg-dice-t">Hod mincí…</p>`;
+      host.append(ov);
+      try {
+        const cleanup = await (await loadDice3d()).throwCoin(ov, sides, up);
+        ov.classList.add("done"); ov.querySelector(".lg-dice-t").innerHTML = `Padla <b>legenda ${final}</b>`;
+        navigator.vibrate?.([20, 40, 30]);
+        await sleep(1100);
+        cleanup(); ov.remove();
+        return final;
+      } catch (e) { ov.remove(); }
+    }
+    return flipCoinCss(host, sides, up);
+  }
+  function flipCoinCss(host, sides, up) {
     return new Promise(resolve => {
       const a = new Uint32Array(1); crypto.getRandomValues(a);
-      const up = forced ?? a[0] % 2, final = sides[up];
+      const final = sides[up];
       const ov = document.createElement("div");
       ov.className = "lg-dice lg-coinov";
       const face = (n, cls) => `<div class="cn-f ${cls}"><span class="cn-ring">LEGEND</span><b>${n}</b></div>`;
