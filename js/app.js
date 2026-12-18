@@ -882,7 +882,7 @@
       <span class="cb-main">
         <span class="cb-top">HOLO · LEGENDS <i>${hidden ? `${hidden} SKRYT${hidden === 1 ? "Á" : "É"}` : "VŠE ODHALENO"}</i></span>
         <span class="cb-sel">${hidden ? "RANDOM CALL" : "NIKDO NEZBÝVÁ"}</span>
-        <span class="cb-keys"><span><kbd>TAP</kbd> CALL</span>${pro ? `<span><kbd>HOLD</kbd> ZDARMA</span>` : ""}</span>
+        <span class="cb-keys"><span><kbd>TAP</kbd> CALL</span>${pro ? `<span><kbd>HOLD</kbd> FREE CALL</span>` : ""}</span>
       </span></button>`;
   }
   // kulaté tlačítko s textem do kruhu (nahoře / dole) a znakem uprostřed
