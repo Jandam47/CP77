@@ -1088,3 +1088,45 @@ html.lg2-open .shell { visibility: hidden; }
 .lg-fair .btn { flex: 1; min-height: 38px; font-size: 13px; }
 .lg-fair .btn.on { color: #30a46c; box-shadow: inset 0 0 0 2px #30a46c; }
 .lg.compact .lg-fair { margin-top: 6px; } .lg.compact .lg-fair .btn { min-height: 32px; font-size: 12px; }
+/* Randocall Pro: řádek s eddies a kulatými tlačítky */
+.lg-hbtns { display: flex; gap: 8px; align-items: center; }
+.lg-ctl { min-height: 40px; width: 44px; padding: 0; display: grid; place-items: center; color: var(--c); }
+.lg-act { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.ed-zone { flex: 1; min-width: 0; height: 62px; display: flex; align-items: center; padding: 0 4px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line); background: rgba(0, 229, 255, .03); }
+.ed-empty { width: 100%; text-align: center; font-size: 11px; letter-spacing: .3em; color: var(--mute); opacity: .7; }
+.ed { all: unset; position: relative; flex: 0 1 42px; min-width: 12px; height: 54px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ed-c { position: absolute; left: 2px; top: 6px; width: 30px; height: 42px; border-radius: 4px; display: grid; place-items: center; transition: transform .3s;
+  background: #000 url("../assets/legend-back.jpg") center / cover; box-shadow: 0 0 0 1px var(--y), 2px 3px 6px rgba(0, 0, 0, .7); }
+.ed-c b { font: 900 11px/1 "Orbitron", "Rajdhani", sans-serif; color: var(--y); background: #050607; padding: 2px 3px; box-shadow: 0 0 0 1px var(--y); }
+.ed.spent .ed-c { transform: rotate(90deg); filter: brightness(.6); }
+.ed.pick .ed-c, .lg-slot.pay .lg-card:not(.spent) { animation: lgPayPulse 1s ease-in-out infinite; }
+.lg-slot.pay { cursor: pointer; }
+@keyframes lgPayPulse { 50% { box-shadow: 0 0 0 2px #30a46c, 0 0 16px rgba(48, 164, 108, .8); } }
+.rb { all: unset; flex: 0 0 auto; width: 76px; height: 76px; border-radius: 50%; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; transition: transform .12s, filter .2s; }
+.rb:active { transform: scale(.94); }
+.rb[disabled] { opacity: .35; cursor: default; }
+.rb-svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.rb-o { fill: #050607; stroke: var(--rc, var(--y)); stroke-width: 2.5; filter: drop-shadow(0 0 6px var(--rg, rgba(252, 232, 10, .5))); }
+.rb-r { fill: rgba(255, 255, 255, .03); stroke: var(--rc, var(--y)); stroke-width: 1.2; stroke-dasharray: 3 3; }
+.rb-t { font: 800 11.5px "Rajdhani", sans-serif; letter-spacing: .22em; fill: var(--rc, var(--y)); }
+.rb-d6 { fill: none; stroke: var(--rc, var(--y)); stroke-width: 2.4; }
+.rb-pip { fill: var(--rc, var(--y)); }
+.rb-plus { stroke: var(--rc, var(--y)); stroke-width: 5; stroke-linecap: round; }
+.rb-ed { --rc: var(--c); --rg: rgba(0, 229, 255, .5); }
+.rb-call.on .rb-o { animation: rbOn 1s ease-in-out infinite; }
+@keyframes rbOn { 50% { filter: drop-shadow(0 0 14px rgba(252, 232, 10, .95)); } }
+.lg-x { all: unset; cursor: pointer; margin-left: 6px; padding: 2px 8px; border-radius: 6px; font-size: 12px; color: var(--red); box-shadow: inset 0 0 0 1px var(--red); }
+.lg.compact .rb { width: 60px; height: 60px; }
+.lg.compact .ed-zone { height: 54px; }
+.lg.compact .lg-act { margin-top: 6px; }
+/* 2 hráči: tlačítko ovládání v rohu poloviny + menu */
+.lg { position: relative; }
+.lg-mbtn { all: unset; position: absolute; top: -4px; left: -6px; z-index: 5; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+  color: var(--c); background: rgba(5, 6, 7, .85); box-shadow: inset 0 0 0 1px var(--c); }
+.lg-mbtn svg { width: 18px; height: 18px; }
+.lg-pm { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(0, 0, 0, .7); animation: lgFade .2s; }
+.lg-pm-in { width: min(320px, 92%); display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 12px; background: var(--panel); border: 1px solid var(--c); animation: lgOpen .35s cubic-bezier(.2, .9, .3, 1.15) both; }
+.lg-pm-t { margin: 0 0 4px; font-weight: 800; letter-spacing: .12em; color: var(--c); text-transform: uppercase; }
+.lg-pm-in .btn { min-height: 38px; font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { .ed.pick .ed-c, .lg-slot.pay .lg-card, .rb-call.on .rb-o { animation: none; } }

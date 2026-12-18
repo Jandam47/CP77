@@ -596,6 +596,7 @@
     play: '<circle class="i1" cx="12" cy="12" r="8.5"/><path class="i2" d="M10 8.5v7l5.5-3.5z"/>',
     restart: '<path class="i1" d="M5.5 12a6.5 6.5 0 1 0 2-4.7"/><path class="i2" d="M5 3.5v4.5h4.5"/>',
     exit: '<path class="i1" d="M14 4.5H6v15h8"/><path class="i2" d="M11 12h9M17 8.5l3.5 3.5-3.5 3.5"/>',
+    undo: '<path class="i1" d="M8.5 7.5H15a5 5 0 0 1 0 10H8"/><path class="i2" d="M9.5 3.5 5.5 7.5l4 4"/>',
     cards: '<path class="i1" d="M3.5 7.5 9 6l2.8 11-5.5 1.5z"/><path class="i2" d="M12 4.5h6.5v13H12z"/><path class="i1" d="M15.2 9.2v4.6M13 11.5h4.4"/>',
   });
   const wIcon = (name, x, y, s) => WICON[name] ? `<svg class="nicon" x="${x}" y="${y}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${WICON[name]}</svg>` : "";
@@ -809,12 +810,30 @@
     document.querySelector(".lg2")?.remove();
     if (store.get("legendsMode", 1) === 2) return legends2();
     $view.innerHTML = `<div class="lg-head"><a class="back" href="#/tools">◂ Tools</a>
-        <button class="btn ghost lg-2p" type="button" id="lg2p">👥 2 hráči</button></div>
+        <span class="lg-hbtns"><button class="btn ghost lg-ctl" type="button" id="lgCtl" aria-label="Ovládání">${TAP_SVG}</button>
+        <button class="btn ghost lg-2p" type="button" id="lg2p">👥 2 hráči</button></span></div>
       <h1>Randocall</h1>
       <p class="sub">Náhodný reveal legendy. Nastav legendy podle stolu: klepnutí na kartu = ready / spent, tlačítko pod ní = skrytá / odhalená.</p>
       <div class="lg" id="lg"></div>`;
-    legendsUI(document.getElementById("lg"), "legends", document.body);
+    const ui = legendsUI(document.getElementById("lg"), "legends", document.body, { rerender: viewLegends });
     document.getElementById("lg2p").onclick = () => { store.set("legendsMode", 2); legends2(); };
+    document.getElementById("lgCtl").onclick = () => ui.menu();
+  }
+  const TAP_SVG = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="2.6" fill="currentColor"/>
+    <path d="M8 16a5.6 5.6 0 0 1 0-8M16 8a5.6 5.6 0 0 1 0 8M5 19a9.8 9.8 0 0 1 0-14M19 5a9.8 9.8 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>`;
+  // kulaté tlačítko s textem do kruhu (nahoře / dole) a znakem uprostřed
+  let rbSeq = 0;
+  function ringBtn(top, bottom, center) {
+    const id = `rb${++rbSeq}`;
+    const mid = center === "d6"
+      ? `<rect class="rb-d6" x="38" y="38" width="24" height="24" rx="4"/>${[[44, 44], [56, 44], [50, 50], [44, 56], [56, 56]].map(([x, y]) => `<circle class="rb-pip" cx="${x}" cy="${y}" r="2.3"/>`).join("")}`
+      : `<path class="rb-plus" d="M50 38v24M38 50h24"/>`;
+    return `<svg class="rb-svg" viewBox="0 0 100 100" aria-hidden="true"><defs>
+        <path id="${id}t" d="M17 50a33 33 0 0 1 66 0"/><path id="${id}b" d="M9 50a41 41 0 0 0 82 0"/></defs>
+      <circle class="rb-o" cx="50" cy="50" r="47"/><circle class="rb-r" cx="50" cy="50" r="29"/>
+      <text class="rb-t"><textPath href="#${id}t" startOffset="50%" text-anchor="middle">${top}</textPath></text>
+      <text class="rb-t"><textPath href="#${id}b" startOffset="50%" text-anchor="middle">${bottom}</textPath></text>
+      ${mid}</svg>`;
   }
   // režim pro 2 hráče: celá obrazovka, dvě poloviny (horní otočená k soupeři), ovládání dole
   function legends2() {
@@ -827,9 +846,10 @@
         <button class="btn ghost" type="button" id="lgRot">⟲ Otočit horní</button></div>`;
     document.body.append(ov);
     const top = ov.querySelector(".lg2-top"), bot = ov.querySelectorAll(".lg2-half")[1];
-    legendsUI(ov.querySelector("#lgA"), "legendsP2", top);
-    legendsUI(ov.querySelector("#lgB"), "legends", bot);
     const close = () => { ov.remove(); document.documentElement.classList.remove("lg2-open"); removeEventListener("hashchange", close); };
+    const again = () => { close(); legends2(); };
+    legendsUI(ov.querySelector("#lgA"), "legendsP2", top, { rerender: again });
+    legendsUI(ov.querySelector("#lgB"), "legends", bot, { rerender: again });
     addEventListener("hashchange", close);
     ov.querySelector("#lg1p").onclick = () => { store.set("legendsMode", 1); close(); viewLegends(); };
     ov.querySelector("#lgRot").onclick = () => { ov.classList.toggle("flip"); store.set("legendsFlip", ov.classList.contains("flip")); };
@@ -937,17 +957,22 @@
   }
 
   // jedna sada tří legend; key = kam se ukládá stav, host = kam se vkládá dotaz na prohození
-  function legendsUI(root, key, host) {
+  function legendsUI(root, key, host, { rerender } = {}) {
     // sloty jsou pevné (stav ready/spent drží slot), legenda n se při prohození přestěhuje do jiného slotu
     const fresh = () => [0, 1, 2].map(i => ({ n: i + 1, spent: false, shown: false }));
     let L = store.get(key, null); if (!Array.isArray(L) || L.length !== 3) L = fresh();
     L.forEach((l, i) => { if (!l.n) l.n = i + 1; });
-    let undo = null, mode = "idle", picked = null, target = null, rolling = null, busy = false;
-    const save = () => store.set(key, L);
+    // eddies (prodané karty) – jen v Pro režimu; ready/spent jako legendy
+    let E = store.get(key + "Ed", []); if (!Array.isArray(E)) E = [];
+    const pro = () => store.get("legendsPro", true);
+    const solo = host === document.body;
+    let undo = null, mode = "idle", picked = null, target = null, rolling = null, busy = false, paid = false, lpFired = false;
+    const save = () => { store.set(key, L); store.set(key + "Ed", E); };
     const rnd = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
     const st = l => l.spent ? "SPENT" : "READY";
     const hidden = () => L.map((l, i) => i).filter(i => !L[i].shown);
-    const snap = () => { undo = JSON.parse(JSON.stringify(L)); };
+    const snap = () => { undo = JSON.parse(JSON.stringify({ L, E })); };
+    const flowSnap = () => { if (!paid) snap(); }; // po zaplacení zůstane Zpět na stavu před placením
 
     // animace (Web Animations): přesun karty mezi sloty, otočení na bok (spent) a otočení lícem (reveal)
     const slotEl = i => root.querySelector(`.lg-slot[data-i="${i}"]`);
@@ -984,7 +1009,7 @@
     function draw(a) {
       const H = hidden();
       root.innerHTML = `<div class="lg-row">${L.map((l, i) => `
-        <div class="lg-slot${mode === "target" && !l.shown ? " pick" : ""}${rolling === i ? " roll" : ""}${picked === i ? " won" : ""}${target === i && mode !== "target" ? " aim" : ""}" data-i="${i}">
+        <div class="lg-slot${mode === "target" && !l.shown ? " pick" : ""}${mode === "pay" && !l.spent ? " pay" : ""}${rolling === i ? " roll" : ""}${picked === i ? " won" : ""}${target === i && mode !== "target" ? " aim" : ""}" data-i="${i}">
           <div class="lg-mv"><button class="lg-card${l.spent ? " spent" : ""}${l.shown ? " shown" : ""}" type="button" data-card="${i}" aria-label="Slot ${i + 1}, legenda ${l.n}: ${l.shown ? "odhalená" : "skrytá"}, ${st(l)}">
             <span class="lg-in">
               <span class="lg-face lg-back"><b>LEGENDA</b><i>${l.n}</i></span>
@@ -1002,23 +1027,35 @@
           <span class="lg-slotno">SLOT ${i + 1}</span>
           <span class="lg-st ${l.spent ? "s" : "r"}">${st(l)}</span>
           <button class="lg-eye${l.shown ? " on" : ""}" type="button" data-eye="${i}">${l.shown ? "👁 Odhalená" : "▣ Skrytá"}</button></div>`).join("")}</div>
+        ${pro() ? `<div class="lg-act">
+          <div class="ed-zone">${E.length ? E.map((x, i) => `<button class="ed${x.spent ? " spent" : ""}${mode === "pay" && !x.spent ? " pick" : ""}" type="button" data-ed="${i}" aria-label="Eddie ${i + 1}: ${x.spent ? "spent" : "ready"}"><span class="ed-c"><b>€$</b></span></button>`).join("")
+            : `<span class="ed-empty">EDDIES</span>`}</div>
+          <button class="rb rb-ed" type="button" data-act="edAdd" aria-label="Prodat kartu za eddie (podržením vrátíš poslední)" ${busy ? "disabled" : ""}>${ringBtn("EURO", "DOLLAR", "+")}</button>
+          <button class="rb rb-call${mode === "pay" || mode === "target" ? " on" : ""}" type="button" data-act="lgGo" aria-label="Random Call" ${H.length && !busy ? "" : "disabled"}>${ringBtn("RANDOM", "CALL", "d6")}</button>
+        </div>
+        <div class="lg-msg">${msg()}</div>` : `
         <div class="lg-msg">${msg()}</div>
         ${mode === "target" ? `<button class="btn ghost lg-go" type="button" data-act="lgCancel">Zrušit výběr</button>`
-          : `<button class="btn lg-go" type="button" data-act="lgGo" ${H.length && !busy ? "" : "disabled"}>🎲 Náhodný reveal</button>`}
-        <div class="lg-ctrl lg-bottom">
+          : `<button class="btn lg-go" type="button" data-act="lgGo" ${H.length && !busy ? "" : "disabled"}>🎲 Náhodný reveal</button>`}`}
+        ${solo ? "" : `<button class="lg-mbtn" type="button" data-act="lgMenu" aria-label="Ovládání">${TAP_SVG}</button>`}
+        ${pro() ? "" : `<div class="lg-ctrl lg-bottom">
           <button class="btn ghost" type="button" data-act="lgUndo" ${undo && !busy ? "" : "disabled"}>↶ Zpět</button>
           <button class="btn ghost" type="button" data-act="lgReset" ${busy ? "disabled" : ""}>Reset</button>
         </div>
         ${window.CP77Fair?.supported() ? `<div class="lg-ctrl lg-fair">
           <button class="btn ghost${CP77Fair.on() ? " on" : ""}" type="button" data-act="lgFair">🔒 Ověřitelný hod: ${CP77Fair.on() ? "ZAP" : "VYP"}</button>
-          <button class="btn ghost" type="button" data-act="lgLog">Záznamy</button></div>` : ""}`;
+          <button class="btn ghost" type="button" data-act="lgLog">Záznamy</button></div>` : ""}`}`;
       return animate(a);
     }
+    let note = "";
     function msg() {
       const H = hidden();
-      if (mode === "target") return `<b>Klepni na slot, který chceš otočit.</b>`;
+      const x = pro() ? ` <button class="lg-x" type="button" data-act="lgCancel">Zrušit</button>` : "";
+      if (mode === "pay") return `<b>Čím Random Call platíš?</b> Klepni na ready legendu nebo eddie.${x}`;
+      if (mode === "target") return `<b>Klepni na slot, který chceš otočit.</b>${x}`;
       if (mode === "ask") return "";
       if (rolling !== null) return "Losuju…";
+      if (note) { const n = note; note = ""; return n; }
       if (picked !== null) return `Odhalena legenda <b>${L[picked].n}</b> ve slotu <b>${picked + 1}</b> (${st(L[picked])}).`;
       return H.length ? `Skryté: ${H.map(i => i + 1).join(", ")}` : "Všechny legendy jsou odhalené.";
     }
@@ -1032,7 +1069,7 @@
       let forced;
       if (window.CP77Fair?.on()) { // ověřitelný hod: výsledek určí zámek + klepnutí soupeře
         const r = await CP77Fair.roll({ host, n: opts.length, what: coin ? "Randocall · mince" : "Randocall · kostka", labels: opts });
-        if (!r) { busy = false; target = null; draw(); return; }
+        if (!r) { busy = false; target = null; paid = false; draw(); return; }
         forced = r.index;
       }
       const n = coin ? await flipCoin(host, opts, forced) : await throwD6(host, opts, forced);
@@ -1072,34 +1109,128 @@
       addEventListener("hashchange", () => box.remove(), { once: true });
     }
     function reveal(i) {
-      mode = "idle"; picked = i; L[i].shown = true; save(); draw({ flip: i });
+      mode = "idle"; picked = i; paid = false; L[i].shown = true; save(); draw({ flip: i });
       navigator.vibrate?.([40, 30, 80]);
     }
 
+    // Random Call: losování (dřívější „Náhodný reveal“)
+    function go() {
+      const H = hidden(); picked = null;
+      if (H.length === 1) { target = H[0]; flowSnap(); reveal(H[0]); return; } // jediná skrytá → bez losování
+      // všechny skryté ve stejném stavu (jen ready / jen spent) → není co prohazovat, losuje se hned
+      if (H.every(i => L[i].spent === L[H[0]].spent)) { target = null; flowSnap(); roll(); return; }
+      mode = "target"; target = null; draw();
+    }
+    // zaplacení: vybraná karta se tapne (spent) a pokračuje se losováním
+    function pay(kind, i) {
+      snap(); paid = true; mode = "idle";
+      if (kind === "L") { L[i].spent = true; save(); draw({ rot: [i] }); }
+      else { E[i].spent = true; save(); draw(); edRot(i, true); }
+      navigator.vibrate?.(15);
+      busy = true; setTimeout(() => { busy = false; go(); }, quiet ? 0 : 420);
+    }
+    const flipSign = () => root.closest(".lg2.flip .lg2-top") ? -1 : 1;
+    function edRot(i, toSpent) {
+      if (quiet) return;
+      root.querySelector(`[data-ed="${i}"] .ed-c`)?.animate([{ transform: `rotate(${toSpent ? 0 : 90}deg)` }, { transform: `rotate(${toSpent ? 90 : 0}deg)` }],
+        { duration: 360, easing: "cubic-bezier(.3,1.4,.5,1)" });
+    }
+    // eddie přiletí z tlačítka + na své místo (a při vrácení zpátky)
+    function edFly(i, back) {
+      const card = root.querySelector(`[data-ed="${i}"] .ed-c`), btn = root.querySelector('[data-act="edAdd"]');
+      if (!card || !btn || quiet) return Promise.resolve();
+      const a = card.getBoundingClientRect(), b = btn.getBoundingClientRect(), f = flipSign();
+      const dx = (b.left + b.width / 2 - (a.left + a.width / 2)) * f, dy = (b.top + b.height / 2 - (a.top + a.height / 2)) * f;
+      const k = [{ transform: `translate(${dx}px,${dy}px) scale(.35) rotate(-25deg)`, opacity: .2 },
+        { transform: `translate(${dx * .45}px,${dy * .45 - 34}px) scale(1.15) rotate(-8deg)`, opacity: 1, offset: .55 },
+        { transform: "none", opacity: 1 }];
+      return card.animate(back ? k.reverse() : k, { duration: back ? 380 : 520, easing: "cubic-bezier(.35,0,.25,1)", fill: back ? "forwards" : "none" }).finished.catch(() => {});
+    }
+    async function edRemove() {
+      if (!E.length) return;
+      snap(); busy = true; navigator.vibrate?.([30, 30, 30]);
+      await edFly(E.length - 1, true);
+      E.pop(); busy = false; save(); draw();
+    }
+    // ovládání: kolo (jedna obrazovka) nebo menu v polovině (2 hráči)
+    function menu() {
+      const fair = window.CP77Fair?.supported();
+      const items = [
+        { label: "Zpět", short: "Zpět", icon: "undo", color: "#00E5FF", run: () => doUndo() },
+        { label: "Reset – nová hra", short: "Reset", icon: "restart", color: "#FF2E57", run: () => doReset() },
+        fair && { label: CP77Fair.on() ? "Ověřitelný hod: ZAP" : "Ověřitelný hod: VYP", short: CP77Fair.on() ? "Ověř. ZAP" : "Ověř. VYP", icon: "tier", color: "#30a46c", run: () => { CP77Fair.set(!CP77Fair.on()); draw(); } },
+        fair && { label: "Záznamy hodů", short: "Záznamy", icon: "clock", color: "#f59e0b", run: () => CP77Fair.openLog() },
+        { label: pro() ? "Režim: Pro → Simple" : "Režim: Simple → Pro", short: pro() ? "Pro → Simple" : "Simple → Pro", icon: "gear", color: "#FCE80A",
+          run: () => { store.set("legendsPro", !pro()); rerender ? rerender() : draw(); } },
+      ].filter(Boolean);
+      if (solo) return openWheel({ label: "Randocall", children: items }, { title: "Randocall", hint: "Ovládání" });
+      host.querySelector(".lg-pm")?.remove();
+      const pm = document.createElement("div");
+      pm.className = "lg-pm";
+      pm.innerHTML = `<div class="lg-pm-in"><p class="lg-pm-t">Ovládání</p>${items.map((it, i) => `<button class="btn ghost" type="button" data-pm="${i}">${it.label}</button>`).join("")}
+        <button class="btn" type="button" data-pm="x">Zavřít</button></div>`;
+      pm.onclick = e => {
+        e.stopPropagation();
+        const b = e.target.closest("[data-pm]");
+        if (!b && e.target !== pm) return;
+        pm.remove();
+        if (b && b.dataset.pm !== "x") items[+b.dataset.pm].run();
+      };
+      host.append(pm);
+    }
+    function doUndo() {
+      if (!undo || busy) { note = "Není co vrátit."; return draw(); }
+      ({ L, E } = undo); undo = null; picked = target = null; paid = false; mode = "idle"; save(); draw();
+    }
+    function doReset() { if (busy) return; snap(); L = fresh(); E = []; picked = target = null; paid = false; mode = "idle"; save(); draw(); }
+
+    // podržení + = vrátit posledního eddieho
+    let lpT = null;
+    root.addEventListener("pointerdown", e => {
+      if (!e.target.closest('[data-act="edAdd"]') || busy) return;
+      lpFired = false; clearTimeout(lpT);
+      lpT = setTimeout(() => { lpFired = true; edRemove(); }, 520);
+    });
+    for (const t of ["pointerup", "pointerleave", "pointercancel"]) root.addEventListener(t, () => clearTimeout(lpT));
+    root.addEventListener("contextmenu", e => { if (e.target.closest('[data-act="edAdd"]')) e.preventDefault(); });
+
     root.onclick = e => {
       if (busy || mode === "ask") return;
-      const c = e.target.closest("[data-card]"), eye = e.target.closest("[data-eye]");
+      const c = e.target.closest("[data-card]"), eye = e.target.closest("[data-eye]"), ed = e.target.closest("[data-ed]");
+      const act = e.target.closest("[data-act]")?.dataset.act;
+      if (act === "lgCancel") { mode = "idle"; target = null; draw(); return; }
+      if (act === "lgMenu") return menu();
+      if (mode === "pay") {
+        if (c && !L[+c.dataset.card].spent) return pay("L", +c.dataset.card);
+        if (ed && !E[+ed.dataset.ed].spent) return pay("E", +ed.dataset.ed);
+        return;
+      }
       if (mode === "target") {
         const sl = e.target.closest(".lg-slot"); if (!sl) return;
         const i = +sl.dataset.i; if (L[i].shown) return;
-        target = i; mode = "idle"; snap(); roll(); return;
+        target = i; mode = "idle"; flowSnap(); roll(); return;
+      }
+      if (ed) { snap(); const i = +ed.dataset.ed; E[i].spent = !E[i].spent; save(); draw(); edRot(i, E[i].spent); return; }
+      if (act === "edAdd") {
+        if (lpFired) { lpFired = false; return; }
+        snap(); E.push({ spent: false }); save(); draw(); edFly(E.length - 1); navigator.vibrate?.(12); return;
       }
       if (c) { snap(); const i = +c.dataset.card; L[i].spent = !L[i].spent; picked = null; target = null; save(); draw({ rot: [i] }); return; }
       if (eye) { snap(); const i = +eye.dataset.eye; L[i].shown = !L[i].shown; picked = null; target = null; save(); draw({ flip: i }); return; }
-      const id = e.target.closest("[data-act]")?.dataset.act;
+      const id = act;
       if (id === "lgGo") {
-        const H = hidden(); picked = null;
-        if (H.length === 1) { target = H[0]; snap(); reveal(H[0]); return; } // jediná skrytá → bez losování
-        // všechny skryté ve stejném stavu (jen ready / jen spent) → není co prohazovat, losuje se hned
-        if (H.every(i => L[i].spent === L[H[0]].spent)) { target = null; snap(); roll(); return; }
-        mode = "target"; target = null; draw();
-      } else if (id === "lgCancel") { mode = "idle"; draw(); }
-      else if (id === "lgUndo" && undo) { L = undo; undo = null; picked = target = null; save(); draw(); }
+        if (!pro()) return go();
+        // Pro: nejdřív zaplatit – tapnout jednu ready kartu (legendu nebo eddie)
+        if (!L.some(l => !l.spent) && !E.some(x => !x.spent)) { note = "Nemáš čím zaplatit – žádná legenda ani eddie není ready."; return draw(); }
+        picked = null; mode = "pay"; draw();
+      }
+      else if (id === "lgUndo") doUndo();
       else if (id === "lgFair") { CP77Fair.set(!CP77Fair.on()); draw(); }
       else if (id === "lgLog") CP77Fair.openLog();
-      else if (id === "lgReset") { snap(); L = fresh(); picked = target = null; save(); draw(); }
+      else if (id === "lgReset") doReset();
     };
     draw();
+    return { menu };
   }
 
   // ---------------------------------------------------------------- tools: round timer
