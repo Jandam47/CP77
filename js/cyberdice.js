@@ -203,7 +203,7 @@
         if (final == null) { spinning = false; return done(); }
         ov.classList.remove("manual", "landed"); ov.classList.add("spinning", "cube");
         let cleanup;
-        try { cleanup = await (await load3d()).throwDie(ov, t, final, COL[t]); }
+        try { const mod = await load3d(); window.CP77Sfx?.play("dice", { hits: [.3, .55, .75].map(o => o * 1600) }); cleanup = await mod.throwDie(ov, t, final, COL[t]); }
         catch (e) { ov.classList.remove("cube"); no3d = true; spinning = false; return spin(); }
         show(final); spinning = false;
         ov.classList.remove("spinning"); ov.classList.add("landed");
@@ -377,6 +377,8 @@
           { label: S.stats === false ? L("Panel statistik schovaný", "Stats panel hidden") : L("Panel statistik zobrazený", "Stats panel shown"),
             short: S.stats === false ? L("Statistiky VYP", "Stats OFF") : L("Statistiky ZAP", "Stats ON"),
             icon: "tier", color: "#FCE80A", run: set(() => { S.stats = S.stats === false; }) },
+          { label: CP77Sfx.on() ? L("Zvuky zapnuté", "Sound on") : L("Zvuky vypnuté", "Sound off"), short: CP77Sfx.on() ? L("Zvuky ZAP", "Sound ON") : L("Zvuky VYP", "Sound OFF"),
+            icon: "play", color: "#00E5FF", run: () => { CP77Sfx.set(!CP77Sfx.on()); CP77Sfx.play("ok"); toast(CP77Sfx.on() ? L("Zvuky zapnuté", "Sound on") : L("Zvuky vypnuté", "Sound off")); } },
           { label: S.lang === "en" ? "Language: English" : "Jazyk: čeština", short: S.lang === "en" ? "EN → CZ" : "CZ → EN",
             icon: "globe", color: "#00E5FF", run: set(() => { S.lang = S.lang === "en" ? "cs" : "en"; }) },
         ] },
@@ -456,6 +458,7 @@
         let cleans = [];
         try {
           const mod = await load3d();
+          window.CP77Sfx?.play("dice", { hits: [.3, .55, .75].map(o => o * 1600) });
           cleans = await Promise.all(["op", "me"].map(sd => mod.throwDie(hosts[sd], 20, v[sd], COL[20])));
         } catch (e) { /* bez 3D jen čísla */ }
         const tie = v.op === v.me;

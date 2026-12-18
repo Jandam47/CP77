@@ -20,8 +20,10 @@
   };
 
   // ---------------------------------------------------------------- data
-  async function load() {
-    if (sb) {
+  let OFFLINE = false;
+  async function load(empty = false) {
+    if (empty) Object.assign(D, { venues: [], players: [], tournaments: [], matches: [], standings: [], regs: [], live: [], liveMatches: [] });
+    else if (sb) {
       const q = t => sb.from(t).select("*").limit(10000);
       const [v, p, t, m, s] = await Promise.all(["venues", "players", "tournaments", "matches", "standings"].map(q));
       for (const r of [v, p, t, m, s]) if (r.error) throw r.error;
@@ -913,7 +915,9 @@
       ov.innerHTML = `<p class="lg-dice-t">Hod mincí…</p>`;
       host.append(ov);
       try {
-        const cleanup = await (await loadDice3d()).throwCoin(ov, sides, up);
+        const mod = await loadDice3d();
+        window.CP77Sfx?.play("coin", { land: 2100 * .72 });
+        const cleanup = await mod.throwCoin(ov, sides, up);
         ov.classList.add("done"); ov.querySelector(".lg-dice-t").innerHTML = `Padla <b>legenda ${final}</b>`;
         navigator.vibrate?.([20, 40, 30]);
         await sleep(1100);
@@ -956,6 +960,7 @@
       sh.animate([{ transform: "scale(1)", opacity: .7 }, { transform: "scale(.35)", opacity: .25, offset: .42 }, { transform: "scale(1)", opacity: .8, offset: .8 }, { transform: "scale(1)", opacity: .8 }],
         { duration: dur, fill: "forwards" });
       setTimeout(() => navigator.vibrate?.(25), dur * .8);
+      window.CP77Sfx?.play("coin", { land: dur * .8 });
       let ended = false;
       const fin = () => {
         if (ended) return; ended = true;
@@ -1011,6 +1016,7 @@
         { opacity: .45, transform: `translateX(${from * .25}px) scale(.7)`, offset: .48 }, { opacity: .8, transform: "translateX(0) scale(1)", offset: .88 }, { opacity: .8, transform: "none" }],
         { duration: dur, fill: "forwards" });
       [.3, .66, .88].forEach(o => setTimeout(() => navigator.vibrate?.(o < .5 ? 25 : 12), dur * o));
+      window.CP77Sfx?.play("dice", { hits: [.3, .66, .88].map(o => o * dur) });
       let ended = false;
       const fin = () => {
         if (ended) return; ended = true;
@@ -1035,12 +1041,16 @@
     const pro = () => store.get("legendsPro", true);
     const solo = host === document.body;
     let want = null; // požadovaný stav vylosované legendy: false = ready, true = spent, null = je to jedno
-    let undo = null, mode = "idle", picked = null, target = null, rolling = null, busy = false, paid = false, lpFired = false, autoPay = null, dragDone = false;
+    let undos = [], mode = "idle", picked = null, target = null, rolling = null, busy = false, paid = false, lpFired = false, autoPay = null, dragDone = false;
     const save = () => { store.set(key, L); store.set(key + "Ed", E); };
+    // statistika callů: kolikrát padla která legenda a čím se losovalo
+    const statKey = key + "Stats";
+    const stat = () => { const x = store.get(statKey, null); return x && x.n ? x : { n: {}, how: { dice: 0, coin: 0, one: 0 }, total: 0, since: Date.now() }; };
+    const record = (n, how) => { const x = stat(); x.n[n] = (x.n[n] || 0) + 1; x.how[how] = (x.how[how] || 0) + 1; x.total++; store.set(statKey, x); };
     const rnd = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
     const st = l => l.spent ? "SPENT" : "READY";
     const hidden = () => L.map((l, i) => i).filter(i => !L[i].shown);
-    const snap = () => { undo = JSON.parse(JSON.stringify({ L, E })); };
+    const snap = () => { undos.push(JSON.stringify({ L, E })); if (undos.length > 20) undos.shift(); };
     const flowSnap = () => { if (!paid) snap(); }; // po zaplacení zůstane Zpět na stavu před placením
 
     // animace (Web Animations): přesun karty mezi sloty, otočení na bok (spent) a otočení lícem (reveal)
@@ -1098,7 +1108,7 @@
           <span class="lg-st ${l.spent ? "s" : "r"}">${st(l)}</span>
           <button class="lg-eye${l.shown ? " on" : ""}" type="button" data-eye="${i}">${l.shown ? "👁 Odhalená" : "▣ Skrytá"}</button></div>`).join("")}</div>
         ${pro() ? `<div class="lg-act">
-          <div class="ed-zone">${E.length ? E.map((x, i) => `<button class="ed${x.spent ? " spent" : ""}${(mode === "pay" && !x.spent) || (mode === "auto" && autoPay?.[0] === "E" && autoPay[1] === i) ? " pick" : ""}" type="button" data-ed="${i}" aria-label="Eddie ${i + 1}: ${x.spent ? "spent" : "ready"}"><span class="ed-c"><b>€$</b></span></button>`).join("")
+          <div class="ed-zone">${E.length ? `<span class="ed-count">€$ ${E.length} · ${E.filter(x => !x.spent).length} ready</span>` : ""}${E.length ? E.map((x, i) => `<button class="ed${x.spent ? " spent" : ""}${(mode === "pay" && !x.spent) || (mode === "auto" && autoPay?.[0] === "E" && autoPay[1] === i) ? " pick" : ""}" type="button" data-ed="${i}" aria-label="Eddie ${i + 1}: ${x.spent ? "spent" : "ready"}"><span class="ed-c"><b>€$</b></span></button>`).join("")
             : `<span class="ed-empty">EDDIES</span>`}</div>
           <button class="rb rb-ed" type="button" data-act="edAdd" aria-label="Prodat kartu za eddie (podržením vrátíš poslední)" ${busy ? "disabled" : ""}>${ringBtn("EURO", "DOLLAR", "+")}</button>
           <button class="rb rb-call${mode === "pay" || mode === "target" ? " on" : ""}" type="button" data-act="lgGo" aria-label="Random Call" ${H.length && !busy ? "" : "disabled"}>${ringBtn("RANDOM", "CALL", "d6")}</button>
@@ -1114,7 +1124,7 @@
         ${solo ? "" : `<button class="lg-mbtn" type="button" data-act="lgMenu" aria-label="Ovládání">${TAP_SVG}</button>
           <button class="lg-mbtn lg-ibtn" type="button" data-act="lgInfo" aria-label="Informace">${INFO_SVG}</button>`}
         ${pro() ? "" : `<div class="lg-ctrl lg-bottom">
-          <button class="btn ghost" type="button" data-act="lgUndo" ${undo && !busy ? "" : "disabled"}>↶ Zpět</button>
+          <button class="btn ghost" type="button" data-act="lgUndo" ${undos.length && !busy ? "" : "disabled"}>↶ Zpět${undos.length > 1 ? ` (${undos.length})` : ""}</button>
           <button class="btn ghost" type="button" data-act="lgReset" ${busy ? "disabled" : ""}>Reset</button>
         </div>
         ${window.CP77Fair?.supported() ? `<div class="lg-ctrl lg-fair">
@@ -1151,6 +1161,7 @@
       const n = coin ? await flipCoin(host, opts, forced) : await throwD6(host, opts, forced);
       const win = H.find(i => L[i].n === n);
       rolling = null; picked = win; busy = false;
+      record(n, coin ? "coin" : "dice");
       // vylosovaná leží jinak, než jsi chtěl → přesune se do (prvního) skrytého slotu s požadovaným stavem
       const j = want == null || L[win].spent === want ? -1 : H.find(i => i !== win && L[i].spent === want) ?? -1;
       if (j >= 0) return swapInto(win, j);
@@ -1182,7 +1193,7 @@
     }
     function doSwap(win, j) {
       note = `Legenda <b>${L[win].n}</b> leží ${st(L[win])} – přesouvám ji do slotu <b>${j + 1}</b> (${st(L[j])}).`;
-      const t = L[win].n; L[win].n = L[j].n; L[j].n = t;
+      const t = L[win].n; L[win].n = L[j].n; L[j].n = t; window.CP77Sfx?.play("swap");
       mode = "idle"; busy = true; picked = null; target = j;
       const d = draw({ moves: [{ from: win, to: j, wasSpent: L[win].spent, up: true }, { from: j, to: win, wasSpent: L[j].spent }] });
       navigator.vibrate?.(20);
@@ -1190,13 +1201,14 @@
     }
     function reveal(i) {
       mode = "idle"; picked = i; paid = false; want = null; L[i].shown = true; save(); draw({ flip: i });
+      window.CP77Sfx?.play("flip");
       navigator.vibrate?.([40, 30, 80]);
     }
 
     // Random Call: losování (dřívější „Náhodný reveal“)
     function go() {
       const H = hidden(); picked = null;
-      if (H.length === 1) { target = H[0]; flowSnap(); reveal(H[0]); return; } // jediná skrytá → bez losování
+      if (H.length === 1) { target = H[0]; flowSnap(); record(L[H[0]].n, "one"); reveal(H[0]); return; } // jediná skrytá → bez losování
       // všechny skryté ve stejném stavu (jen ready / jen spent) → není co prohazovat, losuje se hned
       if (H.every(i => L[i].spent === L[H[0]].spent)) { want = null; target = null; flowSnap(); roll(); return; }
       chooseState();
@@ -1228,7 +1240,7 @@
     }
     // zaplacení: vybraná karta se tapne (spent) a pokračuje se losováním
     function pay(kind, i) {
-      snap(); paid = true; mode = "idle";
+      snap(); paid = true; mode = "idle"; window.CP77Sfx?.play("tap");
       if (kind === "L") { L[i].spent = true; save(); draw({ rot: [i] }); }
       else { E[i].spent = true; save(); draw(); edRot(i, true); }
       navigator.vibrate?.(15);
@@ -1253,7 +1265,7 @@
     }
     async function edRemove() {
       if (!E.length) return;
-      snap(); busy = true; navigator.vibrate?.([30, 30, 30]);
+      snap(); busy = true; navigator.vibrate?.([30, 30, 30]); window.CP77Sfx?.play("swish");
       await edFly(E.length - 1, true);
       E.pop(); busy = false; save(); draw();
     }
@@ -1262,10 +1274,13 @@
       const fair = window.CP77Fair?.supported();
       const items = [
         !solo && { label: "Ready all", short: "Ready all", icon: "restart", color: "#30a46c", run: () => readyAll() },
-        { label: "Zpět", short: "Zpět", icon: "undo", color: "#00E5FF", run: () => doUndo() },
+        { label: undos.length ? `Zpět (${undos.length})` : "Zpět", short: undos.length ? `Zpět ${undos.length}` : "Zpět", icon: "undo", color: "#00E5FF", run: () => doUndo() },
         { label: "Reset – nová hra", short: "Reset", icon: "restart", color: "#FF2E57", run: () => doReset() },
         fair && { label: CP77Fair.on() ? "Ověřitelný hod: ZAP" : "Ověřitelný hod: VYP", short: CP77Fair.on() ? "Ověř. ZAP" : "Ověř. VYP", icon: "tier", color: "#30a46c", run: () => { CP77Fair.set(!CP77Fair.on()); draw(); } },
         fair && { label: "Záznamy hodů", short: "Záznamy", icon: "clock", color: "#f59e0b", run: () => CP77Fair.openLog() },
+        { label: "Statistika callů", short: "Statistika", icon: "tier", color: "#a855f7", run: () => showStats() },
+        window.CP77Sfx && { label: CP77Sfx.on() ? "Zvuky: ZAP" : "Zvuky: VYP", short: CP77Sfx.on() ? "Zvuky ZAP" : "Zvuky VYP", icon: "play", color: "#00E5FF",
+          run: () => { CP77Sfx.set(!CP77Sfx.on()); CP77Sfx.play("ok"); note = CP77Sfx.on() ? "Zvuky zapnuté." : "Zvuky vypnuté."; draw(); } },
         { label: pro() ? "Režim: Pro → Simple" : "Režim: Simple → Pro", short: pro() ? "Pro → Simple" : "Simple → Pro", icon: "gear", color: "#FCE80A",
           run: () => { store.set("legendsPro", !pro()); rerender ? rerender() : draw(); } },
       ].filter(Boolean);
@@ -1284,16 +1299,38 @@
       };
       host.append(pm);
     }
+    function showStats() {
+      const x = stat(), ns = Object.keys(x.n).map(Number).sort((a, b) => a - b), max = Math.max(1, ...ns.map(k => x.n[k]));
+      const pct = v => x.total ? Math.round(v / x.total * 100) : 0;
+      const ov = document.createElement("div");
+      ov.className = "lg-info" + (solo ? "" : " in");
+      ov.innerHTML = `<div class="lg-info-in lg-stats">${BOT_SVG}<div class="lg-info-tx">
+        <b class="lg-info-t">Statistika callů</b>
+        <p>${x.total ? `Celkem <b>${x.total}</b> callů od ${new Date(x.since).toLocaleDateString("cs-CZ")}.` : "Zatím žádný Random Call."}</p>
+        ${ns.map(k => `<div class="st-row"><span class="st-l">Legenda ${k}</span><span class="st-bar"><i style="width:${x.n[k] / max * 100}%"></i></span><span class="st-v">${x.n[k]} · ${pct(x.n[k])} %</span></div>`).join("")}
+        ${x.total ? `<p class="st-how">Kostka ${x.how.dice || 0}× · mince ${x.how.coin || 0}× · poslední skrytá ${x.how.one || 0}×</p>
+        <p class="st-note">Při férovém losu padá každá legenda zhruba stejně často. Malé rozdíly jsou normální a čím víc callů, tím víc se čísla vyrovnávají. Ovlivňuje to i to, kolik legend bylo zrovna skrytých.</p>` : ""}
+        <div class="fr-b"><button class="btn ghost" type="button" data-z>Vynulovat</button><button class="btn" type="button" data-x>Zavřít</button></div></div></div>`;
+      ov.onclick = e => {
+        e.stopPropagation();
+        const z = e.target.closest("[data-z]");
+        if (z) { if (!z.dataset.sure) { z.dataset.sure = 1; z.textContent = "Opravdu? Klepni znovu"; return; } store.set(statKey, null); ov.remove(); return showStats(); }
+        if (e.target === ov || e.target.closest("[data-x]")) ov.remove();
+      };
+      host.append(ov);
+    }
     function doUndo() {
-      if (!undo || busy) { note = "Není co vrátit."; return draw(); }
-      ({ L, E } = undo); undo = null; picked = target = null; paid = false; mode = "idle"; save(); draw();
+      if (!undos.length || busy) { note = "Není co vrátit."; return draw(); }
+      ({ L, E } = JSON.parse(undos.pop())); picked = target = null; paid = false; mode = "idle"; save();
+      note = undos.length ? `Vráceno. Zbývá ${undos.length} ${undos.length === 1 ? "krok" : undos.length < 5 ? "kroky" : "kroků"} zpět.` : "Vráceno.";
+      draw(); window.CP77Sfx?.play("swish");
     }
     function readyAll() {
       if (busy || mode !== "idle") return;
       const rl = L.map((l, i) => l.spent ? i : -1).filter(i => i >= 0), re = E.map((x, i) => x.spent ? i : -1).filter(i => i >= 0);
       if (!rl.length && !re.length) { note = "Všechno už je ready."; return draw(); }
       snap(); rl.forEach(i => { L[i].spent = false; }); re.forEach(i => { E[i].spent = false; }); picked = target = null; save();
-      draw({ rot: rl }); re.forEach(i => edRot(i, false)); navigator.vibrate?.([15, 30, 15]);
+      draw({ rot: rl }); re.forEach(i => edRot(i, false)); navigator.vibrate?.([15, 30, 15]); window.CP77Sfx?.play("swish");
     }
     function doReset() { if (busy) return; snap(); L = fresh(); E = []; picked = target = null; paid = false; mode = "idle"; save(); draw(); }
 
@@ -1347,6 +1384,7 @@
       [L[i].n, L[j].n] = [L[j].n, L[i].n]; [L[i].shown, L[j].shown] = [L[j].shown, L[i].shown];
       picked = target = null; save();
       draw({ moves: [{ from: j, to: i, wasSpent: L[j].spent }] }); // druhá legenda přeletí na uvolněné místo
+      window.CP77Sfx?.play("swap");
       navigator.vibrate?.([20, 30, 20]);
     }
     root.addEventListener("pointermove", e => {
@@ -1396,14 +1434,14 @@
         const i = +sl.dataset.i; if (L[i].shown) return;
         target = i; mode = "idle"; flowSnap(); roll(); return;
       }
-      if (ed) { snap(); const i = +ed.dataset.ed; E[i].spent = !E[i].spent; save(); draw(); edRot(i, E[i].spent); return; }
+      if (ed) { window.CP77Sfx?.play("tap"); snap(); const i = +ed.dataset.ed; E[i].spent = !E[i].spent; save(); draw(); edRot(i, E[i].spent); return; }
       if (act === "edAdd") {
         if (lpFired) { lpFired = false; return; }
-        snap(); E.push({ spent: false }); save(); draw(); edFly(E.length - 1); navigator.vibrate?.(12); return;
+        snap(); E.push({ spent: false }); save(); draw(); edFly(E.length - 1); navigator.vibrate?.(12); window.CP77Sfx?.play("cash"); return;
       }
       if (dragDone) { dragDone = false; if (c) return; }
-      if (c) { snap(); const i = +c.dataset.card; L[i].spent = !L[i].spent; picked = null; target = null; save(); draw({ rot: [i] }); return; }
-      if (eye) { snap(); const i = +eye.dataset.eye; L[i].shown = !L[i].shown; picked = null; target = null; save(); draw({ flip: i }); return; }
+      if (c) { window.CP77Sfx?.play("tap"); snap(); const i = +c.dataset.card; L[i].spent = !L[i].spent; picked = null; target = null; save(); draw({ rot: [i] }); return; }
+      if (eye) { window.CP77Sfx?.play("flip"); snap(); const i = +eye.dataset.eye; L[i].shown = !L[i].shown; picked = null; target = null; save(); draw({ flip: i }); return; }
       const id = act;
       if (id === "lgGo") {
         if (lcFired) { lcFired = false; return; } // klik po podržení – call už běží
@@ -1574,7 +1612,7 @@
   async function updateApp() {
     const btn = document.getElementById("appUpd");
     if (btn) { btn.disabled = true; btn.textContent = "Stahuji…"; }
-    const files = ["./", "index.html", "sw.js", "js/fair.js", "css/app.css", "js/app.js", "js/config.js", "js/cyberdice.js", "js/vendor/qrcode.min.js", "js/vendor/dice3d.min.js", "manifest.webmanifest"];
+    const files = ["./", "index.html", "sw.js", "js/fair.js", "js/sfx.js", "css/app.css", "js/app.js", "js/config.js", "js/cyberdice.js", "js/vendor/qrcode.min.js", "js/vendor/dice3d.min.js", "manifest.webmanifest"];
     let lm = null;
     await Promise.all(files.map(f => fetch(f, { cache: "reload" }).then(r => { if (f === "js/app.js") lm = r.headers.get("last-modified"); }).catch(() => {})));
     try { if ("caches" in window) for (const k of await caches.keys()) await caches.delete(k); } catch (e) {}
@@ -1619,7 +1657,7 @@
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${s?.access_token}`, apikey: CFG.supabaseKey }, body: JSON.stringify({ test: true }) });
       return r.status;
     }
-    if (ok) reg().catch(() => {});
+    if ("serviceWorker" in navigator) reg().catch(() => {}); // offline režim i push
     return { ok, ios, standalone, current, enable, disable, sync, test };
   })();
 
@@ -2095,9 +2133,20 @@
   function notFound() { $view.innerHTML = `<div class="empty">Tady nic není, choombo.<br><br><a class="btn ghost" href="#/hraci">Zpět</a></div>`; }
   function bindRowLinks() { $view.querySelectorAll("tr[data-href]").forEach(tr => tr.addEventListener("click", e => { if (!e.target.closest("a")) location.hash = tr.dataset.href; })); }
 
+  // displej nezhasne, dokud je otevřený nástroj nebo TV (Screen Wake Lock)
+  const screenWake = (() => {
+    let lock = null, want = false;
+    async function get() {
+      if (!want || lock || document.visibilityState !== "visible" || !navigator.wakeLock) return;
+      try { lock = await navigator.wakeLock.request("screen"); lock.addEventListener("release", () => { lock = null; }); } catch { lock = null; }
+    }
+    document.addEventListener("visibilitychange", get);
+    return { set(v) { want = !!v; if (want) get(); else { lock?.release().catch(() => {}); lock = null; } } };
+  })();
   function route() {
     clearInterval(timerInt);
     const [, a = "hraci", b] = (location.hash || "#/hraci").split("/").map(decodeURIComponent);
+    screenWake.set((a === "tools" && ["cyberdice", "legendy", "casomira"].includes(b)) || a === "tv");
     if (!(a === "tools" && b === "cyberdice")) window.CyberDice?.close();
     if (a !== "tv") closeTV();
     const tab = { turnaj: "turnaje", hrac: "hraci", nastaveni: "profil" }[a] || a;
@@ -2109,7 +2158,17 @@
 
   (async () => {
     try { await load(); }
-    catch (e) { console.error(e); $view.innerHTML = `<div class="empty">Data se nepodařilo načíst. Zkus to za chvíli znovu.</div>`; return; }
+    catch (e) {
+      console.error(e);
+      // bez internetu (nebo když Supabase neodpovídá): nástroje jedou dál, data se doplní po obnovení stránky
+      OFFLINE = true; await load(true);
+      const bar = document.createElement("button");
+      bar.type = "button"; bar.className = "offbar";
+      bar.textContent = (navigator.onLine === false ? "Jsi offline – Tools fungují, data se načtou, až bude internet." : "Data se nepodařilo načíst – Tools fungují dál.") + " (klepni pro obnovení)";
+      bar.onclick = () => location.reload();
+      document.body.append(bar);
+      if (!location.hash || location.hash === "#/hraci") location.replace("#/tools");
+    }
     if (sb) {
       // návrat z Discordu: ?code=... vymění supabase-js za session, pak adresu uklidíme
       const back = new URLSearchParams(location.search);
@@ -2119,15 +2178,14 @@
         history.replaceState(null, "", HOME + (store.get("afterLogin", "#/profil")));
         store.set("afterLogin", null);
       }
-      session = (await sb.auth.getSession()).data.session;
-      await loadMe();
+      try { session = (await sb.auth.getSession()).data.session; await loadMe(); } catch (e) { console.warn(e); }
       sb.auth.onAuthStateChange((_e, s) => {
         const changed = (s?.user?.id || null) !== (session?.user?.id || null);
         session = s;
         if (!changed) return;
         loadMe().then(() => { updateUserChip(); job.start(); push.sync(); if (location.hash.startsWith("#/profil")) route(); });
       });
-      if (session && !me && !location.hash.startsWith("#/profil")) location.hash = "#/profil";
+      if (session && !me && !OFFLINE && !location.hash.startsWith("#/profil")) location.hash = "#/profil";
     }
     updateUserChip();
     job.start(); push.sync();
