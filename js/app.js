@@ -1129,7 +1129,31 @@
       if (j >= 0) return swapInto(win, j);
       reveal(win);
     }
+    // okno s animací prohození (mini karty se dokola mění) a potvrzením ✓
     function swapInto(win, j) {
+      mode = "ask"; draw();
+      const box = document.createElement("div");
+      box.className = "lg-ask";
+      const mini = (i, cls) => `<span class="lg-mini ${cls}"><span class="lg-mc${L[i].spent ? " sp" : ""}"><i>${L[i].n}</i></span></span>`;
+      const lo = Math.min(win, j), hi = Math.max(win, j);
+      box.innerHTML = `<div class="lg-ask-in">
+        <p class="lg-ask-t" data-t="Vylosována legenda ${L[win].n}">Vylosována legenda ${L[win].n}</p>
+        <div class="lg-swap">${mini(lo, "a")}<span class="lg-swap-ar">⇄</span>${mini(hi, "b")}</div>
+        <div class="lg-swaplab"><span>slot ${lo + 1}</span><span>slot ${hi + 1}</span></div>
+        <p>Legenda ${L[win].n} leží ve slotu ${win + 1} <b>${st(L[win])}</b>, ty chceš <b>${st(L[j])}</b>.
+          Prohodím ji s legendou ${L[j].n} – půjde do slotu ${j + 1} a odhalí se tam.</p>
+        <button class="lg-ok" type="button" data-a="1" aria-label="Potvrdit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div>`;
+      box.onclick = async e => {
+        if (!e.target.closest("[data-a]") || box.classList.contains("out")) return;
+        box.classList.add("out");
+        await sleep(quiet ? 0 : 260);
+        box.remove();
+        doSwap(win, j);
+      };
+      host.append(box);
+      addEventListener("hashchange", () => box.remove(), { once: true });
+    }
+    function doSwap(win, j) {
       note = `Legenda <b>${L[win].n}</b> leží ${st(L[win])} – přesouvám ji do slotu <b>${j + 1}</b> (${st(L[j])}).`;
       const t = L[win].n; L[win].n = L[j].n; L[j].n = t;
       mode = "idle"; busy = true; picked = null; target = j;

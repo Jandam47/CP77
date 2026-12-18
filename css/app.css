@@ -1225,3 +1225,11 @@ html.lg2-open .shell { visibility: hidden; }
 .lg-choose .lg-x { margin: 0; }
 @keyframes chWobble { 50% { translate: 0 -3px; } }
 @media (prefers-reduced-motion: reduce) { .lg-ch-card { animation: none; } }
+/* potvrzení prohození – kulatý check */
+.lg-ok { all: unset; display: grid; place-items: center; width: 64px; height: 64px; margin: 6px auto 0; border-radius: 50%; cursor: pointer; background: #30a46c;
+  box-shadow: 0 0 0 3px rgba(48, 164, 108, .35), 0 0 22px rgba(48, 164, 108, .6); transition: transform .12s; animation: okPulse 1.4s ease-in-out .6s infinite; -webkit-tap-highlight-color: transparent; }
+.lg-ok:active { transform: scale(.9); }
+.lg-ok svg { width: 36px; height: 36px; fill: none; stroke: #050607; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 24; stroke-dashoffset: 24; animation: okDraw .45s ease-out .45s forwards; }
+@keyframes okDraw { to { stroke-dashoffset: 0; } }
+@keyframes okPulse { 50% { box-shadow: 0 0 0 7px rgba(48, 164, 108, .18), 0 0 30px rgba(48, 164, 108, .8); } }
+@media (prefers-reduced-motion: reduce) { .lg-ok, .lg-ok svg { animation: none; stroke-dashoffset: 0; } }
