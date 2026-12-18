@@ -814,10 +814,12 @@
     document.querySelector(".lg2")?.remove();
     if (store.get("legendsMode", 1) === 2) return legends2();
     $view.innerHTML = `<div class="lg-bgimg" aria-hidden="true"></div><div class="lg-page"><div class="lg-head">
-        <button class="rb rb-rall" type="button" id="lgRall" aria-label="Ready all – odtapnout vše">${ringBtn("READY", "ALL", "rall")}</button>
+        <span class="lg-lbtns"><button class="rb rb-rall" type="button" id="lgRall" aria-label="Ready all – odtapnout vše">${ringBtn("READY", "ALL", "rall")}</button>
+        <button class="rb rb-solo" type="button" id="lgSolo" aria-label="Go Solo – označit odhalenou legendu">${ringBtn("GO", "SOLO", "solo")}</button>
+        <button class="rb rb-kia" type="button" id="lgKia" aria-label="Flatlined – legenda K.I.A.">${ringBtn("FLAT", "LINED", "kia")}</button></span>
         <span class="lg-hbtns"><button class="btn ghost lg-ctl" type="button" id="lgInfo" aria-label="Informace">${INFO_SVG}</button>
         <button class="btn ghost lg-ctl" type="button" id="lgCtl" aria-label="Ovládání">${TAP_SVG}</button>
-        <button class="btn ghost lg-2p" type="button" id="lg2p">👥 2 hráči</button></span></div>
+        <button class="btn ghost lg-2p" type="button" id="lg2p" aria-label="2 hráči">👥<span class="lg-2pt"> 2 hráči</span></button></span></div>
       <h1 class="sr-only">Randocall</h1>
       <div class="lg" id="lg"></div></div>`;
     const ui = legendsUI(document.getElementById("lg"), "legends", document.body, { rerender: viewLegends });
@@ -825,6 +827,8 @@
     document.getElementById("lgCtl").onclick = () => ui.menu();
     document.getElementById("lgInfo").onclick = () => legendsInfo(document.body);
     document.getElementById("lgRall").onclick = () => ui.readyAll();
+    document.getElementById("lgSolo").onclick = () => ui.mark("solo");
+    document.getElementById("lgKia").onclick = () => ui.mark("kia");
   }
   const INFO_SVG = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5z" fill="none" stroke="currentColor" stroke-width="1.7"/>
     <path d="M12 10.5v6" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/><circle cx="12" cy="7.5" r="1.5" fill="currentColor"/></svg>`;
@@ -840,6 +844,8 @@
         <li><b>Klepnutí na kartu</b> – ready / spent (spent leží na boku).</li>
         <li><b>Tlačítko pod kartou</b> – skrytá / odhalená.</li>
         <li><b>Podrž kartu a přetáhni</b> na jinou – legendy si prohodí místa (ready/spent zůstává u slotu).</li>
+        <li><b>Go Solo</b> (žluté) – klepni na odhalenou legendu a dostane razítko SOLO. Solo legendou se nedá platit. Znovu klepnutím se solo zruší.</li>
+        <li><b>Flatlined</b> (červené) – legenda zešedne s razítkem K.I.A. a nejde s ní nic dělat (tapnout, platit, přesunout). Znovu klepnutím ji oživíš.</li>
         <li><b>Ready all</b> – odtapne všechny legendy${pro ? " i eddies" : ""}.</li>
         ${pro ? `<li><b>+ EURO / DOLLAR</b> – prodáš kartu za eddie. <b>Podržením</b> vrátíš posledního. Klepnutí na eddie = tap / odtap.</li>
         <li><b>RANDOM CALL</b> – nejdřív zaplatíš: klepneš na ready legendu nebo eddie a ta se tapne. Když zbývá jediný volný zdroj, zaplatím za tebe já. <b>Podržením</b> Random Callu otočíš legendu bez placení.
@@ -889,7 +895,11 @@
   let rbSeq = 0;
   function ringBtn(top, bottom, center) {
     const id = `rb${++rbSeq}`;
-    const mid = center === "rall"
+    const mid = center === "solo"
+      ? `<circle class="rb-pip" cx="50" cy="42" r="6"/><path class="rb-ico" d="M38 63c0-8 5.5-12 12-12s12 4 12 12"/><path class="rb-ico" d="M60 36l4-4M40 36l-4-4"/>`
+      : center === "kia"
+      ? `<path class="rb-ico" d="M39 50c0-8 5-13 11-13s11 5 11 13c0 4-2 6-4 7v5H43v-5c-2-1-4-3-4-7z"/><circle class="rb-pip" cx="45.5" cy="49" r="2.6"/><circle class="rb-pip" cx="54.5" cy="49" r="2.6"/><path class="rb-ico" d="M47 62v-3M53 62v-3"/>`
+      : center === "rall"
       ? `<path class="rb-ico" d="M38.5 47a12 12 0 0 1 21-5.5M61.5 53a12 12 0 0 1-21 5.5"/><path class="rb-ico" d="M60.5 35.5v6.5h-6.5M39.5 64.5v-6.5h6.5"/>`
       : center === "d6"
       ? `<rect class="rb-d6" x="38" y="38" width="24" height="24" rx="4"/>${[[44, 44], [56, 44], [50, 50], [44, 56], [56, 56]].map(([x, y]) => `<circle class="rb-pip" cx="${x}" cy="${y}" r="2.3"/>`).join("")}`
@@ -1093,6 +1103,11 @@
         slotEl(r)?.querySelector(".lg-card")?.animate([{ transform: `rotate(${deg(!L[r].spent)}deg)` }, { transform: `rotate(${deg(L[r].spent)}deg)` }],
           { duration: 380, easing: "cubic-bezier(.3,1.4,.5,1)" });
       }
+      if (a.stamp != null) { // razítko SOLO / K.I.A. dopadne na kartu
+        slotEl(a.stamp)?.querySelector(".lg-st-solo, .lg-st-kia")?.animate([{ transform: "translate(-50%,-50%) rotate(var(--r)) scale(2.6)", opacity: 0 },
+          { transform: "translate(-50%,-50%) rotate(var(--r)) scale(.92)", opacity: 1, offset: .7 }, { transform: "translate(-50%,-50%) rotate(var(--r)) scale(1)", opacity: 1 }],
+          { duration: 420, easing: "cubic-bezier(.3,1.4,.5,1)" });
+      }
       if (a.flip != null) { // otočení lícem nahoru / zpět
         const el = slotEl(a.flip), inn = el?.querySelector(".lg-in"), on = L[a.flip].shown;
         inn?.animate([{ transform: `rotateY(${on ? 0 : 180}deg)` }, { transform: `rotateY(${on ? 90 : 90}deg) scale(1.15)`, offset: .5 }, { transform: `rotateY(${on ? 180 : 0}deg)` }],
@@ -1107,8 +1122,8 @@
     function draw(a) {
       const H = hidden();
       root.innerHTML = `<div class="lg-row">${L.map((l, i) => `
-        <div class="lg-slot${mode === "target" && !l.shown ? " pick" : ""}${mode === "pay" && !l.spent ? " pay" : ""}${mode === "auto" && autoPay?.[0] === "L" && autoPay[1] === i ? " pay" : ""}${rolling === i ? " roll" : ""}${picked === i ? " won" : ""}${target === i && mode !== "target" ? " aim" : ""}" data-i="${i}">
-          <div class="lg-mv"><button class="lg-card${l.spent ? " spent" : ""}${l.shown ? " shown" : ""}" type="button" data-card="${i}" aria-label="Slot ${i + 1}, legenda ${l.n}: ${l.shown ? "odhalená" : "skrytá"}, ${st(l)}">
+        <div class="lg-slot${mode === "target" && !l.shown ? " pick" : ""}${mode === "pay" && !l.spent && !l.solo && !l.kia ? " pay" : ""}${(mode === "solo" || mode === "kia") && l.shown && (mode === "solo" ? !l.kia : true) ? " pick" : ""}${mode === "auto" && autoPay?.[0] === "L" && autoPay[1] === i ? " pay" : ""}${rolling === i ? " roll" : ""}${picked === i ? " won" : ""}${target === i && mode !== "target" ? " aim" : ""}" data-i="${i}">
+          <div class="lg-mv"><button class="lg-card${l.spent ? " spent" : ""}${l.shown ? " shown" : ""}${l.kia ? " kia" : ""}${l.solo ? " solo" : ""}" type="button" data-card="${i}" aria-label="Slot ${i + 1}, legenda ${l.n}: ${l.shown ? "odhalená" : "skrytá"}, ${st(l)}${l.solo ? ", solo" : ""}${l.kia ? ", K.I.A." : ""}">
             <span class="lg-in">
               <span class="lg-face lg-back"><b>LEGENDA</b><i>${l.n}</i></span>
               <span class="lg-face lg-front">
@@ -1119,6 +1134,7 @@
                 <span class="lf-bot"><s></s>NIGHT CITY<s></s></span>
               </span>
             </span>
+            ${l.shown && l.solo ? `<span class="lg-st-solo">SOLO</span>` : ""}${l.shown && l.kia ? `<span class="lg-st-kia">K.I.A.</span>` : ""}
           </button></div>
         </div>`).join("")}</div>
         <div class="lg-row lg-meta">${L.map((l, i) => `<div>
@@ -1150,6 +1166,7 @@
           <button class="btn ghost${CP77Fair.on() ? " on" : ""}" type="button" data-act="lgFair">🔒 Ověřitelný hod: ${CP77Fair.on() ? "ZAP" : "VYP"}</button>
           <button class="btn ghost" type="button" data-act="lgLog">Záznamy</button></div>` : ""}`}`;
       if (pressed) { root.querySelector(`.rb[data-act="${pressed}"], .callbar[data-act="${pressed}"]`)?.classList.add("pop"); pressed = null; }
+      if (solo) { document.getElementById("lgSolo")?.classList.toggle("on", mode === "solo"); document.getElementById("lgKia")?.classList.toggle("on", mode === "kia"); }
       return animate(a);
     }
     let note = "";
@@ -1157,6 +1174,8 @@
       const H = hidden();
       const x = pro() ? ` <button class="lg-x" type="button" data-act="lgCancel">Zrušit</button>` : "";
       if (mode === "pay" || mode === "auto" || mode === "choose") return "&nbsp;"; // otázka je v bublině / okně
+      if (mode === "solo") return `<b>Go Solo:</b> klepni na odhalenou legendu (znovu = zrušit).${x || ` <button class="lg-x" type="button" data-act="lgCancel">Zrušit</button>`}`;
+      if (mode === "kia") return `<b>Flatlined:</b> klepni na odhalenou legendu (znovu = oživit).${x || ` <button class="lg-x" type="button" data-act="lgCancel">Zrušit</button>`}`;
       if (mode === "target") return `<b>Klepni na slot, který chceš otočit.</b>${x}`;
       if (mode === "ask") return "";
       if (rolling !== null) return "Losuju…";
@@ -1293,6 +1312,8 @@
       const fair = window.CP77Fair?.supported();
       const items = [
         !solo && { label: "Ready all", short: "Ready all", icon: "restart", color: "#30a46c", run: () => readyAll() },
+        !solo && { label: "Go Solo", short: "Go Solo", icon: "players", color: "#FCE80A", run: () => mark("solo") },
+        !solo && { label: "Flatlined (K.I.A.)", short: "Flatlined", icon: "exit", color: "#FF2E57", run: () => mark("kia") },
         { label: undos.length ? `Zpět (${undos.length})` : "Zpět", short: undos.length ? `Zpět ${undos.length}` : "Zpět", icon: "undo", color: "#00E5FF", run: () => doUndo() },
         { label: "Reset – nová hra", short: "Reset", icon: "restart", color: "#FF2E57", run: () => doReset() },
         fair && { label: CP77Fair.on() ? "Ověřitelný hod: ZAP" : "Ověřitelný hod: VYP", short: CP77Fair.on() ? "Ověř. ZAP" : "Ověř. VYP", icon: "tier", color: "#30a46c", run: () => { CP77Fair.set(!CP77Fair.on()); draw(); } },
@@ -1346,7 +1367,7 @@
     }
     function readyAll() {
       if (busy || mode !== "idle") return;
-      const rl = L.map((l, i) => l.spent ? i : -1).filter(i => i >= 0), re = E.map((x, i) => x.spent ? i : -1).filter(i => i >= 0);
+      const rl = L.map((l, i) => l.spent && !l.kia ? i : -1).filter(i => i >= 0), re = E.map((x, i) => x.spent ? i : -1).filter(i => i >= 0);
       if (!rl.length && !re.length) { note = "Všechno už je ready."; return draw(); }
       snap(); rl.forEach(i => { L[i].spent = false; }); re.forEach(i => { E[i].spent = false; }); picked = target = null; save();
       draw({ rot: rl }); re.forEach(i => edRot(i, false)); navigator.vibrate?.([15, 30, 15]); window.CP77Sfx?.play("swish");
@@ -1363,7 +1384,7 @@
     // podržení legendy → přetáhnout na jinou = prohození legend (číslo + skrytá/odhalená), ready/spent zůstává u slotu
     let drag = null;
     root.addEventListener("pointerdown", e => {
-      const c = e.target.closest("[data-card]"); if (!c || busy || mode !== "idle" || e.button > 0) return;
+      const c = e.target.closest("[data-card]"); if (!c || busy || mode !== "idle" || e.button > 0 || L[+c.dataset.card].kia) return;
       const i = +c.dataset.card;
       drag = { i, x0: e.clientX, y0: e.clientY, on: false, over: null };
       drag.t = setTimeout(() => startDrag(e), 430);
@@ -1400,7 +1421,8 @@
       root.querySelectorAll(".lg-slot").forEach(s => s.classList.remove("dragging", "drop", "over"));
       if (j == null) return;
       snap();
-      [L[i].n, L[j].n] = [L[j].n, L[i].n]; [L[i].shown, L[j].shown] = [L[j].shown, L[i].shown];
+      if (L[j].kia) { note = "K.I.A. legendou nejde hýbat."; return draw(); }
+      for (const f of ["n", "shown", "solo"]) [L[i][f], L[j][f]] = [L[j][f], L[i][f]];
       picked = target = null; save();
       draw({ moves: [{ from: j, to: i, wasSpent: L[j].spent }] }); // druhá legenda přeletí na uvolněné místo
       window.CP77Sfx?.play("swap");
@@ -1441,10 +1463,27 @@
       const c = e.target.closest("[data-card]"), eye = e.target.closest("[data-eye]"), ed = e.target.closest("[data-ed]");
       const act = e.target.closest("[data-act]")?.dataset.act;
       if (act === "lgCancel") { mode = "idle"; target = null; draw(); return; }
+      if (mode === "solo" || mode === "kia") {
+        if (!c) return;
+        const i = +c.dataset.card, l = L[i];
+        if (!l.shown) { note = "Vyber odhalenou legendu."; return draw(); }
+        if (mode === "solo" && l.kia) { note = "K.I.A. legenda už solo nepůjde."; return draw(); }
+        snap();
+        const k = mode; mode = "idle";
+        if (k === "solo") l.solo = !l.solo; else l.kia = !l.kia;
+        const on = k === "solo" ? l.solo : l.kia;
+        note = on ? (k === "solo" ? `Legenda <b>${l.n}</b> jde <b>SOLO</b> – nejde s ní platit.` : `Legenda <b>${l.n}</b> je <b>K.I.A.</b> – nejde s ní nic dělat.`)
+          : (k === "solo" ? `Legenda ${l.n} už není solo.` : `Legenda ${l.n} znovu žije.`);
+        save(); draw(on ? { stamp: i } : undefined);
+        window.CP77Sfx?.play(on ? (k === "kia" ? "land" : "cash") : "swish"); navigator.vibrate?.(on ? [40, 30, 60] : 15);
+        return;
+      }
       if (act === "lgMenu") return menu();
       if (act === "lgInfo") return legendsInfo(host);
       if (mode === "pay") {
-        if (c && !L[+c.dataset.card].spent) return pay("L", +c.dataset.card);
+        const li = c && L[+c.dataset.card];
+        if (li && (li.solo || li.kia)) { note = li.kia ? "Legenda je K.I.A. – nejde s ní platit." : "Solo legendou se platit nedá."; return draw(); }
+        if (c && !li.spent) return pay("L", +c.dataset.card);
         if (ed && !E[+ed.dataset.ed].spent) return pay("E", +ed.dataset.ed);
         return;
       }
@@ -1459,14 +1498,16 @@
         snap(); E.push({ spent: false }); save(); draw(); edFly(E.length - 1); navigator.vibrate?.(12); window.CP77Sfx?.play("cash"); return;
       }
       if (dragDone) { dragDone = false; if (c) return; }
+      if (c && L[+c.dataset.card].kia) { note = "Legenda je K.I.A. – nejde s ní nic dělat."; return draw(); }
       if (c) { window.CP77Sfx?.play("tap"); snap(); const i = +c.dataset.card; L[i].spent = !L[i].spent; picked = null; target = null; save(); draw({ rot: [i] }); return; }
-      if (eye) { window.CP77Sfx?.play("flip"); snap(); const i = +eye.dataset.eye; L[i].shown = !L[i].shown; picked = null; target = null; save(); draw({ flip: i }); return; }
+      if (eye && L[+eye.dataset.eye].kia) { note = "Legenda je K.I.A. – nejde s ní nic dělat."; return draw(); }
+      if (eye) { window.CP77Sfx?.play("flip"); snap(); const i = +eye.dataset.eye; L[i].shown = !L[i].shown; if (!L[i].shown) { delete L[i].solo; delete L[i].kia; } picked = null; target = null; save(); draw({ flip: i }); return; }
       const id = act;
       if (id === "lgGo") {
         if (lcFired) { lcFired = false; return; } // klik po podržení – call už běží
         if (!pro()) return go();
         // Pro: nejdřív zaplatit – tapnout jednu ready kartu (legendu nebo eddie)
-        const res = [...L.map((l, i) => l.spent ? null : ["L", i]), ...E.map((x, i) => x.spent ? null : ["E", i])].filter(Boolean);
+        const res = [...L.map((l, i) => l.spent || l.solo || l.kia ? null : ["L", i]), ...E.map((x, i) => x.spent ? null : ["E", i])].filter(Boolean);
         if (!res.length) { note = "Nemáš čím zaplatit – žádná legenda ani eddie není ready."; return draw(); }
         picked = null;
         if (res.length === 1) { // poslední volný zdroj → pomocníček zaplatí sám
@@ -1482,7 +1523,14 @@
       else if (id === "lgReset") doReset();
     };
     draw();
-    return { menu, readyAll };
+    function mark(k) {
+      if (busy) return;
+      if (mode === k) { mode = "idle"; return draw(); }
+      if (mode !== "idle") return;
+      if (!L.some(l => l.shown)) { note = "Nejdřív musí být nějaká legenda odhalená."; return draw(); }
+      picked = target = null; mode = k; draw();
+    }
+    return { menu, readyAll, mark };
   }
 
   // ---------------------------------------------------------------- tools: round timer
