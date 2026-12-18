@@ -1163,3 +1163,42 @@ html.lg2-open .shell { visibility: hidden; }
 @keyframes rbSpin { from { transform: rotate(-120deg) scale(1.15); } }
 @keyframes rbFlash { 0% { filter: drop-shadow(0 0 14px var(--rc, #FCE80A)) brightness(1.5); } 100% { filter: none; } }
 @media (prefers-reduced-motion: reduce) { .lg-bub, .bot-b, .bot-ant, .bot-eyes, .bot-arm, .rb.pop, .rb.pop .rb-r, .rb.pop .rb-svg { animation: none; } }
+/* Randocall: hlavička s READY ALL */
+.lg-head .lg-rall { flex: 1; min-width: 0; min-height: 40px; padding: 0 6px; font-size: 13px; letter-spacing: .03em; background: #30a46c; color: #050607; white-space: nowrap; overflow: hidden; }
+.lg-head .lg-rall:active { filter: brightness(1.2); }
+.lg-hbtns .lg-2p { padding: 0 10px; font-size: 13px; }
+.lg-hbtns { gap: 6px; }
+.lg-hbtns .lg-ctl { width: 40px; }
+/* přetahování legend */
+.lg-card { touch-action: none; -webkit-touch-callout: none; }
+.lg-slot.dragging .lg-mv { opacity: .25; }
+.lg-slot.drop { box-shadow: inset 0 0 0 1px rgba(0, 229, 255, .35); }
+.lg-slot.over { background: rgba(0, 229, 255, .12); box-shadow: inset 0 0 0 2px var(--c), 0 0 18px rgba(0, 229, 255, .35); }
+.lg-ghost { position: fixed; z-index: 140; pointer-events: none; translate: -50% -60%; rotate: -6deg; scale: 1.12; filter: drop-shadow(0 16px 16px rgba(0, 0, 0, .8)); }
+.lg-ghost.rot { rotate: 174deg; translate: -50% -40%; }
+.lg-ghost .lg-card { width: 100%; height: 100%; aspect-ratio: auto; }
+.lg-ghost .lg-card.spent { transform: none; }
+/* auto platba: robot ťuká */
+.lg-bub.auto { border-color: #30a46c; box-shadow: 0 0 0 3px rgba(5, 6, 7, .9), 0 10px 30px rgba(0, 0, 0, .7), 0 0 22px rgba(48, 164, 108, .35); }
+.lg-bub.auto .bub-tx b { color: #30a46c; }
+.lg-bub.auto::after { border-color: #30a46c; }
+.lg-bub.auto .bot-arm { animation: botTap .35s ease-in-out 4 .35s; }
+@keyframes botTap { 50% { transform: rotate(32deg) translate(2px, 3px); } }
+/* nápověda s pomocníčkem */
+.lg-info { position: fixed; inset: 0; z-index: 125; display: grid; place-items: center; padding: 14px; background: rgba(0, 0, 0, .72); animation: lgFade .2s; }
+.lg-info.in { position: absolute; z-index: 40; padding: 8px; }
+.lg-info-in { position: relative; width: min(440px, 100%); max-height: 100%; overflow: auto; display: flex; gap: 10px; align-items: flex-start;
+  padding: 14px; border-radius: 14px; background: linear-gradient(160deg, #0f1a1e, #070a0b); border: 1.5px solid var(--y);
+  box-shadow: 0 0 26px rgba(252, 232, 10, .2); animation: bubIn .45s cubic-bezier(.2, 1.3, .4, 1) both; transform-origin: 20% 0; }
+.lg-info-in .bot { width: 60px; height: 68px; position: sticky; top: 0; }
+.lg-info-tx { min-width: 0; font-size: 14px; line-height: 1.35; }
+.lg-info-t { display: block; font-size: 20px; letter-spacing: .1em; text-transform: uppercase; color: var(--y); margin-bottom: 4px; }
+.lg-info-tx p { margin: 0 0 6px; }
+.lg-info-tx ul { margin: 0 0 10px; padding-left: 16px; }
+.lg-info-tx li { margin-bottom: 5px; }
+.lg-info-tx li b { color: var(--c); }
+.lg-info-tx .btn { width: 100%; min-height: 40px; }
+.lg.compact ~ .lg-info .lg-info-tx, .lg-info.in .lg-info-tx { font-size: 12.5px; }
+.lg-info.in .lg-info-in .bot { width: 44px; height: 50px; }
+.lg-ibtn { left: auto; right: -6px; color: var(--y); box-shadow: inset 0 0 0 1px var(--y); }
+@media (prefers-reduced-motion: reduce) { .lg-info-in, .lg-bub.auto .bot-arm { animation: none; } }
