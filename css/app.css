@@ -1233,3 +1233,14 @@ html.lg2-open .shell { visibility: hidden; }
 @keyframes okDraw { to { stroke-dashoffset: 0; } }
 @keyframes okPulse { 50% { box-shadow: 0 0 0 7px rgba(48, 164, 108, .18), 0 0 30px rgba(48, 164, 108, .8); } }
 @media (prefers-reduced-motion: reduce) { .lg-ok, .lg-ok svg { animation: none; stroke-dashoffset: 0; } }
+/* Randocall: logo na pozadí (zašedlé) */
+.lg-bgimg { position: absolute; inset: 0; z-index: 0; pointer-events: none; background: url("../assets/randocall-bg.jpg") center top / cover no-repeat;
+  filter: grayscale(1) brightness(.75); opacity: .16; -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
+.lg-bgimg ~ * { position: relative; z-index: 1; }
+.lg2::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: url("../assets/randocall-bg.jpg") center / cover no-repeat; filter: grayscale(1); opacity: .08; }
+.lg2-half, .lg2-bar { position: relative; }
+/* kolo Tools: výseč s obrázkem na pozadí */
+.cw-sec .cw-bg { opacity: .55; pointer-events: none; transition: opacity .15s; }
+.cw-sec.has-bg path { fill: color-mix(in srgb, var(--c) 6%, transparent); }
+.cw-sec.has-bg:hover .cw-bg, .cw-sec.has-bg:focus .cw-bg { opacity: .8; }
+.cw-sec.has-bg text { paint-order: stroke; stroke: #050607; stroke-width: 4px; stroke-linejoin: round; }

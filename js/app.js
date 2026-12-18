@@ -645,9 +645,11 @@
         const g = items.length > 1 ? WGAP / 2 : 0, a0 = (i - .5) * step + g, a1 = (i + .5) * step - g;
         const rm = (WR0 + WR1) / 2 + 4, [lx, ly] = items.length === 1 ? [WC, WC - rm] : wpt(rm, i * step);
         const name = n.short || n.label, small = items.length > 4 || name.length > 10;
-        return `<g class="cw-sec${n.children ? " has-sub" : ""}" data-i="${i}" tabindex="0" role="button" aria-label="${esc(n.label)}${n.children ? " – další volby" : ""}" style="--c:${n.color || node.color || "#00E5FF"}">
+        return `<g class="cw-sec${n.children ? " has-sub" : ""}${n.bg ? " has-bg" : ""}" data-i="${i}" tabindex="0" role="button" aria-label="${esc(n.label)}${n.children ? " – další volby" : ""}" style="--c:${n.color || node.color || "#00E5FF"}">
           <title>${esc(n.label)}</title>
           <path d="${wsector(a0, a1)}" fill-rule="evenodd"/>
+          ${n.bg ? `<clipPath id="cwbg${i}"><path d="${wsector(a0, a1)}" fill-rule="evenodd"/></clipPath>
+            <image class="cw-bg" href="${n.bg}" x="${(+lx - 140).toFixed(1)}" y="${(+ly - 120).toFixed(1)}" width="280" height="240" preserveAspectRatio="xMidYMid slice" clip-path="url(#cwbg${i})"/>` : ""}
           ${wIcon(n.icon, (+lx - 13).toFixed(1), (+ly - 26).toFixed(1), 26)}
           <text x="${lx}" y="${(+ly + 16).toFixed(1)}" class="${small ? "sm" : ""}">${esc(wclip(name, small ? 14 : 12))}</text>
           ${n.children ? `<text x="${lx}" y="${(+ly + 30).toFixed(1)}" class="more">•••</text>` : ""}
@@ -697,7 +699,7 @@
   const TOOLS_TREE = () => ({ label: "Tools", children: [
     { label: "CyberDice", icon: "dice", color: "#FCE80A", go: "#/tools/cyberdice" },
     { label: "Časomíra kola", short: "Časomíra", icon: "clock", color: "#00E5FF", go: "#/tools/casomira" },
-    { label: "Randocall – náhodný reveal legendy", short: "Randocall", icon: "cards", color: "#FF2E57", go: "#/tools/legendy" },
+    { label: "Randocall – náhodný reveal legendy", short: "Randocall", icon: "cards", color: "#FCE80A", go: "#/tools/legendy", bg: "assets/randocall-wide.jpg" },
   ] });
   const openToolsWheel = onClose => openWheel(TOOLS_TREE(), { title: "Tools", hint: "Co potřebuješ?", onClose });
   let diceFrom = "#/tools/casomira";
@@ -809,7 +811,7 @@
   function viewLegends() {
     document.querySelector(".lg2")?.remove();
     if (store.get("legendsMode", 1) === 2) return legends2();
-    $view.innerHTML = `<div class="lg-head"><button class="btn lg-rall" type="button" id="lgRall">Ready all</button>
+    $view.innerHTML = `<div class="lg-bgimg" aria-hidden="true"></div><div class="lg-head"><button class="btn lg-rall" type="button" id="lgRall">Ready all</button>
         <span class="lg-hbtns"><button class="btn ghost lg-ctl" type="button" id="lgInfo" aria-label="Informace">${INFO_SVG}</button>
         <button class="btn ghost lg-ctl" type="button" id="lgCtl" aria-label="Ovládání">${TAP_SVG}</button>
         <button class="btn ghost lg-2p" type="button" id="lg2p">👥 2 hráči</button></span></div>
