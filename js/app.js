@@ -815,7 +815,7 @@
         <span class="lg-hbtns"><button class="btn ghost lg-ctl" type="button" id="lgInfo" aria-label="Informace">${INFO_SVG}</button>
         <button class="btn ghost lg-ctl" type="button" id="lgCtl" aria-label="Ovládání">${TAP_SVG}</button>
         <button class="btn ghost lg-2p" type="button" id="lg2p">👥 2 hráči</button></span></div>
-      <h1>Randocall</h1>
+      <h1 class="sr-only">Randocall</h1>
       <div class="lg" id="lg"></div>`;
     const ui = legendsUI(document.getElementById("lg"), "legends", document.body, { rerender: viewLegends });
     document.getElementById("lg2p").onclick = () => { store.set("legendsMode", 2); legends2(); };

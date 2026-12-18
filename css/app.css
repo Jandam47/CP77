@@ -1244,3 +1244,6 @@ html.lg2-open .shell { visibility: hidden; }
 .cw-sec.has-bg path { fill: color-mix(in srgb, var(--c) 6%, transparent); }
 .cw-sec.has-bg:hover .cw-bg, .cw-sec.has-bg:focus .cw-bg { opacity: .8; }
 .cw-sec.has-bg text { paint-order: stroke; stroke: #050607; stroke-width: 4px; stroke-linejoin: round; }
+/* skryté pro oko, dostupné pro čtečky obrazovky */
+.sr-only { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.lg-head { margin-bottom: 12px; }
