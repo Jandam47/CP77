@@ -685,6 +685,7 @@
       { label: "Other tournaments", short: "Tournaments", icon: "globe", go: "#/meta/turnaje" },
     ] },
     { label: "Komunita", icon: "chart", color: "#FCE80A", go: "#/meta/komunita" },
+    { label: "Spoilery – nová edice", short: "Spoilery", icon: "cards", color: "#FF2E57", go: "#/meta/spoilery" },
   ] });
   const PROFILE_ITEMS = () => [
     { id: "job", label: "Můj zápas", icon: "dice", color: "#FF2E57", go: "#/zapas" },
@@ -801,6 +802,86 @@
         const [di, li] = b.dataset.copy.split(":").map(Number), d = R.decks[di];
         const txt = decklistText(d, d.decklists[li]), out = document.getElementById(`cp${di}_${li}`);
         try { await navigator.clipboard.writeText(txt); out.textContent = "Zkopírováno ✓"; } catch { out.textContent = "Kopírování nejde, označ text ručně."; }
+      });
+    };
+    render();
+  }
+
+  // ---------------------------------------------------------------- meta: Spoiler Watcher (nová edice)
+  // data/spoilers.json plní denní naplánovaná úloha; „NEW“ = přidáno za posledních 7 dní od poslední kontroly
+  let SPOIL = null;
+  async function loadSpoilers() {
+    if (SPOIL) return SPOIL;
+    const r = await fetch("data/spoilers.json?d=" + new Date().toISOString().slice(0, 10), { cache: "no-cache" });
+    if (!r.ok) throw new Error("spoilers " + r.status);
+    SPOIL = await r.json();
+    return SPOIL;
+  }
+  async function viewSpoilers() {
+    const back = `<a class="back" href="#/meta">◂ Meta</a>`;
+    $view.innerHTML = `${back}<h1>Spoilery</h1><div class="loading">Skenuju Night City kvůli novým kartám…</div>`;
+    let S;
+    try { S = await loadSpoilers(); }
+    catch { $view.innerHTML = `${back}<h1>Spoilery</h1><div class="note">Spoilery se připravují. Objeví se po nejbližší denní kontrole.</div>`; return; }
+    const f = { color: "all", type: "all", onlyNew: false, q: "", ...store.get("f-spoil", {}) };
+    const day = 864e5, upd = new Date((S.updated || "") + "T12:00:00").getTime();
+    const isNew = c => c.addedOn && upd - new Date(c.addedOn + "T12:00:00").getTime() < 7 * day;
+    const TYPE = { Unit: "Unit", Gear: "Gear", Program: "Program", Legend: "Legenda" };
+    const cards = (S.cards || []).slice().sort((a, b) => (isNew(b) - isNew(a)) || ((b.status === "full") - (a.status === "full")) || String(a.number || "999").localeCompare(String(b.number || "999")) || a.name.localeCompare(b.name));
+    const daysTo = d => d ? Math.ceil((new Date(d + "T00:00:00") - Date.now()) / day) : null;
+    const set = S.set || {}, dPre = daysTo(set.prerelease), dRel = daysTo(set.release);
+    const nNew = cards.filter(isNew).length, nFull = cards.filter(c => c.status === "full").length;
+    const render = () => {
+      const list = cards.filter(c =>
+        (f.color === "all" || (f.color === "-" ? !c.color : c.color === f.color)) &&
+        (f.type === "all" || (f.type === "art" ? c.status !== "full" : c.type === f.type)) &&
+        (!f.onlyNew || isNew(c)) &&
+        (!f.q || [c.name, c.text, ...(c.tags || [])].join(" ").toLowerCase().includes(f.q.toLowerCase())));
+      const cardHTML = c => {
+        const i = cards.indexOf(c), full = c.status === "full";
+        const stats = [c.cost != null && `<span class="mb">€$ <b>${c.cost}</b></span>`, c.power != null && `<span class="mb">PWR <b>${c.power}</b></span>`,
+          c.ram != null && `<span class="mb">RAM <b>${c.ram}</b></span>`, c.rarity && `<span class="mb">${esc(c.rarity)}</span>`].filter(Boolean).join("");
+        return `<div class="spc${isNew(c) ? " new" : ""}${full ? "" : " art"}">
+          <button class="spc-img" type="button" data-zoom="${i}" aria-label="Zvětšit ${esc(c.name)}" ${c.image ? "" : "disabled"}>${c.image ? `<img src="${esc(c.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}<span class="spc-ph">${full ? "bez obrázku" : "jen art"}</span></button>
+          <div class="spc-body">
+            <div class="row"><div class="t">${esc(c.name)}</div>${c.color ? dots(c.color) : ""}</div>
+            <div class="meta">${[c.number && `${esc(set.code || "")} ${esc(c.number)}`, c.type && (TYPE[c.type] || esc(c.type)), (c.tags || []).map(esc).join(" · ")].filter(Boolean).join(" · ") || "Zatím jen artwork"}</div>
+            <div class="mbadges">${isNew(c) ? `<span class="dl new">NEW</span>` : ""}${full ? "" : `<span class="mb">jen art</span>`}${stats}</div>
+            ${c.text ? `<p class="spc-text">${esc(c.text)}</p>` : ""}
+            ${c.note ? `<p class="sub">${esc(c.note)}</p>` : ""}
+            <div class="spc-foot">${c.firstSeen ? `<span>odhaleno ${esc(dateCZ(c.firstSeen))}</span>` : `<span>přidáno ${esc(dateCZ(c.addedOn))}</span>`}${c.source?.url ? `<a href="${esc(c.source.url)}" target="_blank" rel="noopener">${esc(c.source.name || "zdroj")} ↗</a>` : ""}${c.artist ? `<span>art: ${esc(c.artist)}</span>` : ""}</div>
+          </div></div>`;
+      };
+      $view.innerHTML = `${back}<h1>Spoilery: ${esc(set.name || "nová edice")}</h1>
+        <p class="sub">Kontrola ${esc(S.updated ? dateCZ(S.updated) : "?")} · ${cards.length} karet (${nFull} s textem)${nNew ? ` · <b style="color:var(--c)">${nNew} nových</b>` : ""}</p>
+        <div class="spc-dates">${set.prerelease ? `<div><span>Pre-release</span><b>${esc(dateCZ(set.prerelease))}</b>${dPre > 0 ? `<i>za ${dPre} dní</i>` : ""}</div>` : ""}${set.release ? `<div><span>Vydání</span><b>${esc(dateCZ(set.release))}</b>${dRel > 0 ? `<i>za ${dRel} dní</i>` : ""}</div>` : ""}</div>
+        ${set.note ? `<details class="mnote"><summary>O setu</summary><p>${esc(set.note)}</p></details>` : ""}
+        ${(S.mechanics || []).length ? `<details class="mnote"><summary>Nové mechaniky</summary>${S.mechanics.map(m => `<p><b style="color:var(--y)">${esc(m.name)}</b> – ${esc(m.text)}</p>`).join("")}</details>` : ""}
+        <div class="filters">
+          <div class="seg" id="spColor">${[["all", "Vše"], ["Y", "Žlutá"], ["R", "Červená"], ["B", "Modrá"], ["G", "Zelená"], ["-", "?"]].map(([v, l]) =>
+            `<button data-v="${v}" class="${f.color === v ? "on" : ""}">${"YRBG".includes(v) && v.length === 1 ? `<i class="cd ${v}"></i> ` : ""}${l}</button>`).join("")}</div>
+          <div class="seg" id="spType">${[["all", "Vše"], ["Unit", "Unit"], ["Gear", "Gear"], ["Program", "Program"], ["Legend", "Legenda"], ["art", "Jen art"]].map(([v, l]) =>
+            `<button data-v="${v}" class="${f.type === v ? "on" : ""}">${l}</button>`).join("")}<button id="spNew" class="${f.onlyNew ? "on" : ""}">Jen NEW</button></div>
+          <input class="msearch" id="spQ" type="search" placeholder="Hledat jméno, text nebo tag" value="${esc(f.q)}"></div>
+        <div class="spc-grid">${list.map(cardHTML).join("") || `<div class="empty">Nic neodpovídá filtru.</div>`}</div>
+        ${(S.changelog || []).length ? `<h2>Historie odhalení</h2>${S.changelog.slice(0, 15).map((c, i) => `<div class="news${i ? "" : " first"}"><span class="when">${esc(dateCZ(c.date))}</span>${esc(c.text)}</div>`).join("")}` : ""}
+        <h2>Zdroje</h2>
+        <details class="mnote"><summary>${(S.sources || []).length} zdrojů</summary>${(S.sources || []).map(s => `<div class="news"><a href="${esc(s.url)}" target="_blank" rel="noopener" style="color:var(--c)">${esc(s.name)} ↗</a></div>`).join("")}</details>
+        <p class="disclaimer">Neoficiální přehled. Karty v předprodeji se mohou do vydání změnit. Obrázky a texty karet patří WeirdCo a CD PROJEKT.</p>`;
+      const seg = (id, key) => document.getElementById(id).onclick = e => { const b = e.target.closest("button[data-v]"); if (!b) return; f[key] = b.dataset.v; store.set("f-spoil", f); render(); };
+      seg("spColor", "color"); seg("spType", "type");
+      document.getElementById("spNew").onclick = () => { f.onlyNew = !f.onlyNew; store.set("f-spoil", f); render(); };
+      const q = document.getElementById("spQ");
+      q.oninput = () => { f.q = q.value; store.set("f-spoil", f); clearTimeout(q._t); q._t = setTimeout(() => { const pos = q.selectionStart; render(); const n = document.getElementById("spQ"); n.focus(); n.setSelectionRange(pos, pos); }, 250); };
+      $view.querySelectorAll("[data-zoom]").forEach(b => b.onclick = () => {
+        const c = cards[+b.dataset.zoom]; if (!c?.image) return;
+        const ov = document.createElement("div");
+        ov.className = "spc-zoom"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", c.name);
+        ov.innerHTML = `<img src="${esc(c.image)}" alt="${esc(c.name)}" referrerpolicy="no-referrer"><p>${esc(c.name)}</p>`;
+        const shut = () => { ov.remove(); removeEventListener("keydown", k); };
+        const k = e => { if (e.key === "Escape") shut(); };
+        ov.onclick = shut; addEventListener("keydown", k); addEventListener("hashchange", shut, { once: true });
+        document.body.append(ov);
       });
     };
     render();
@@ -2288,7 +2369,7 @@
     const tab = { turnaj: "turnaje", hrac: "hraci", nastaveni: "profil" }[a] || a;
     document.querySelectorAll(".bottomnav a").forEach(x => x.classList.toggle("on", x.dataset.tab === tab));
     ({ turnaje: viewTournaments, turnaj: () => viewTournament(+b), hraci: viewPlayers, hrac: () => viewPlayer(b),
-       meta: () => ["news", "tier", "turnaje"].includes(b) ? viewMetaNews(b) : b === "komunita" ? viewMeta() : viewMetaWheel(), tv: () => { viewTournament(+b); openTV(+b); }, tools: () => b === "cyberdice" ? viewDice() : b === "casomira" ? viewTools() : b === "legendy" ? viewLegends() : (viewTools(), openToolsWheel(() => location.replace("#/tools/casomira"))), profil: () => b ? viewMine(b) : viewProfile(), nastaveni: viewSettings, zapas: viewJob }[a] || notFound)();
+       meta: () => ["news", "tier", "turnaje"].includes(b) ? viewMetaNews(b) : b === "komunita" ? viewMeta() : b === "spoilery" ? viewSpoilers() : viewMetaWheel(), tv: () => { viewTournament(+b); openTV(+b); }, tools: () => b === "cyberdice" ? viewDice() : b === "casomira" ? viewTools() : b === "legendy" ? viewLegends() : (viewTools(), openToolsWheel(() => location.replace("#/tools/casomira"))), profil: () => b ? viewMine(b) : viewProfile(), nastaveni: viewSettings, zapas: viewJob }[a] || notFound)();
     $view.scrollTop = 0;
   }
 

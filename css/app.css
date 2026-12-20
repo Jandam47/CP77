@@ -1398,3 +1398,31 @@ html.lg2-open .shell { visibility: hidden; }
   .lg-hbtns .lg-ctl, .lg-hbtns .lg-2p { min-height: 34px; height: 34px; }
   .lg-head { margin-bottom: 6px; }
 }
+
+/* ---------- Spoiler Watcher ---------- */
+.spc-dates { display: flex; gap: 8px; margin: 10px 0; }
+.spc-dates div { flex: 1; border: 1.5px solid var(--c-dim); padding: 8px 10px; display: flex; flex-direction: column; }
+.spc-dates span { color: var(--mute); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; }
+.spc-dates b { font-size: 20px; color: var(--y); }
+.spc-dates i { font-style: normal; color: var(--c); font-size: 13px; }
+.spc-grid { display: grid; gap: 10px; }
+.spc { display: grid; grid-template-columns: 112px 1fr; gap: 10px; border: 1.5px solid var(--c-dim); border-left: 4px solid #5d727b; padding: 8px; background: rgba(0,229,255,.03); }
+.spc.new { border-left-color: var(--c); box-shadow: inset 0 0 0 1px rgba(0,229,255,.35); }
+.spc.art { border-left-color: var(--y-dim); }
+.spc-img { position: relative; padding: 0; border: 0; background: rgba(0,229,255,.06); aspect-ratio: 63 / 88; overflow: hidden; cursor: zoom-in; align-self: start; }
+.spc-img:disabled { cursor: default; }
+.spc-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
+.spc.art .spc-img img { object-position: center 30%; }
+.spc-ph { position: absolute; inset: 0; display: grid; place-items: center; color: var(--mute); font-size: 12px; text-transform: uppercase; letter-spacing: .1em; }
+.spc-body { min-width: 0; }
+.spc-body .row { display: flex; justify-content: space-between; gap: 8px; align-items: start; }
+.spc-body .t { font-weight: 700; font-size: 17px; line-height: 1.15; }
+.spc-body .meta { color: var(--mute); font-size: 13px; margin-top: 2px; }
+.spc-body .mbadges { margin-top: 6px; }
+.spc-text { margin: 8px 0 4px; font-size: 14.5px; line-height: 1.35; border-left: 2px solid var(--y); padding-left: 8px; }
+.spc-foot { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--mute); margin-top: 6px; }
+.spc-foot a { color: var(--c); }
+.spc-zoom { position: fixed; inset: 0; z-index: 60; background: rgba(2,4,5,.92); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 20px; cursor: zoom-out; }
+.spc-zoom img { max-width: min(92vw, 460px); max-height: 80vh; object-fit: contain; border: 2px solid var(--c); }
+.spc-zoom p { margin: 0; color: var(--y); font-weight: 700; letter-spacing: .05em; }
+@media (min-width: 900px) { .spc-grid { grid-template-columns: 1fr 1fr; } }

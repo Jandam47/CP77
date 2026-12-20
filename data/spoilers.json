@@ -1,0 +1,480 @@
+{
+ "updated": "2026-12-20",
+ "set": {
+  "name": "Edgerunners: Burn Bright",
+  "code": "BUR",
+  "prerelease": "2027-03-26",
+  "release": "2027-04-02",
+  "note": "Druhý set Cyberpunk TCG podle anime Cyberpunk: Edgerunners. Booster 12 karet, display 24 boosterů, nová chase rarita (zatím neodhalená). Bez starter decků. Datum vydání je zatím předběžné."
+ },
+ "mechanics": [
+  {
+   "name": "Breach",
+   "text": "Spendneš Unit/Legendu s Breach a ukradneš soupeři Gig, jehož hodnota přesně odpovídá její síle. Není to útok – soupeř nemůže blokovat, reagovat Quick kartami ani callnout legendu. Jednotka musí po zahrání počkat kolo."
+  },
+  {
+   "name": "Chrome X",
+   "text": "Schopnost funguje, dokud má Unit/Legenda vybavené aspoň X Gearů. Víc Gearu = víc síly a schopností, ale větší ztráta, když padne."
+  },
+  {
+   "name": "? (2 další)",
+   "text": "Set má mít celkem 4 nové mechaniky, zbylé dvě WeirdCo teprve odhalí."
+  }
+ ],
+ "sources": [
+  {
+   "name": "Oficiální blog",
+   "url": "https://cyberpunktcg.com/blog",
+   "checked": "2026-12-20"
+  },
+  {
+   "name": "choom.gg – databáze karet (BUR-xxx)",
+   "url": "https://choom.gg/cards",
+   "checked": "2026-12-20"
+  },
+  {
+   "name": "ExBurst – nově přidané karty",
+   "url": "https://exburst.dev/cyberpunk/",
+   "checked": "2026-12-20"
+  },
+  {
+   "name": "PlayDreamz – přehled odhalení",
+   "url": "https://playdreamz.com/cyberpunk-tcg-edgerunners-burn-bright/",
+   "checked": "2026-12-20"
+  },
+  {
+   "name": "Phoenix TCG – Burn Bright",
+   "url": "https://phoenixtcg.eu/blogs/news/cyberpunk-tcg-edgerunners-burn-bright",
+   "checked": "2026-12-20"
+  },
+  {
+   "name": "TCGplayer – presale BUR",
+   "url": "https://www.tcgplayer.com/product/739096/cyberpunk-tcg-edgerunners-burn-bright-rebecca-guns-and-giggles",
+   "checked": "2026-12-20"
+  }
+ ],
+ "cards": [
+  {
+   "number": "017",
+   "type": "Unit",
+   "color": "R",
+   "rarity": "Rare",
+   "cost": 3,
+   "power": 4,
+   "ram": 2,
+   "tags": [
+    "Maine's Crew",
+    "Merc"
+   ],
+   "text": "CHROME 2 – When this Unit wins a fight, you may discard a MAINE'S CREW or WEAPON card to ready it.",
+   "artist": "Pandart Studio",
+   "image": "https://crrvjqecljswavbzpmjx.supabase.co/storage/v1/object/public/card-images/netdeck/bur-017-rebecca-guns-and-giggles.webp",
+   "firstSeen": null,
+   "note": "Art ukázaný na oficiálním YouTube v listopadu.",
+   "id": "BUR-017",
+   "name": "Rebecca: Guns and Giggles",
+   "status": "full",
+   "addedOn": "2026-12-20",
+   "source": {
+    "name": "choom.gg",
+    "url": "https://choom.gg/cards/BUR-017"
+   }
+  },
+  {
+   "number": "028",
+   "type": "Gear",
+   "color": "R",
+   "rarity": "Uncommon",
+   "cost": 4,
+   "power": 2,
+   "ram": 4,
+   "tags": [
+    "Kang Tao",
+    "Weapon"
+   ],
+   "text": "Equip. CHROME 2 – The equipped Unit or Legend can attack Ready Units the first time it attacks each turn.",
+   "artist": "Kyrie Escala",
+   "image": "https://crrvjqecljswavbzpmjx.supabase.co/storage/v1/object/public/card-images/netdeck/cb-zhuo-maine-s-answer.webp",
+   "firstSeen": "2026-12-11",
+   "note": "",
+   "id": "BUR-028",
+   "name": "Zhuo: Maine's Answer",
+   "status": "full",
+   "addedOn": "2026-12-11",
+   "source": {
+    "name": "Oficiální blog",
+    "url": "https://cyberpunktcg.com/blog/set-2-mechanics"
+   }
+  },
+  {
+   "number": "043",
+   "type": "Unit",
+   "color": "Y",
+   "rarity": "Uncommon",
+   "cost": 2,
+   "power": 0,
+   "ram": 2,
+   "tags": [
+    "Medtech"
+   ],
+   "text": "When you reveal a Gear to sell it, another friendly Unit gets +2 power this turn. DEFEATED – Another Unit with cost 3 or less gains Adrenaline this turn.",
+   "artist": "Dardo Studios",
+   "image": "https://crrvjqecljswavbzpmjx.supabase.co/storage/v1/object/public/card-images/netdeck/cb-gloria-martinez-on-the-clock.webp",
+   "firstSeen": null,
+   "note": "",
+   "id": "BUR-043",
+   "name": "Gloria Martinez: On the Clock",
+   "status": "full",
+   "addedOn": "2026-12-20",
+   "source": {
+    "name": "choom.gg",
+    "url": "https://choom.gg/cards/BUR-043"
+   }
+  },
+  {
+   "number": "057",
+   "type": "Unit",
+   "color": "Y",
+   "rarity": "Common",
+   "cost": 4,
+   "power": 5,
+   "ram": 3,
+   "tags": [
+    "Ganger",
+    "Maelstrom"
+   ],
+   "text": "BREACH – If you do, a Rival discards 1. If that card's cost equals the value of a friendly Gig, they discard 1 more.",
+   "artist": "Mooncolony",
+   "image": "https://crrvjqecljswavbzpmjx.supabase.co/storage/v1/object/public/card-images/netdeck/cb-wired-reaver.webp",
+   "firstSeen": "2026-12-11",
+   "note": "",
+   "id": "BUR-057",
+   "name": "Wired Reaver",
+   "status": "full",
+   "addedOn": "2026-12-11",
+   "source": {
+    "name": "Oficiální blog",
+    "url": "https://cyberpunktcg.com/blog/set-2-mechanics"
+   }
+  },
+  {
+   "number": "083",
+   "type": "Unit",
+   "color": "G",
+   "rarity": "Rare",
+   "cost": 5,
+   "power": 5,
+   "ram": 2,
+   "tags": [
+    "Maine's Crew",
+    "Merc"
+   ],
+   "text": "BLOCKER. PLAY – If a Rival controls at least 2 more Gigs than you, defeat a spent rival Unit whose power equals one of that Rival's Gigs.",
+   "artist": "Twisted Hand Studio",
+   "image": "https://crrvjqecljswavbzpmjx.supabase.co/storage/v1/object/public/card-images/netdeck/cb-dorio-gunnarsdo-ttir-cold-steel.webp",
+   "firstSeen": null,
+   "note": "",
+   "id": "BUR-083",
+   "name": "Dorio Gunnarsdóttir: Cold Steel",
+   "status": "full",
+   "addedOn": "2026-12-20",
+   "source": {
+    "name": "choom.gg",
+    "url": "https://choom.gg/cards/BUR-083"
+   }
+  },
+  {
+   "number": "126",
+   "type": "Unit",
+   "color": "B",
+   "rarity": "Common",
+   "cost": 2,
+   "power": 1,
+   "ram": 1,
+   "tags": [
+    "Arasaka",
+    "Netrunner"
+   ],
+   "text": "This Unit can't attack. BREACH – If you do, draw 1, then discard 1.",
+   "artist": "TOPDOG Entertainment",
+   "image": "https://crrvjqecljswavbzpmjx.supabase.co/storage/v1/object/public/card-images/netdeck/cb-lucyna-kushinada-arasaka-prodigy.webp",
+   "firstSeen": null,
+   "note": "",
+   "id": "BUR-126",
+   "name": "Lucyna Kushinada: Arasaka Prodigy",
+   "status": "full",
+   "addedOn": "2026-12-20",
+   "source": {
+    "name": "choom.gg",
+    "url": "https://choom.gg/cards/BUR-126"
+   }
+  },
+  {
+   "number": null,
+   "type": "Gear",
+   "color": "R",
+   "rarity": null,
+   "cost": 2,
+   "power": 2,
+   "ram": null,
+   "tags": [],
+   "text": "",
+   "artist": null,
+   "image": "https://cdn.exburst.dev/cards/cyberpunk/render-a7e16b37-8a28-4853-bbfc-84082ab43811.webp?v=396fbd1584cd7eb1",
+   "firstSeen": "2026-11-26",
+   "note": "Champion-stamped verze je cena pro vítěze každého Edgerunner Open Regional. Text karty zatím nikde nevidím.",
+   "id": "guts-rebeccas-carnage",
+   "name": "Guts: Rebecca's Carnage",
+   "status": "full",
+   "addedOn": "2026-11-26",
+   "source": {
+    "name": "Phoenix TCG",
+    "url": "https://phoenixtcg.eu/blogs/news/cyberpunk-tcg-edgerunners-burn-bright"
+   }
+  },
+  {
+   "number": null,
+   "type": null,
+   "color": null,
+   "rarity": null,
+   "cost": null,
+   "power": null,
+   "ram": null,
+   "tags": [],
+   "text": "",
+   "artist": null,
+   "image": "https://crrvjqecljswavbzpmjx.supabase.co/storage/v1/object/public/blog-covers/set2-burn-bright/adam-smasher-story-ends-here.webp",
+   "firstSeen": "2026-10-20",
+   "note": "",
+   "id": "adam-smasher-story-ends-here",
+   "name": "Adam Smasher: Story Ends Here",
+   "status": "art",
+   "addedOn": "2026-10-20",
+   "source": {
+    "name": "choom.gg",
+    "url": "https://choom.gg/blog/burn-bright-set-2-first-look"
+   }
+  },
+  {
+   "number": null,
+   "type": null,
+   "color": null,
+   "rarity": null,
+   "cost": null,
+   "power": null,
+   "ram": null,
+   "tags": [],
+   "text": "",
+   "artist": null,
+   "image": "https://crrvjqecljswavbzpmjx.supabase.co/storage/v1/object/public/blog-covers/set2-burn-bright/gloria-martinez-the-futures-price.webp",
+   "firstSeen": "2026-10-20",
+   "note": "",
+   "id": "gloria-martinez-the-futures-price",
+   "name": "Gloria Martinez: The Future's Price",
+   "status": "art",
+   "addedOn": "2026-10-20",
+   "source": {
+    "name": "Kotaku",
+    "url": "https://kotaku.com/cyberpunk-tcg-trading-card-game-edgerunners-cards-release-date-2000747941"
+   }
+  },
+  {
+   "number": null,
+   "type": null,
+   "color": null,
+   "rarity": null,
+   "cost": null,
+   "power": null,
+   "ram": null,
+   "tags": [],
+   "text": "",
+   "artist": null,
+   "image": "https://crrvjqecljswavbzpmjx.supabase.co/storage/v1/object/public/blog-covers/set2-burn-bright/caught-in-the-crossfire.webp",
+   "firstSeen": "2026-10-20",
+   "note": "",
+   "id": "caught-in-the-crossfire",
+   "name": "Caught in the Crossfire",
+   "status": "art",
+   "addedOn": "2026-10-20",
+   "source": {
+    "name": "choom.gg",
+    "url": "https://choom.gg/blog/burn-bright-set-2-first-look"
+   }
+  },
+  {
+   "number": null,
+   "type": null,
+   "color": null,
+   "rarity": null,
+   "cost": null,
+   "power": null,
+   "ram": null,
+   "tags": [],
+   "text": "",
+   "artist": null,
+   "image": "https://crrvjqecljswavbzpmjx.supabase.co/storage/v1/object/public/blog-covers/set2-burn-bright/badass-shades.webp",
+   "firstSeen": "2026-10-20",
+   "note": "Art s Mainem a jeho červenými brýlemi.",
+   "id": "badass-shades",
+   "name": "Badass Shades",
+   "status": "art",
+   "addedOn": "2026-10-20",
+   "source": {
+    "name": "choom.gg",
+    "url": "https://choom.gg/blog/burn-bright-set-2-first-look"
+   }
+  },
+  {
+   "number": null,
+   "type": null,
+   "color": null,
+   "rarity": null,
+   "cost": null,
+   "power": null,
+   "ram": null,
+   "tags": [],
+   "text": "",
+   "artist": null,
+   "image": "https://crrvjqecljswavbzpmjx.supabase.co/storage/v1/object/public/blog-covers/set2-burn-bright/falco-need-a-lift.webp",
+   "firstSeen": "2026-10-20",
+   "note": "PlayDreamz ji uvádí jako „Falco: Hang On Tight!“, přesný název se upřesní.",
+   "id": "falco",
+   "name": "Falco: Need a Lift?",
+   "status": "art",
+   "addedOn": "2026-10-20",
+   "source": {
+    "name": "choom.gg",
+    "url": "https://choom.gg/blog/burn-bright-set-2-first-look"
+   }
+  },
+  {
+   "number": null,
+   "type": null,
+   "color": null,
+   "rarity": null,
+   "cost": null,
+   "power": null,
+   "ram": null,
+   "tags": [],
+   "text": "",
+   "artist": null,
+   "image": "https://crrvjqecljswavbzpmjx.supabase.co/storage/v1/object/public/blog-covers/set2-burn-bright/see-what-i-see.webp",
+   "firstSeen": "2026-10-20",
+   "note": "",
+   "id": "see-what-i-see",
+   "name": "See What I See",
+   "status": "art",
+   "addedOn": "2026-10-20",
+   "source": {
+    "name": "choom.gg",
+    "url": "https://choom.gg/blog/burn-bright-set-2-first-look"
+   }
+  },
+  {
+   "number": null,
+   "type": null,
+   "color": null,
+   "rarity": null,
+   "cost": null,
+   "power": null,
+   "ram": null,
+   "tags": [],
+   "text": "",
+   "artist": null,
+   "image": null,
+   "firstSeen": null,
+   "note": "",
+   "id": "doc-no-questions-asked",
+   "name": "Doc: No Questions Asked",
+   "status": "art",
+   "addedOn": "2026-11-15",
+   "source": {
+    "name": "PlayDreamz",
+    "url": "https://playdreamz.com/cyberpunk-tcg-edgerunners-burn-bright/"
+   }
+  },
+  {
+   "number": null,
+   "type": null,
+   "color": null,
+   "rarity": null,
+   "cost": null,
+   "power": null,
+   "ram": null,
+   "tags": [],
+   "text": "",
+   "artist": null,
+   "image": null,
+   "firstSeen": null,
+   "note": "",
+   "id": "clash-of-wills",
+   "name": "Clash of Wills",
+   "status": "art",
+   "addedOn": "2026-11-15",
+   "source": {
+    "name": "PlayDreamz",
+    "url": "https://playdreamz.com/cyberpunk-tcg-edgerunners-burn-bright/"
+   }
+  },
+  {
+   "number": null,
+   "type": null,
+   "color": null,
+   "rarity": null,
+   "cost": null,
+   "power": null,
+   "ram": null,
+   "tags": [],
+   "text": "",
+   "artist": null,
+   "image": null,
+   "firstSeen": null,
+   "note": "",
+   "id": "trip-mine",
+   "name": "Trip Mine",
+   "status": "art",
+   "addedOn": "2026-11-15",
+   "source": {
+    "name": "PlayDreamz",
+    "url": "https://playdreamz.com/cyberpunk-tcg-edgerunners-burn-bright/"
+   }
+  },
+  {
+   "number": null,
+   "type": null,
+   "color": null,
+   "rarity": null,
+   "cost": null,
+   "power": null,
+   "ram": null,
+   "tags": [],
+   "text": "",
+   "artist": null,
+   "image": null,
+   "firstSeen": null,
+   "note": "",
+   "id": "radical-sluggers",
+   "name": "Radical Sluggers",
+   "status": "art",
+   "addedOn": "2026-11-15",
+   "source": {
+    "name": "PlayDreamz",
+    "url": "https://playdreamz.com/cyberpunk-tcg-edgerunners-burn-bright/"
+   }
+  }
+ ],
+ "changelog": [
+  {
+   "date": "2026-12-20",
+   "text": "Spoiler Watcher spuštěn: 7 karet s plným textem (Rebecca: Guns and Giggles, Zhuo, Gloria Martinez: On the Clock, Wired Reaver, Dorio, Lucyna: Arasaka Prodigy, Guts) a 10 artů bez textu."
+  },
+  {
+   "date": "2026-12-11",
+   "text": "Odhaleny mechaniky Breach a Chrome spolu s kartami Wired Reaver a Zhuo: Maine's Answer."
+  },
+  {
+   "date": "2026-10-20",
+   "text": "Oznámen set Edgerunners: Burn Bright a první arty."
+  }
+ ]
+}
