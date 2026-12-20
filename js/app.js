@@ -717,14 +717,19 @@
     openMetaWheel(() => location.replace("#/hraci"));
   }
 
-  let RADAR = null;
+  let RADAR = null, RADAR_AT = 0;
   async function loadRadar() {
-    if (RADAR) return RADAR;
-    const r = await fetch("data/meta-radar.json?d=" + new Date().toISOString().slice(0, 10), { cache: "no-cache" });
-    if (!r.ok) throw new Error("radar " + r.status);
-    RADAR = await r.json();
+    // data se mění 1× denně; v otevřené apce je po 10 minutách načteme znovu
+    if (RADAR && Date.now() - RADAR_AT < 10 * 60e3) return RADAR;
+    try {
+      const r = await fetch("data/meta-radar.json?t=" + Math.floor(Date.now() / 60e3), { cache: "no-store" });
+      if (!r.ok) throw new Error("radar " + r.status);
+      RADAR = await r.json(); RADAR_AT = Date.now();
+    } catch (e) { if (!RADAR) throw e; }
     return RADAR;
   }
+  // datum poslední skutečné změny tierů (changelog bez „Tiery beze změny“)
+  const tierChanged = R => (R.changelog || []).find(c => !/^Tiery beze změny/.test(c.text || ""))?.date;
   const COLOR = { R: "Červená", Y: "Žlutá", B: "Modrá", G: "Zelená" };
   const EMOJI = { R: "🟥", Y: "🟨", B: "🟦", G: "🟩" };
   const dots = c => `<span class="cdots">${[...(c || "")].map(x => `<i class="cd ${x}" title="${COLOR[x] || x}"></i>`).join("")}</span>`;
@@ -766,7 +771,8 @@
         </div>`;
       };
       const groups = ["S", "A", "B", "N"].map(t => [t, decks.map((d, i) => [d, R.decks.indexOf(d)]).filter(([d]) => (d.tier || "N") === t)]).filter(([, a]) => a.length);
-      const sub = `<p class="sub">Aktualizováno ${esc(R.updated ? dateCZ(R.updated) : "?")} · data z veřejných meta webů</p>`;
+      const tc = part === "tier" && tierChanged(R);
+      const sub = `<p class="sub">Aktualizováno ${esc(R.updated ? dateCZ(R.updated) : "?")}${tc && tc !== R.updated ? ` · tiery naposledy změněny ${esc(dateCZ(tc))}` : ""} · data z veřejných meta webů</p>`;
       const sources = `<h2>Zdroje</h2>
         <details class="mnote"><summary>${(R.sources || []).length} zdrojů</summary>${(R.sources || []).map(s => `<div class="news"><a href="${esc(s.url)}" target="_blank" rel="noopener" style="color:var(--c)">${esc(s.name)} ↗</a> ${esc(s.what || "")}</div>`).join("")}</details>`;
       if (part === "turnaje") {
