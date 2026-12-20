@@ -564,7 +564,7 @@
   function viewMeta() {
     const byFmt = f => D.tournaments.filter(t => t.format === f).length;
     const byVenue = D.venues.map(v => [v.name, D.tournaments.filter(t => t.venue_id === v.id).length]);
-    $view.innerHTML = `<a class="back" href="#/meta">◂ Meta</a><h1>Komunita</h1><p class="sub">CP77 v číslech</p>
+    $view.innerHTML = `<a class="back" href="#/meta">◂ Datapuls</a><h1>Komunita</h1><p class="sub">CP77 v číslech</p>
       <div class="tiles">
         <div class="tile"><b>${D.tournaments.length}</b><span>Turnajů</span></div>
         <div class="tile"><b>${D.matches.filter(m => m.kind === "normal").length}</b><span>Zápasů</span></div>
@@ -678,7 +678,7 @@
     draw();
   }
 
-  const META_TREE = () => ({ label: "Meta", children: [
+  const META_TREE = () => ({ label: "Datapuls", children: [
     { label: "Meta News", short: "Meta News", icon: "news", color: "#00E5FF", children: [
       { label: "News", icon: "news", go: "#/meta/news" },
       { label: "Tier list", icon: "tier", go: "#/meta/tier" },
@@ -710,7 +710,7 @@
     if (window.CyberDice?.isOpen()) return;
     window.CyberDice?.open({ openWheel, store, onExit: () => { location.hash = diceFrom; } });
   }
-  const openMetaWheel = onClose => openWheel(META_TREE(), { title: "Meta", hint: "Kam chceš jít?", onClose });
+  const openMetaWheel = onClose => openWheel(META_TREE(), { title: "Datapuls", hint: "Kam chceš jít?", onClose });
   // přímá adresa #/meta: kolečko nad žebříčkem, zavření bez volby = zpět na žebříček
   function viewMetaWheel() {
     viewPlayers();
@@ -744,10 +744,10 @@
 
   async function viewMetaNews(part = "news") {
     const H = { tier: "Tier list", turnaje: "Other tournaments" }[part] || "Meta News";
-    $view.innerHTML = `<a class="back" href="#/meta">◂ Meta</a><h1>${H}</h1><div class="loading">Načítám meta z Night City…</div>`;
+    $view.innerHTML = `<a class="back" href="#/meta">◂ Datapuls</a><h1>${H}</h1><div class="loading">Načítám meta z Night City…</div>`;
     let R;
     try { R = await loadRadar(); }
-    catch { $view.innerHTML = `<a class="back" href="#/meta">◂ Meta</a><h1>${H}</h1><div class="note">Meta data se připravují. Objeví se po nejbližší denní aktualizaci.</div>`; return; }
+    catch { $view.innerHTML = `<a class="back" href="#/meta">◂ Datapuls</a><h1>${H}</h1><div class="note">Meta data se připravují. Objeví se po nejbližší denní aktualizaci.</div>`; return; }
     const f = { color: "all", q: "", ...store.get("f-meta", {}) };
     const tierName = { S: "S", A: "A", B: "B", N: "—" };
     const render = () => {
@@ -776,7 +776,7 @@
       const sources = `<h2>Zdroje</h2>
         <details class="mnote"><summary>${(R.sources || []).length} zdrojů</summary>${(R.sources || []).map(s => `<div class="news"><a href="${esc(s.url)}" target="_blank" rel="noopener" style="color:var(--c)">${esc(s.name)} ↗</a> ${esc(s.what || "")}</div>`).join("")}</details>`;
       if (part === "turnaje") {
-        $view.innerHTML = `<a class="back" href="#/meta">◂ Meta</a><h1>Other tournaments</h1>${sub}
+        $view.innerHTML = `<a class="back" href="#/meta">◂ Datapuls</a><h1>Other tournaments</h1>${sub}
         ${R.tourNote ? `<details class="mnote"><summary>O turnajích</summary><p>${esc(R.tourNote)}</p></details>` : ""}
         ${(R.tournaments || []).map(t => `<div class="card"><div class="row"><div class="t">${esc(t.name)}</div><span class="tag ${t.status === "done" ? "c" : t.status === "pending" ? "v" : "l"}">${{ done: "výsledky", pending: "čeká", upcoming: "brzy" }[t.status] || esc(t.status)}</span></div>
           <div class="meta"><span>${esc(dateCZ(t.date))}</span>${t.where ? `<span>${esc(t.where)}</span>` : ""}${t.players ? `<span>${esc(t.players)} hráčů</span>` : ""}${t.url ? `<a href="${esc(t.url)}" target="_blank" rel="noopener" style="color:var(--c)">zdroj ↗</a>` : ""}</div>
@@ -786,13 +786,13 @@
       }
       if (part === "news") {
         const all = R.changelog || [];
-        $view.innerHTML = `<a class="back" href="#/meta">◂ Meta</a><h1>Meta News</h1>${sub}
+        $view.innerHTML = `<a class="back" href="#/meta">◂ Datapuls</a><h1>Meta News</h1>${sub}
           ${all.length ? all.map((c, i) => `<div class="news${i ? "" : " first"}"><span class="when">${esc(dateCZ(c.date))}</span>${esc(c.text)}</div>`).join("") : `<div class="empty">Zatím žádné novinky.</div>`}
           <p style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn ghost" href="#/meta/tier">Tier list ▸</a><a class="btn ghost" href="#/meta/turnaje">Other tournaments ▸</a></p>
           ${sources}`;
         return;
       }
-      $view.innerHTML = `<a class="back" href="#/meta">◂ Meta</a>
+      $view.innerHTML = `<a class="back" href="#/meta">◂ Datapuls</a>
         <h1>Tier list</h1>${sub}
         ${R.tierNote ? `<details class="mnote"><summary>Jak tier vzniká</summary><p>${esc(R.tierNote)}</p></details>` : ""}
         <div class="filters"><div class="seg" id="mColor">${[["all", "Vše"], ["Y", "Žlutá"], ["R", "Červená"], ["B", "Modrá"], ["G", "Zelená"]].map(([v, l]) =>
@@ -824,7 +824,7 @@
     return SPOIL;
   }
   async function viewSpoilers() {
-    const back = `<a class="back" href="#/meta">◂ Meta</a>`;
+    const back = `<a class="back" href="#/meta">◂ Datapuls</a>`;
     $view.innerHTML = `${back}<h1>Spoilery</h1><div class="loading">Skenuju Night City kvůli novým kartám…</div>`;
     let S;
     try { S = await loadSpoilers(); }
