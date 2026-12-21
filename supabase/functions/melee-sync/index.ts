@@ -21,7 +21,7 @@ const ORG_VENUE: Record<number, string> = { 7973: "wombat", 9352: "tolarie" };
 const SWISS_MIN = 50, TOP_MIN = 70; // délka kola v minutách
 const DAYS_AHEAD = 14;
 
-type Step = { op: "list" | "day" | "when" | "t" | "m" | "s" | "fin" | "live"; id?: number; page?: number; date?: string; f?: "p" | "m"; lo?: number; hi?: number };
+type Step = { op: "list" | "day" | "when" | "t" | "m" | "s" | "fin" | "live"; id?: number; page?: number; date?: string; f?: "p" | "u" | "m"; lo?: number; hi?: number };
 
 const getState = async (key: string) => (await db.from("sync_state").select("info").eq("key", key).maybeSingle()).data?.info ?? null;
 const setState = (key: string, info: unknown) => db.from("sync_state").upsert({ key, info, at: new Date().toISOString() });
@@ -247,6 +247,10 @@ async function finish(id: number, tmp: any) {
     if (st.length) err(await db.from("standings").insert(st.map((s: any) => ({ tournament_id: id, player_id: P(s.u), rank: s.rank,
       points: s.points, match_record: s.mr, game_record: s.gr }))));
     if (ended) await db.from("tournament_players").delete().eq("tournament_id", id);
+    // až teď je zapsané všechno (i pořadí) → otevřené stránky si turnaj načtou znovu
+    const { data: rv } = await db.from("tournaments").select("live_rev").eq("id", id).maybeSingle();
+    err(await db.from("tournaments").update({ live_rev: (rv?.live_rev ?? 0) + 1 }).eq("id", id));
+    await db.from("sync_state").delete().eq("key", `live:${id}`);
     report.newPlayers = missing;
   }
   await setState("last-import", report);
@@ -266,10 +270,10 @@ function roundFields(round: any, meta: any) {
     round_minutes: minutes, timer_from_melee: useMelee };
 }
 
-// jeden krok živého sledování turnaje (spouští ho melee_tick, jen když je otevřená TV)
-// f = ruční aktualizace z webu: "p" = hned seznam hráčů, "m" = hned zápasy
-async function live(id: number, f?: "p" | "m") {
-  const { data: t } = await db.from("tournaments").select("id,status,live_rev").eq("id", id).maybeSingle();
+// jeden krok živého sledování turnaje (spouští ho melee_tick sám podle času startu, s otevřenou TV častěji)
+// f = ruční aktualizace z webu: "p" = hned seznam hráčů (po čase startu nejdřív stav), "u" = jen hráči, "m" = hned zápasy
+async function live(id: number, f?: "p" | "u" | "m") {
+  const { data: t } = await db.from("tournaments").select("id,status,live_rev,starts_at").eq("id", id).maybeSingle();
   if (!t || !["registration", "running"].includes(t.status)) return { next: [], note: "live: nic k sledování" };
   const key = `live:${id}`;
   const st: any = (await getState(key)) ?? { n: 0 };
@@ -279,8 +283,13 @@ async function live(id: number, f?: "p" | "m") {
   const changed = (k: string, v: unknown) => { const sig = JSON.stringify(v); if (st[k] === sig) return false; st[k] = sig; stamp.live_rev = (t.live_rev ?? 0) + 1; return true; };
   let next: Step[] = [], note = "";
 
-  // který dotaz teď: registrace střídá hráče / stav turnaje; rozehraný: 2× zápasy, 1× stav a časovač
-  const wantDetail = f ? false : t.status === "registration" ? n % 2 === 1 : (!st.meta || n % 3 === 2);
+  // který dotaz teď: v registraci dlouho před startem hlavně hráči, kolem startu střídavě, po čase startu hlavně stav;
+  // rozehraný: 2× zápasy, 1× stav a časovač (když je dohráno, střídavě – ať se rychle pozná konec)
+  const reg = t.status === "registration", left = t.starts_at ? Date.parse(t.starts_at) - Date.now() : null;
+  const late = reg && left !== null && left <= 0;
+  const wantDetail = f ? f === "p" && late
+    : reg ? (left === null ? n % 2 === 1 : left > 10 * 60000 ? n % 4 === 3 : left > 0 ? n % 2 === 1 : n % 3 !== 2)
+    : (!st.meta || (st.allDone ? n % 2 === 1 : n % 3 === 2));
   if (wantDetail) {
     const meta = metaOf(await melee(`/api/tournament/${id}`));
     st.meta = meta;
@@ -291,8 +300,9 @@ async function live(id: number, f?: "p" | "m") {
       if (t.status === "running" && st.round) Object.assign(upd, roundFields(st.round, meta));
       changed("sigT", upd);
       err(await db.from("tournaments").update({ ...stamp, ...upd }).eq("id", id));
+      if (reg) next = [{ op: "live", id, f: "m" }]; // právě spuštěný → hned párování
       note = "live: stav / časovač";
-    } else { err(await db.from("tournaments").update(stamp).eq("id", id)); note = `live: stav ${meta.statusText}`; }
+    } else { if (f === "p") next = [{ op: "live", id, f: "u" }]; err(await db.from("tournaments").update(stamp).eq("id", id)); note = `live: stav ${meta.statusText}`; }
   } else if (t.status === "registration") {
     const b = await melee(`/api/player/list/${id}?PageSize=300`);
     const users = [...new Set((b.Content ?? []).filter((p: any) => !p.RemovalReason && !p.RoundDroppedId).map((p: any) => uname(p)).filter(Boolean))] as string[];
@@ -309,6 +319,7 @@ async function live(id: number, f?: "p" | "m") {
     const rf = roundFields(round, st.meta);
     if (changed("sigM", [rows, rf.round_label, rf.round_started_at, rf.round_ends_at])) await writeMatches(id, rows);
     st.round = round;
+    st.allDone = rows.length > 0 && rows.every((m: any) => m.done);
     err(await db.from("tournaments").update({ ...stamp, player_count: users.length, ...rf }).eq("id", id));
     note = `live: zápasy ${rows.length}, ${round?.label ?? "-"}`;
   }

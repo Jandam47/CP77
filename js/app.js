@@ -247,7 +247,7 @@
 
   const hhmm = iso => new Date(iso).toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" });
   // „za 1 d 4 h 12 min“ / „za 12:34“ (pod hodinu i se sekundami)
-  const untilTxt = iso => { const ms = new Date(iso) - Date.now(); if (ms <= 0) return "brzy začne";
+  const untilTxt = iso => { const ms = new Date(iso) - Date.now(); if (ms <= 0) return ms > -5 * 60000 ? "každou chvíli" : "čeká na spuštění";
     const m = Math.floor(ms / 60000), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60), mm = m % 60;
     if (ms < 3600000) { const s2 = Math.floor(ms / 1000); return `za ${Math.floor(s2 / 60)}:${String(s2 % 60).padStart(2, "0")}`; }
     return `za ${d ? d + " d " : ""}${h ? h + " h " : ""}${mm} min`; };
@@ -267,7 +267,7 @@
       <h2>Přihlášení hráči <small>${names.length}</small></h2>
       ${names.length ? `<div class="regs">${names.map(u => { const p = M.playerByName[u.toLowerCase()];
         return p ? `<a href="#/hrac/${encodeURIComponent(p.melee_username)}">${esc(pname(p.id))}${verified(p.id)}</a>` : `<span>${esc(u)}</span>`; }).join("")}</div>`
-        : `<div class="empty">Seznam přihlášených se načte, až bude otevřená TV (živé stahování z melee), nebo zatím nikdo není přihlášený.</div>`}
+        : `<div class="empty">Zatím nikdo není přihlášený. Seznam se stahuje z melee sám.</div>`}
       <div class="note">Přihlašuje se na ${melLink(t)}. Na turnaj si otevři <b>TV</b> vpravo nahoře: před začátkem ukáže přihlášené hráče a po spuštění se sama přepne na párování a čas kola.</div>`;
     startTicker($view);
   }
