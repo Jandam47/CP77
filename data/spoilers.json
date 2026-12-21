@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-20",
+ "updated": "2026-12-21",
  "set": {
   "name": "Edgerunners: Burn Bright",
   "code": "BUR",
@@ -25,7 +25,7 @@
   {
    "name": "Oficiální blog",
    "url": "https://cyberpunktcg.com/blog",
-   "checked": "2026-12-20"
+   "checked": "2026-12-21"
   },
   {
    "name": "choom.gg – databáze karet (BUR-xxx)",
@@ -35,17 +35,17 @@
   {
    "name": "ExBurst – nově přidané karty",
    "url": "https://exburst.dev/cyberpunk/",
-   "checked": "2026-12-20"
+   "checked": "2026-12-21"
   },
   {
    "name": "PlayDreamz – přehled odhalení",
    "url": "https://playdreamz.com/cyberpunk-tcg-edgerunners-burn-bright/",
-   "checked": "2026-12-20"
+   "checked": "2026-12-21"
   },
   {
    "name": "Phoenix TCG – Burn Bright",
    "url": "https://phoenixtcg.eu/blogs/news/cyberpunk-tcg-edgerunners-burn-bright",
-   "checked": "2026-12-20"
+   "checked": "2026-12-21"
   },
   {
    "name": "TCGplayer – presale BUR",
