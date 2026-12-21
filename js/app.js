@@ -506,7 +506,7 @@
     const d = playerData(p.id);
     $view.innerHTML = playerHead(p, d, `<a class="back" href="#/hraci">◂ Žebříček</a>`) +
       grp("Statistika", statsHTML(d)) +
-      (p.user_id ? grp("Achievements", badgesHTML(badgeStats(p.id, d.myTs, d.all))) : "") +
+      (p.user_id ? grp("Achievements", badgesHTML(badgeStats(p.id, d.myTs))) : "") +
       grp("Head-to-head", h2hHTML(d)) +
       grp(`Turnaje <small>${d.myTs.length}</small>`, historyHTML(d));
     bindRowLinks();
@@ -543,7 +543,7 @@
     { id: "flawless", name: "Flawless", desc: "Turnaj bez prohrané hry", unit: "turnajů bez prohrané hry", t: [1, 2, 3, 5, 10] },
     { id: "topcut", name: "Top Cut", desc: "Postupy do top cutu", unit: "postupů", t: [1, 2, 3, 5, 10] },
     { id: "revenge", name: "Revenge", desc: "Výhra nad tím, kdo tě dřív porazil", unit: "odvet", t: [1, 3, 5, 10, 20] },
-    { id: "giant", name: "Giant Slayer", desc: "Výhra nad lídrem žebříčku", unit: "výher nad lídrem", t: [1, 2, 3, 5, 10] },
+    { id: "giant", name: "Giant Slayer", desc: "Výhra nad tím, kdo v tu chvíli vedl žebříček", unit: "výher nad lídrem", t: [1, 2, 3, 5, 10] },
     { id: "streak", name: "Streak", desc: "Nejdelší série vyhraných zápasů", unit: "výher v řadě", t: [3, 5, 7, 10, 15] },
     { id: "iron", name: "Iron Merc", desc: "Nejvíc zápasů na jednom turnaji", unit: "zápasů na turnaji", t: [3, 4, 5, 6, 7] },
     { id: "netrunner", name: "Netrunner", desc: "Různí soupeři", unit: "různých soupeřů", t: [3, 5, 10, 20, 40] },
@@ -551,16 +551,26 @@
     { id: "tourist", name: "Tourist", desc: "Různé herny", unit: "heren", t: [1, 2, 3, 4, 5] },
   ];
 
-  function badgeStats(pid, myTs, all) {
+  // kdo vedl celkový žebříček těsně před daným turnajem (první turnaj žádného lídra nemá)
+  let leaderCache = { src: null, map: {} };
+  function leaderBefore(t) {
+    if (leaderCache.src !== D.tournaments) {
+      const chrono = [...D.tournaments].sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id), map = {};
+      chrono.forEach((x, i) => { map[x.id] = i ? leaderboard(chrono.slice(0, i))[0]?.pid ?? null : null; });
+      leaderCache = { src: D.tournaments, map };
+    }
+    return leaderCache.map[t.id] ?? null;
+  }
+
+  function badgeStats(pid, myTs) {
     const chrono = [...myTs].sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
-    const leader = all[0]?.pid;
     const v = { regular: myTs.length, champion: myTs.filter(t => t._winner === pid).length, merc: 0, flawless: 0, topcut: 0,
       revenge: 0, giant: 0, streak: 0, iron: 0, netrunner: 0, limited: myTs.filter(t => t.format === "limited").length,
       tourist: new Set(myTs.map(t => t.venue_id)).size };
     const lostTo = new Set(), opps = new Set();
     let run = 0;
     for (const t of chrono) {
-      const ms = (M.matchesByT[t.id] || []).filter(m => involves(m, pid));
+      const ms = (M.matchesByT[t.id] || []).filter(m => involves(m, pid)), leader = leaderBefore(t);
       const played = ms.map(m => [m, outcome(m, pid)]).filter(([, o]) => !o.bye && !o.forfeit);
       if (played.length >= 2 && played.every(([, o]) => o.r === "W" && o.gl === 0)) v.flawless++;
       if (ms.some(m => m.is_top_cut)) v.topcut++;
@@ -570,7 +580,7 @@
         if (o.r === "W") {
           v.merc++; run++; v.streak = Math.max(v.streak, run);
           if (lostTo.has(o.opp)) v.revenge++;
-          if (o.opp === leader && pid !== leader) v.giant++;
+          if (o.opp === leader) v.giant++;
         } else {
           run = 0;
           if (o.r === "L") lostTo.add(o.opp);
@@ -1870,7 +1880,7 @@
       return;
     }
     const d = playerData(p.id);
-    const body = part === "odznaky" ? badgesHTML(badgeStats(p.id, d.myTs, d.all))
+    const body = part === "odznaky" ? badgesHTML(badgeStats(p.id, d.myTs))
       : part === "statistika" ? statsHTML(d) + `<h2>Head-to-head</h2>` + h2hHTML(d)
       : historyHTML(d);
     $view.innerHTML = `${back}<div class="phead"><div><h1>${titles[part]}</h1><p class="sub">${esc(me.nick)} · melee: ${esc(p.melee_username)}</p></div>${verifiedEmblem(true)}</div>${body}`;
@@ -2215,11 +2225,10 @@
   function badgeGains(t) {
     const key = x => `${x.date}|${String(x.id).padStart(12, "0")}`, k = key(t);
     const before = D.tournaments.filter(x => key(x) < k), upto = D.tournaments.filter(x => key(x) <= k);
-    const lbB = leaderboard(before), lbA = leaderboard(upto);
     const out = [];
     for (const r of t._results || []) {
       const mine = ts => ts.filter(x => (M.matchesByT[x.id] || []).some(m => involves(m, r.pid)));
-      const b0 = badgeStats(r.pid, mine(before), lbB), b1 = badgeStats(r.pid, mine(upto), lbA);
+      const b0 = badgeStats(r.pid, mine(before)), b1 = badgeStats(r.pid, mine(upto));
       const gained = b1.filter((b, i) => b.lvl > b0[i].lvl);
       if (gained.length) out.push({ pid: r.pid, gained });
     }
