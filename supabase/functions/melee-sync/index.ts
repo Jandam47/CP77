@@ -238,7 +238,7 @@ async function finish(id: number, tmp: any) {
   {
     const { data: old } = await db.from("tournaments").select("date").eq("id", id).maybeSingle();
     err(await db.from("tournaments").upsert({ id, venue_id: await venueId(meta.org), name: meta.name, date: rows.length ? day : old?.date ?? day,
-      format, status: ended ? "ended" : "running", imported_at: new Date().toISOString(), synced_at: new Date().toISOString(),
+      format, status: "running", imported_at: new Date().toISOString(), synced_at: new Date().toISOString(),
       ...(ended ? { round_label: null, round_started_at: null, round_ends_at: null, watch_until: null } : roundFields(round, meta)) }));
     const { P, users, missing } = await writeMatches(id, rows, stUsers);
     err(await db.from("tournaments").update({ player_count: users.length }).eq("id", id));
@@ -248,8 +248,9 @@ async function finish(id: number, tmp: any) {
       points: s.points, match_record: s.mr, game_record: s.gr }))));
     if (ended) await db.from("tournament_players").delete().eq("tournament_id", id);
     // až teď je zapsané všechno (i pořadí) → otevřené stránky si turnaj načtou znovu
+    // (kdyby import cestou spadl, zůstane „running“ a melee_tick ho zkusí znovu – nezůstane napůl)
     const { data: rv } = await db.from("tournaments").select("live_rev").eq("id", id).maybeSingle();
-    err(await db.from("tournaments").update({ live_rev: (rv?.live_rev ?? 0) + 1 }).eq("id", id));
+    err(await db.from("tournaments").update({ live_rev: (rv?.live_rev ?? 0) + 1, status: ended ? "ended" : "running" }).eq("id", id));
     await db.from("sync_state").delete().eq("key", `live:${id}`);
     report.newPlayers = missing;
   }
@@ -330,18 +331,18 @@ async function live(id: number, f?: "p" | "u" | "m") {
 
 const dropStep = (q: Step[], step: Step) => { const k = JSON.stringify(step); const i = q.findIndex((s) => JSON.stringify(s) === k); if (i >= 0) q.splice(i, 1); };
 
-Deno.serve(async (req) => {
-  const u = new URL(req.url);
+Deno.serve(async () => {
   let queue: Step[] = ((await getState("queue")) as Step[] | null) ?? [];
-  const enq = u.searchParams.get("enqueue");
-  if (enq === "list" && !queue.some((s) => s.op === enq)) {
-    queue.push({ op: "list" });
-    await setState("queue", queue);
-  }
+  // do fronty zapisuje jen databáze (melee_enqueue_list, melee_tick, tour_refresh, tour_kick) – zvenku nejde nic zařadit
   const step = queue[0];
   if (!step) return Response.json({ idle: true });
   if (step.op !== "fin") {
     const { data: ok } = await db.rpc("sync_claim", { k: "melee-api", min_gap: "31 seconds" });
+    if (!ok) return Response.json({ wait: true, queue: queue.length }, { status: 429 });
+  }
+  else {
+    // zápis turnaje nesmí běžet dvakrát najednou (tick volá každých 5 s) → jinak by se zdvojily zápasy
+    const { data: ok } = await db.rpc("sync_claim", { k: "melee-fin", min_gap: "30 seconds" });
     if (!ok) return Response.json({ wait: true, queue: queue.length }, { status: 429 });
   }
   try {

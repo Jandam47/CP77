@@ -2,7 +2,7 @@
 // Offline: soubory webu a nástrojů (Randocall, CyberDice, časomíra) se uloží při instalaci,
 // web/JS/CSS se berou přednostně ze sítě (rychlé aktualizace), obrázky a fonty z mezipaměti.
 // Data ze Supabase se neukládají – bez internetu fungují nástroje, statistiky ne.
-const V = "cp77-v1";
+const V = "cp77-v2";
 const PRE = [
   "./",
   "index.html",
@@ -13,6 +13,7 @@ const PRE = [
   "js/cyberdice.js",
   "js/app.js",
   "js/vendor/qrcode.min.js",
+  "js/vendor/supabase.min.js",
   "js/vendor/dice3d.min.js",
   "manifest.webmanifest",
   "assets/cd-art.webp",
@@ -96,7 +97,6 @@ const PRE = [
   "assets/dice/d8-7.png",
   "assets/dice/d8-8.png",
   "assets/dice/d8.png",
-  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2",
 ];
 self.addEventListener("install", e => {
   self.skipWaiting();

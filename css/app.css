@@ -1426,3 +1426,25 @@ html.lg2-open .shell { visibility: hidden; }
 .spc-zoom img { max-width: min(92vw, 460px); max-height: 80vh; object-fit: contain; border: 2px solid var(--c); }
 .spc-zoom p { margin: 0; color: var(--y); font-weight: 700; letter-spacing: .05em; }
 @media (min-width: 900px) { .spc-grid { grid-template-columns: 1fr 1fr; } }
+
+/* ---------- revize 21. 12.: TV na mobilu na výšku, úzké displeje ---------- */
+@media (max-width: 640px) and (orientation: portrait) {
+  .tv-head { flex-wrap: wrap; gap: 8px 10px; }
+  .tv-head .tv-title { order: 9; flex: 1 0 100%; min-width: 0; }
+  .tv-head .tv-title b { white-space: normal; }
+  .tv-head .tv-title span { display: block; white-space: normal; }
+  .tv-head .tv-st { margin-right: auto; font-size: .72em; }
+  .tv-pairs { overflow: visible; }
+  .tv-head .tv-now { display: none; }
+  .tv-pairs.two { display: block; columns: auto; }
+  .tv-pairs.two .tv-pair { margin-bottom: 6px; }
+  .tv-podium { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr); }
+  .pd { min-width: 0; }
+  .pd .pn, .pd.p1 .pn { font-size: 1.15em; }
+  .tv-reg, .tv-ended, .tv-live { grid-template-columns: minmax(0, 1fr); }
+  .tv-reg-info { min-width: 0; }
+  .tv-hint { overflow-wrap: anywhere; }
+}
+.tbl.mres { table-layout: auto; }
+.tbl.mres td { overflow-wrap: anywhere; }
+@media (max-width: 380px) { .tbl th, .tbl td { padding-inline: 5px; } }

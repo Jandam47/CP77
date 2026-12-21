@@ -20,15 +20,25 @@
   };
 
   // ---------------------------------------------------------------- data
-  let OFFLINE = false;
+  let OFFLINE = false, loadedAt = 0;
+  // databáze vrací nejvýš 1000 řádků na dotaz → čteme po stránkách, ať statistikám nikdy nic nechybí
+  async function fetchAll(table, ...order) {
+    const out = [], N = 1000;
+    for (;;) {
+      let q = sb.from(table).select("*");
+      for (const c of order) q = q.order(c);
+      const { data, error } = await q.range(out.length, out.length + N - 1);
+      if (error) throw error;
+      out.push(...data);
+      if (data.length < N) return out;
+    }
+  }
   async function load(empty = false) {
     if (empty) Object.assign(D, { venues: [], players: [], tournaments: [], matches: [], standings: [], regs: [], live: [], liveMatches: [] });
     else if (sb) {
-      const q = t => sb.from(t).select("*").limit(10000);
-      const [v, p, t, m, s] = await Promise.all(["venues", "players", "tournaments", "matches", "standings"].map(q));
-      for (const r of [v, p, t, m, s]) if (r.error) throw r.error;
-      const tp = await sb.from("tournament_players").select("*").limit(10000);
-      Object.assign(D, { venues: v.data, players: p.data, tournaments: t.data, matches: m.data, standings: s.data, regs: tp.error ? [] : tp.data, live: [], liveMatches: [] });
+      const [v, p, t, m, s, tp] = await Promise.all([fetchAll("venues", "id"), fetchAll("players", "id"), fetchAll("tournaments", "id"),
+        fetchAll("matches", "id"), fetchAll("standings", "tournament_id", "player_id"), fetchAll("tournament_players", "tournament_id", "username").catch(() => [])]);
+      Object.assign(D, { venues: v, players: p, tournaments: t, matches: m, standings: s, regs: tp, live: [], liveMatches: [] });
     } else {
       Object.assign(D, { regs: [], live: [], liveMatches: [] }, await (await fetch("js/snapshot.json")).json());
     }
@@ -42,6 +52,7 @@
     D.matches = D.allMatches.filter(m => endedIds.has(m.tournament_id));
     D.tournaments.sort((a, b) => b.date.localeCompare(a.date));
     D.live.sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
+    if (!empty) loadedAt = Date.now();
     M.nickByUser = {};
     const linkedIds = D.players.filter(p => p.user_id).map(p => p.user_id);
     if (sb && linkedIds.length) {
@@ -147,6 +158,9 @@
   }
   const defaultFilters = () => ({ period: "all", format: "all", venue: "all" });
 
+  // 1 hráč · 2–4 hráči · 5+ hráčů
+  const plur = (n, one, few, many) => `${n} ${n === 1 ? one : n >= 2 && n <= 4 ? few : many}`;
+  const nPlayers = n => n == null ? "? hráčů" : plur(n, "hráč", "hráči", "hráčů");
   const fmtTag = f => f === "limited" ? `<span class="tag l">Limited</span>` : `<span class="tag c">Constructed</span>`;
   const dateCZ = d => new Date(d + "T12:00:00").toLocaleDateString("cs-CZ", { day: "numeric", month: "numeric", year: "numeric" });
   const monthCZ = d => new Date(d + "T12:00:00").toLocaleDateString("cs-CZ", { month: "long", year: "numeric" });
@@ -172,7 +186,7 @@
           <td class="num hide-sm">${r.gw}-${r.gl}</td>
           <td class="num hide-sm">${r.ev.size}</td></tr>`).join("")}
         </tbody></table>
-        <p class="sub" style="margin-top:12px">${ts.length} turnajů · ${rows.length} hráčů</p>`
+        <p class="sub" style="margin-top:12px">${plur(ts.length, "turnaj", "turnaje", "turnajů")} · ${nPlayers(rows.length)}</p>`
         : `<div class="empty">V tomhle výběru se nic nehrálo.</div>`}`;
       bindFilters(f, "f-players", render);
       bindRowLinks();
@@ -189,7 +203,7 @@
       const liveCard = t => `<a class="card ${t.status}" href="#/turnaj/${t.id}">
           <div class="row"><div class="t">${esc(shortName(t))}</div>${stTag(t)}</div>
           <div class="meta"><span>${dateCZ(t.date)}${t.starts_at && t.status === "registration" ? ` · ${hhmm(t.starts_at)}` : ""}</span><span>${esc(M.venue[t.venue_id]?.name)}</span>
-            <span>${t.status === "running" ? esc(t.round_label || "Probíhá") : `${(M.regsByT[t.id] || []).length || t.player_count || 0} přihlášených`}</span>${fmtTag(t.format)}</div></a>`;
+            <span>${t.status === "running" ? esc(t.round_label || "Probíhá") : plur((M.regsByT[t.id] || []).length || t.player_count || 0, "přihlášený", "přihlášení", "přihlášených")}</span>${fmtTag(t.format)}</div></a>`;
       $view.innerHTML = `<h1>Turnaje</h1><p class="sub">Výsledky stažené z melee.gg</p>
         ${liveT.length ? `<div class="month live-h">● Živě</div>${liveT.map(liveCard).join("")}` : ""}
         ${regT.length ? `<div class="month">Registrace</div>${regT.map(liveCard).join("")}` : ""}
@@ -200,7 +214,7 @@
           lastMonth = m;
           return head + `<a class="card" href="#/turnaj/${t.id}">
             <div class="row"><div class="t">${esc(shortName(t))}</div>${t._winner != null ? `<div class="win">🏆 ${esc(pname(t._winner))}</div>` : ""}</div>
-            <div class="meta"><span>${dateCZ(t.date)}</span><span>${esc(M.venue[t.venue_id]?.name)}</span><span>${t.player_count ?? "?"} hráčů</span>${fmtTag(t.format)}</div>
+            <div class="meta"><span>${dateCZ(t.date)}</span><span>${esc(M.venue[t.venue_id]?.name)}</span><span>${nPlayers(t.player_count)}</span>${fmtTag(t.format)}</div>
           </a>`;
         }).join("") || `<div class="empty">Žádné turnaje.</div>`}`;
       bindFilters(f, "f-tours", render);
@@ -347,7 +361,39 @@
     job.poll();
     if (tv && tv.id === id) tvRefresh();
     const h = location.hash;
-    if (!tv && (h === `#/turnaj/${id}` || h === "#/turnaje")) route();
+    if (!tv && (h === `#/turnaj/${id}` || h === "#/turnaje")) rerender();
+  }
+  // překreslí otevřenou stránku a nechá ji odscrollovanou, kde byla
+  function rerender() { const y = $view.scrollTop, wy = scrollY; route(); $view.scrollTop = y; scrollTo(0, wy); }
+  // návrat do apky (telefon mezitím spal a realtime nic nedostal) → čerstvá data a kontrola nové verze
+  let hiddenAt = 0, freshing = false;
+  async function freshen() {
+    if (!sb || OFFLINE || freshing || Date.now() - loadedAt < 60000) return;
+    freshing = true;
+    try {
+      await load();
+      if (tv) tvRefresh();
+      else if (["", "#/hraci", "#/turnaje"].includes(location.hash) || location.hash.startsWith("#/turnaj/")) { if (!document.querySelector(".cw-overlay")) rerender(); }
+    } catch (e) { console.warn(e); }
+    freshing = false;
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") { hiddenAt = Date.now(); return; }
+    if (hiddenAt && Date.now() - hiddenAt > 60000) { freshen(); checkVersion(); }
+  });
+  // nová verze webu: velikost app.js + app.css se proti startu změnila (datum nestačí, mění ho i denní data)
+  let verSig = null;
+  async function checkVersion() {
+    try {
+      const sig = (await Promise.all(["js/app.js", "css/app.css", "js/cyberdice.js"].map(f => fetch(f, { method: "HEAD", cache: "no-store" }).then(r => r.ok ? r.headers.get("content-length") : null)))).join();
+      if (sig.split(",").some(x => !x)) return;
+      if (!verSig) { verSig = sig; return; }
+      if (sig === verSig || document.querySelector(".verbar")) return;
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "offbar verbar"; b.textContent = "Je tu nová verze CP77 – klepni pro načtení";
+      b.onclick = () => { b.disabled = true; b.textContent = "Stahuji…"; updateApp(); };
+      document.body.append(b);
+    } catch (e) { /* offline */ }
   }
   function startRealtime() {
     if (!sb?.channel) return;
@@ -359,7 +405,7 @@
         seen[id] = { rev: n.live_rev, status: n.status };
         clearTimeout(rtTimers[id]); rtTimers[id] = setTimeout(() => liveUpdate(id), 600);
       })
-      .subscribe(st => { rtOk = st === "SUBSCRIBED"; });
+      .subscribe(st => { const was = rtOk; rtOk = st === "SUBSCRIBED"; if (rtOk && !was) freshen(); }); // po výpadku spojení dožene, co uteklo
   }
 
   const fmtLeft = ms => { const neg = ms < 0, s = Math.floor(Math.abs(ms) / 1000);
@@ -1805,7 +1851,7 @@
       return;
     }
     bindNickForm();
-    document.getElementById("logout").onclick = async () => { await sb.auth.signOut(); };
+    document.getElementById("logout").onclick = logout;
   }
   async function pendingCount() {
     const { count } = await sb.from("player_claims").select("id", { count: "exact", head: true }).eq("status", "pending");
@@ -1835,7 +1881,7 @@
   async function updateApp() {
     const btn = document.getElementById("appUpd");
     if (btn) { btn.disabled = true; btn.textContent = "Stahuji…"; }
-    const files = ["./", "index.html", "sw.js", "js/fair.js", "js/sfx.js", "css/app.css", "js/app.js", "js/config.js", "js/cyberdice.js", "js/vendor/qrcode.min.js", "js/vendor/dice3d.min.js", "manifest.webmanifest"];
+    const files = ["./", "index.html", "sw.js", "js/fair.js", "js/sfx.js", "css/app.css", "js/app.js", "js/config.js", "js/cyberdice.js", "js/vendor/qrcode.min.js", "js/vendor/dice3d.min.js", "js/vendor/supabase.min.js", "manifest.webmanifest"];
     let lm = null;
     await Promise.all(files.map(f => fetch(f, { cache: "reload" }).then(r => { if (f === "js/app.js") lm = r.headers.get("last-modified"); }).catch(() => {})));
     try { if ("caches" in window) for (const k of await caches.keys()) await caches.delete(k); } catch (e) {}
@@ -1881,8 +1927,11 @@
       return r.status;
     }
     if ("serviceWorker" in navigator) reg().catch(() => {}); // offline režim i push
-    return { ok, ios, standalone, current, enable, disable, sync, test };
+    // odhlášení: na tohle zařízení už nechodí upozornění odhlášeného účtu (po přihlášení je sync() zapíše znovu)
+    async function forget() { const sub = await current(); if (sub) await sb.from("push_subs").delete().eq("endpoint", sub.endpoint); }
+    return { ok, ios, standalone, current, enable, disable, sync, test, forget };
   })();
+  async function logout() { try { await push.forget(); } catch (e) {} await sb.auth.signOut(); }
 
   async function renderPushBox() {
     const box = document.getElementById("pushBox"); if (!box) return;
@@ -1939,7 +1988,7 @@
       const live = new Date(lm), mine = new Date(store.get("appVer", 0) || 0);
       el.textContent = `Nejnovější verze: ${f(live)}. ` + (mine >= live ? "Máš ji načtenou." : "Klepni na Aktualizovat verzi.");
     }).catch(() => {});
-    document.getElementById("logout").onclick = async () => { await sb.auth.signOut(); location.hash = "#/profil"; };
+    document.getElementById("logout").onclick = async () => { await logout(); location.hash = "#/profil"; };
     renderClaimBox();
     if (me.role === "admin") renderAdminBox();
   }
@@ -2116,7 +2165,7 @@
     const names = tv.regs.slice().sort((a, b) => a.localeCompare(b, "cs", { sensitivity: "base" }));
     const day = new Date(t.date + "T12:00:00").toLocaleDateString("cs-CZ", { weekday: "long", day: "numeric", month: "long" });
     return `<main class="tv-reg">
-      <section class="tv-reg-info"><div class="tv-big">${names.length}</div><div class="tv-lbl">přihlášených hráčů</div>
+      <section class="tv-reg-info"><div class="tv-big">${names.length}</div><div class="tv-lbl">${plur(names.length, "přihlášený hráč", "přihlášení hráči", "přihlášených hráčů").replace(/^\d+ /, "")}</div>
         <div class="tv-day">${esc(day)}${t.starts_at ? ` · ${hhmm(t.starts_at)}` : ""}</div>
         ${t.starts_at ? `<div class="tv-start">start <b data-start="${esc(t.starts_at)}"></b></div>` : ""}
         <div class="tv-qr"><div class="qr" data-qr="https://melee.gg/Tournament/View/${t.id}"></div>
@@ -2242,8 +2291,8 @@
       if (!sb || !session || !me()) { st = null; render(); return; }
       let pc = 0; poll(); timer = setInterval(() => { if (!rtOk || ++pc % 3 === 0) poll(); }, 30000);
       clock = setInterval(tick, 1000);
-      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") poll(); });
     }
+    document.addEventListener("visibilitychange", () => { if (timer && document.visibilityState === "visible") poll(); });
     function state() { return st; }
     // karta vpravo dole
     function render() {
@@ -2368,7 +2417,7 @@
   })();
   function route() {
     clearInterval(timerInt);
-    const [, a = "hraci", b] = (location.hash || "#/hraci").split("/").map(decodeURIComponent);
+    const [, a = "hraci", b] = (location.hash || "#/hraci").split("/").map(x => { try { return decodeURIComponent(x); } catch { return x; } });
     screenWake.set((a === "tools" && ["cyberdice", "legendy", "casomira"].includes(b)) || a === "tv");
     if (!(a === "tools" && b === "cyberdice")) window.CyberDice?.close();
     if (a !== "tv") closeTV();
@@ -2424,5 +2473,6 @@
     window.addEventListener("hashchange", route);
     route();
     startRealtime();
+    checkVersion();
   })();
 })();
