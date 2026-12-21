@@ -126,8 +126,19 @@ async function writeMatches(id: number, rows: any[], extraUsers: string[] = []) 
 
 async function handle(step: Step): Promise<{ next: Step[]; note?: unknown }> {
   if (step.op === "list") {
-    const b = await melee(`/api/tournament/list?PageSize=100&startDateFrom=${SINCE}`);
-    const cp = (b.Content ?? []).filter(isCyber);
+    // seznam má víc stránek (Tolarie pořádá hodně turnajů i jiných her) → projdeme všechny přes HasMore,
+    // průběžné výsledky drží sync_state 'tmp:list'; okno jen posledních 45 dní (starší jsou dávno stažené)
+    const page = step.page ?? 1;
+    const from = new Date(Math.max(Date.parse(SINCE), Date.now() - 45 * 864e5)).toISOString().slice(0, 10);
+    const b = await melee(`/api/tournament/list?PageSize=100&Page=${page}&startDateFrom=${from}`);
+    const acc: any[] = page === 1 ? [] : (((await getState("tmp:list")) as any[] | null) ?? []);
+    acc.push(...(b.Content ?? []).filter(isCyber).map((t: any) => ({ ID: t.ID, Status: t.Status })));
+    if (b.HasMore && page < 30) {
+      await setState("tmp:list", acc);
+      return { next: [{ op: "list", page: page + 1 }], note: `list strana ${page}` };
+    }
+    await db.from("sync_state").delete().eq("key", "tmp:list");
+    const cp = acc;
     const { data: have } = await db.from("tournaments").select("id,status").in("id", cp.map((t: any) => t.ID));
     const st = new Map((have ?? []).map((h: any) => [Number(h.id), h.status]));
     const full = cp.filter((t: any) => [2, 4].includes(t.Status) && (st.get(t.ID) !== "ended" || t.Status !== 4));
@@ -142,7 +153,7 @@ async function handle(step: Step): Promise<{ next: Step[]; note?: unknown }> {
     const { data: regs } = await db.from("tournaments").select("id").eq("status", "registration");
     const gone = (regs ?? []).map((r: any) => Number(r.id)).filter((x) => !alive.has(x));
     if (gone.length) err(await db.from("tournaments").delete().in("id", gone).eq("status", "registration"));
-    return { next, note: `cyberpunk ${cp.length}, import ${full.length}, nové v registraci ${newReg.length}, zrušené ${gone.length}` };
+    return { next, note: `stran ${page}, cyberpunk ${cp.length}, import ${full.length}, nové v registraci ${newReg.length}, zrušené ${gone.length}` };
   }
 
   if (step.op === "day") {
@@ -337,3 +348,4 @@ Deno.serve(async (req) => {
     return Response.json({ error: String(e), step }, { status: 500 });
   }
 });
+
