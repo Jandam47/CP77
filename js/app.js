@@ -871,12 +871,15 @@
 
   // ---------------------------------------------------------------- meta: Spoiler Watcher (nová edice)
   // data/spoilers.json plní denní naplánovaná úloha; „NEW“ = přidáno za posledních 7 dní od poslední kontroly
-  let SPOIL = null;
+  let SPOIL = null, SPOIL_AT = 0;
   async function loadSpoilers() {
-    if (SPOIL) return SPOIL;
-    const r = await fetch("data/spoilers.json?d=" + new Date().toISOString().slice(0, 10), { cache: "no-cache" });
-    if (!r.ok) throw new Error("spoilers " + r.status);
-    SPOIL = await r.json();
+    // v otevřené apce po 10 minutách načteme znovu (stejně jako tier list)
+    if (SPOIL && Date.now() - SPOIL_AT < 10 * 60e3) return SPOIL;
+    try {
+      const r = await fetch("data/spoilers.json?t=" + Math.floor(Date.now() / 60e3), { cache: "no-store" });
+      if (!r.ok) throw new Error("spoilers " + r.status);
+      SPOIL = await r.json(); SPOIL_AT = Date.now();
+    } catch (e) { if (!SPOIL) throw e; }
     return SPOIL;
   }
   async function viewSpoilers() {
