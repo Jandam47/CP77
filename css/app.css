@@ -1448,3 +1448,14 @@ html.lg2-open .shell { visibility: hidden; }
 .tbl.mres { table-layout: auto; }
 .tbl.mres td { overflow-wrap: anywhere; }
 @media (max-width: 380px) { .tbl th, .tbl td { padding-inline: 5px; } }
+
+/* ---------- spoilery: poslední kontrola a novinka nahoře ---------- */
+.spc-upd { display: grid; gap: 8px; margin: 10px 0 12px; padding: 12px 14px; border-left: 3px solid var(--y); background: rgba(252,232,10,.06); }
+.spc-upd > div, .spc-upd > button { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.spc-upd > button { cursor: pointer; padding-top: 8px; border-top: 1px solid rgba(252,232,10,.18); }
+.spc-upd span { display: block; color: var(--mute); font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; }
+.spc-upd b { color: var(--y); font-size: 1.1rem; }
+.spc-upd b i { color: var(--c); font-style: normal; font-size: .92rem; font-weight: 600; margin-left: 4px; }
+.spc-upd small { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin-top: 3px; font-size: .9rem; line-height: 1.35; }
+.spc-upd em { display: inline-block; margin-top: 4px; color: var(--c); font-style: normal; font-size: .85rem; }
+.spc-upd p { margin: 0; color: var(--mute); font-size: .8rem; }

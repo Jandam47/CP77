@@ -894,6 +894,8 @@
     const TYPE = { Unit: "Unit", Gear: "Gear", Program: "Program", Legend: "Legenda" };
     const cards = (S.cards || []).slice().sort((a, b) => (isNew(b) - isNew(a)) || ((b.status === "full") - (a.status === "full")) || String(a.number || "999").localeCompare(String(b.number || "999")) || a.name.localeCompare(b.name));
     const daysTo = d => d ? Math.ceil((new Date(d + "T00:00:00") - Date.now()) / day) : null;
+    const ago = d => { const n = Math.round((new Date(new Date().toDateString()) - new Date(d + "T00:00:00")) / day); return n <= 0 ? "dnes" : n === 1 ? "včera" : `před ${n} dny`; };
+    const last = (S.changelog || [])[0];
     const set = S.set || {}, dPre = daysTo(set.prerelease), dRel = daysTo(set.release);
     const nNew = cards.filter(isNew).length, nFull = cards.filter(c => c.status === "full").length;
     const render = () => {
@@ -918,7 +920,11 @@
           </div></div>`;
       };
       $view.innerHTML = `${back}<h1>Spoilery: ${esc(set.name || "nová edice")}</h1>
-        <p class="sub">Kontrola ${esc(S.updated ? dateCZ(S.updated) : "?")} · ${cards.length} karet (${nFull} s textem)${nNew ? ` · <b style="color:var(--c)">${nNew} nových</b>` : ""}</p>
+        <div class="spc-upd">
+          <div><span>Poslední kontrola</span><b>${S.updated ? `${esc(dateCZ(S.updated))} <i>${ago(S.updated)}</i>` : "?"}</b></div>
+          ${last ? `<button type="button" id="spLast"><span>Poslední novinka</span><b>${esc(dateCZ(last.date))} <i>${ago(last.date)}</i></b><small>${esc(last.text)}</small><em>Celá historie ↓</em></button>` : ""}
+          <p>Kontroluje se každý den kolem 21:15.</p></div>
+        <p class="sub">${plur(cards.length, "karta", "karty", "karet")} (${nFull} s textem)${nNew ? ` · <b style="color:var(--c)">${nNew} nových</b>` : ""}</p>
         <div class="spc-dates">${set.prerelease ? `<div><span>Pre-release</span><b>${esc(dateCZ(set.prerelease))}</b>${dPre > 0 ? `<i>za ${dPre} dní</i>` : ""}</div>` : ""}${set.release ? `<div><span>Vydání</span><b>${esc(dateCZ(set.release))}</b>${dRel > 0 ? `<i>za ${dRel} dní</i>` : ""}</div>` : ""}</div>
         ${set.note ? `<details class="mnote"><summary>O setu</summary><p>${esc(set.note)}</p></details>` : ""}
         ${(S.mechanics || []).length ? `<details class="mnote"><summary>Nové mechaniky</summary>${S.mechanics.map(m => `<p><b style="color:var(--y)">${esc(m.name)}</b> – ${esc(m.text)}</p>`).join("")}</details>` : ""}
@@ -929,12 +935,14 @@
             `<button data-v="${v}" class="${f.type === v ? "on" : ""}">${l}</button>`).join("")}<button id="spNew" class="${f.onlyNew ? "on" : ""}">Jen NEW</button></div>
           <input class="msearch" id="spQ" type="search" placeholder="Hledat jméno, text nebo tag" value="${esc(f.q)}"></div>
         <div class="spc-grid">${list.map(cardHTML).join("") || `<div class="empty">Nic neodpovídá filtru.</div>`}</div>
-        ${(S.changelog || []).length ? `<h2>Historie odhalení</h2>${S.changelog.slice(0, 15).map((c, i) => `<div class="news${i ? "" : " first"}"><span class="when">${esc(dateCZ(c.date))}</span>${esc(c.text)}</div>`).join("")}` : ""}
+        ${(S.changelog || []).length ? `<h2 id="spHist">Historie odhalení</h2>${S.changelog.slice(0, 15).map((c, i) => `<div class="news${i ? "" : " first"}"><span class="when">${esc(dateCZ(c.date))}</span>${esc(c.text)}</div>`).join("")}` : ""}
         <h2>Zdroje</h2>
         <details class="mnote"><summary>${(S.sources || []).length} zdrojů</summary>${(S.sources || []).map(s => `<div class="news"><a href="${esc(s.url)}" target="_blank" rel="noopener" style="color:var(--c)">${esc(s.name)} ↗</a></div>`).join("")}</details>
         <p class="disclaimer">Neoficiální přehled. Karty v předprodeji se mohou do vydání změnit. Obrázky a texty karet patří WeirdCo a CD PROJEKT.</p>`;
       const seg = (id, key) => document.getElementById(id).onclick = e => { const b = e.target.closest("button[data-v]"); if (!b) return; f[key] = b.dataset.v; store.set("f-spoil", f); render(); };
       seg("spColor", "color"); seg("spType", "type");
+      const lb = document.getElementById("spLast");
+      if (lb) lb.onclick = () => document.getElementById("spHist").scrollIntoView({ behavior: "smooth", block: "start" });
       document.getElementById("spNew").onclick = () => { f.onlyNew = !f.onlyNew; store.set("f-spoil", f); render(); };
       const q = document.getElementById("spQ");
       q.oninput = () => { f.q = q.value; store.set("f-spoil", f); clearTimeout(q._t); q._t = setTimeout(() => { const pos = q.selectionStart; render(); const n = document.getElementById("spQ"); n.focus(); n.setSelectionRange(pos, pos); }, 250); };
