@@ -1,11 +1,11 @@
 {
- "updated": "2026-12-22",
+ "updated": "2026-12-23",
  "set": {
   "name": "Edgerunners: Burn Bright",
   "code": "BUR",
   "prerelease": "2027-03-26",
   "release": "2027-04-02",
-  "note": "Druhý set Cyberpunk TCG podle anime Cyberpunk: Edgerunners. Booster 12 karet, display 24 boosterů, nová chase rarita (zatím neodhalená). Bez starter decků. Datum vydání je zatím předběžné."
+  "note": "Druhý set Cyberpunk TCG podle anime Cyberpunk: Edgerunners. Booster 12 karet, display 24 boosterů, nová chase rarita (zatím neodhalená). Bez starter decků. Pre-Release Kit: 6 boosterů, Legend Pack se 3 legendami, exkluzivní promo karta a 6 kostek. Datum vydání je zatím předběžné."
  },
  "mechanics": [
   {
@@ -25,32 +25,37 @@
   {
    "name": "Oficiální blog",
    "url": "https://cyberpunktcg.com/blog",
-   "checked": "2026-12-22"
+   "checked": "2026-12-23"
   },
   {
    "name": "choom.gg – databáze karet (BUR-xxx)",
    "url": "https://choom.gg/cards",
-   "checked": "2026-12-22"
+   "checked": "2026-12-23"
   },
   {
    "name": "ExBurst – nově přidané karty",
    "url": "https://exburst.dev/cyberpunk/",
-   "checked": "2026-12-22"
+   "checked": "2026-12-23"
   },
   {
    "name": "PlayDreamz – přehled odhalení",
    "url": "https://playdreamz.com/cyberpunk-tcg-edgerunners-burn-bright/",
-   "checked": "2026-12-22"
+   "checked": "2026-12-23"
   },
   {
    "name": "Phoenix TCG – Burn Bright",
    "url": "https://phoenixtcg.eu/blogs/news/cyberpunk-tcg-edgerunners-burn-bright",
-   "checked": "2026-12-22"
+   "checked": "2026-12-23"
   },
   {
    "name": "TCGplayer – presale BUR",
    "url": "https://www.tcgplayer.com/product/739096/cyberpunk-tcg-edgerunners-burn-bright-rebecca-guns-and-giggles",
-   "checked": "2026-12-22"
+   "checked": "2026-12-23"
+  },
+  {
+   "name": "Miniature Market – Pre-Release Kit",
+   "url": "https://www.miniaturemarket.com/Cyberpunk-TCG-Edgerunners-Burn-Bright-Pre-Release-Kit-Preorder/WCOCPBBPK",
+   "checked": "2026-12-23"
   }
  ],
  "cards": [
@@ -461,9 +466,36 @@
     "name": "PlayDreamz",
     "url": "https://playdreamz.com/cyberpunk-tcg-edgerunners-burn-bright/"
    }
+  },
+  {
+   "number": null,
+   "type": null,
+   "color": null,
+   "rarity": null,
+   "cost": null,
+   "power": null,
+   "ram": null,
+   "tags": [],
+   "text": null,
+   "artist": "TOPDOG Entertainment",
+   "image": null,
+   "firstSeen": "2026-12-01",
+   "note": "Zatím jen art z oficiálního X (citát o přetížení kyberwaru); statistiky a text karty nejsou známé.",
+   "id": "david-martinez-burning-bright",
+   "name": "David Martinez: Burning Bright",
+   "status": "art",
+   "addedOn": "2026-12-23",
+   "source": {
+    "name": "Cyberpunk TCG (X)",
+    "url": "https://x.com/Cyberpunk_TCG/status/2127812595331531110"
+   }
   }
  ],
  "changelog": [
+  {
+   "date": "2026-12-23",
+   "text": "Nový art: David Martinez: Burning Bright (TOPDOG Entertainment, oficiální X). Doplněn obsah Pre-Release Kitu (6 boosterů, Legend Pack se 3 legendami, promo karta, kostky)."
+  },
   {
    "date": "2026-12-20",
    "text": "Spoiler Watcher spuštěn: 7 karet s plným textem (Rebecca: Guns and Giggles, Zhuo, Gloria Martinez: On the Clock, Wired Reaver, Dorio, Lucyna: Arasaka Prodigy, Guts) a 10 artů bez textu."
