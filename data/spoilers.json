@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-23",
+ "updated": "2026-12-24",
  "set": {
   "name": "Edgerunners: Burn Bright",
   "code": "BUR",
@@ -25,37 +25,37 @@
   {
    "name": "Oficiální blog",
    "url": "https://cyberpunktcg.com/blog",
-   "checked": "2026-12-23"
+   "checked": "2026-12-24"
   },
   {
    "name": "choom.gg – databáze karet (BUR-xxx)",
    "url": "https://choom.gg/cards",
-   "checked": "2026-12-23"
+   "checked": "2026-12-24"
   },
   {
    "name": "ExBurst – nově přidané karty",
    "url": "https://exburst.dev/cyberpunk/",
-   "checked": "2026-12-23"
+   "checked": "2026-12-24"
   },
   {
    "name": "PlayDreamz – přehled odhalení",
    "url": "https://playdreamz.com/cyberpunk-tcg-edgerunners-burn-bright/",
-   "checked": "2026-12-23"
+   "checked": "2026-12-24"
   },
   {
    "name": "Phoenix TCG – Burn Bright",
    "url": "https://phoenixtcg.eu/blogs/news/cyberpunk-tcg-edgerunners-burn-bright",
-   "checked": "2026-12-23"
+   "checked": "2026-12-24"
   },
   {
    "name": "TCGplayer – presale BUR",
    "url": "https://www.tcgplayer.com/product/739096/cyberpunk-tcg-edgerunners-burn-bright-rebecca-guns-and-giggles",
-   "checked": "2026-12-23"
+   "checked": "2026-12-24"
   },
   {
    "name": "Miniature Market – Pre-Release Kit",
    "url": "https://www.miniaturemarket.com/Cyberpunk-TCG-Edgerunners-Burn-Bright-Pre-Release-Kit-Preorder/WCOCPBBPK",
-   "checked": "2026-12-23"
+   "checked": "2026-12-24"
   }
  ],
  "cards": [
