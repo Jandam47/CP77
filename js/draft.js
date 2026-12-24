@@ -171,7 +171,7 @@
     } else if (inPlay) body = `<div class="note">Hráči si právě vybírají legendy (výběr ${d.step} ze 2). V tomhle draftu nehraješ.</div>`;
     else if (d.status === "ready") body = `<div class="note">Draft legend je hotový, hraje se.</div>`;
     else if (d.status === "cancelled") body = `<div class="note">Draft byl zrušený.</div>`;
-    else body = `${cur.ms.length ? champHTML(cur) : `<div class="note">Draft skončil.</div>`}${tableHTML(cur)}${roundsHTML(cur, true)}`;
+    else body = `${cur.ms.length ? champHTML(cur) : `<div class="note">Draft skončil.</div>`}${tableHTML(cur)}<div id="drClaim"></div>${roundsHTML(cur, true)}`;
     const admin = st.can && !["ended", "cancelled"].includes(d.status) ? `${playing(d) ? "" : "<h2>Organizátor</h2>"}<div class="refresh">
         ${d.status === "reg" ? `<button class="btn" type="button" id="orStart" ${players.length < 2 ? "disabled" : ""}>▶ Spustit draft (${nHr(players.length)})</button>` : ""}
         ${d.status === "ready" ? orgHTML(cur) : ""}
@@ -285,6 +285,7 @@
     org("orCut", "draft_cut", () => ({ p_size: +$("orCutN").value }), "Spustit top cut? Výsledky Swissu už pak nepůjdou měnit.");
     org("orClock", "draft_restart_clock", null, "Pustit čas kola znovu od 50:00?");
     org("orUndo", "draft_undo_round", null, "Zrušit losování tohoto kola?");
+    if (d.status === "ended") claimBox();
     if ($("orCancel")) $("orCancel").onclick = async e => { if (confirm("Opravdu zrušit celý draft? Nejde to vrátit.") && await run(e.target, "draft_finish", { d: d.id, p_cancel: true }, "orErr")) location.hash = "#/turnaje"; };
     if ($("orAdd")) {
       const fill = () => { const dl = $("orNicks"), inn = new Set(cur.players.map(p => p.user_id)); if (dl) dl.innerHTML = profs.filter(p => !inn.has(p.user_id)).map(p => `<option value="${X.esc(p.nick)}">`).join(""); };
@@ -395,6 +396,46 @@
   addEventListener("hashchange", () => { if (!location.hash.startsWith("#/draft/")) stop(); if (document.querySelector(".drinv")) invite(); });
   document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "visible" || !X) return; const m = location.hash.match(/^#\/draft\/(\d+)/); if (m) refresh(+m[1]); invite(); });
 
+  // ---------------------------------------------------------------- zpětné přiřazení hosta k účtu
+  async function claimBox(msg = "") {
+    const box = document.getElementById("drClaim"); if (!box || !cur || !cur.ms.length) return;
+    const { d, players } = cur, free = players.filter(p => !p.user_id), e = X.esc;
+    if (!uid()) { box.innerHTML = free.length ? `<h2>Hrál jsi tady?</h2><div class="note">Přihlas se na CP77 a můžeš si body z tohohle draftu nechat připsat k účtu. <a href="#/profil" style="color:var(--c)">Přihlásit ▸</a></div>` : ""; return; }
+    if (players.some(p => p.user_id === uid()) || !X.me()) { box.innerHTML = ""; return; }
+    const { data } = await X.sb.from("draft_claims").select("id,player_id,status").eq("draft_id", d.id).eq("user_id", uid()).order("id", { ascending: false }).limit(1);
+    if (!box.isConnected || cur?.d.id !== d.id) return;
+    const last = data?.[0], nm = id => e(players.find(p => p.id === id)?.name || "?");
+    if (last?.status === "pending") {
+      box.innerHTML = `<h2>Hrál jsi tady?</h2><div class="note">Žádost o přiřazení jména <b style="color:var(--y)">${nm(last.player_id)}</b> čeká na schválení adminem.</div><button class="btn ghost small" type="button" id="clX">Zrušit žádost</button>`;
+      document.getElementById("clX").onclick = async () => { await X.sb.rpc("draft_claim_cancel", { p_claim: last.id }); claimBox(); }; return;
+    }
+    if (!free.length) { box.innerHTML = ""; return; }
+    box.innerHTML = `<h2>Hrál jsi tady?</h2>${last?.status === "rejected" ? `<div class="note" style="border-color:var(--red)">Poslední žádost (${nm(last.player_id)}) byla zamítnuta. Zkontroluj, že vybíráš svoje jméno.</div>` : ""}
+      <p class="sub">Vyber jméno, pod kterým jsi hrál. Po schválení se ti body připíšou do žebříčku draftu.</p>
+      <form class="nickform" id="clF"><label for="clS">Hrál jsem jako</label><div class="nickrow"><select id="clS" class="clsel" required><option value="">vyber jméno</option>${free.map(p => `<option value="${p.id}">${e(p.name)}</option>`).join("")}</select><button class="btn" type="submit">Odeslat</button></div><small class="err">${e(msg)}</small></form>`;
+    document.getElementById("clF").onsubmit = async ev => { ev.preventDefault(); const v = +document.getElementById("clS").value; if (!v) return; ev.target.querySelector("button").disabled = true;
+      const { error } = await X.sb.rpc("draft_claim", { p_player: v }); claimBox(error ? errTxt(error) : ""); };
+  }
+  // Nastavení → Admin: žádosti o hráče z draftu
+  async function adminClaims(box, err = "") {
+    const { data, error } = await X.sb.from("draft_claims").select("id,user_id,status,created_at,draft_players(name),drafts(id,name,starts_at,created_at)").in("status", ["pending", "approved"]).order("id", { ascending: false }).limit(200);
+    if (!box?.isConnected) return;
+    if (error) { box.innerHTML = `<div class="note">Žádosti z draftů se nepodařilo načíst.</div>`; return; }
+    const ids = [...new Set(data.map(c => c.user_id))], nick = {}, e = X.esc;
+    if (ids.length) for (const p of (await X.sb.from("profiles").select("user_id,nick").in("user_id", ids)).data || []) nick[p.user_id] = p.nick;
+    const pend = data.filter(c => c.status === "pending").reverse(), ok = data.filter(c => c.status === "approved");
+    const dr = c => `<a href="#/draft/${c.drafts.id}" style="color:var(--c)">${e(c.drafts.name)}</a> ${new Date(c.drafts.starts_at || c.drafts.created_at).toLocaleDateString("cs-CZ")}`;
+    box.innerHTML = `${pend.length ? pend.map(c => `<div class="card claim"><div class="row"><div class="t">${e(c.draft_players.name)}</div><div class="meta">${new Date(c.created_at).toLocaleDateString("cs-CZ")}</div></div>
+        <div class="meta"><span>CP77: <b>${e(nick[c.user_id] || "?")}</b></span><span>${dr(c)}</span></div>
+        <div class="claim-btns"><button class="btn" type="button" data-c="${c.id}" data-ok="1">Schválit</button><button class="btn ghost" type="button" data-c="${c.id}" data-ok="0">Zamítnout</button></div></div>`).join("") : `<div class="empty" style="padding:16px">Žádné čekající žádosti.</div>`}
+      <small class="err">${e(err)}</small>
+      ${ok.length ? `<details class="mnote"><summary>Schválené (${ok.length})</summary>${ok.map(c => `<div class="news">${e(c.draft_players.name)} → <b>${e(nick[c.user_id] || "?")}</b> · ${dr(c)} <button class="btn ghost small" type="button" data-c="${c.id}" data-ok="0" data-sure="1">Zrušit</button></div>`).join("")}</details>` : ""}`;
+    box.querySelectorAll("[data-c]").forEach(b => b.onclick = async () => {
+      if (b.dataset.sure && !confirm("Zrušit přiřazení? Hráč o body z tohohle draftu přijde.")) return;
+      b.disabled = true; const { error } = await X.sb.rpc("draft_claim_decide", { p_claim: +b.dataset.c, p_ok: b.dataset.ok === "1" }); bdAt = 0; adminClaims(box, error ? errTxt(error) : "");
+    });
+  }
+
   // ---------------------------------------------------------------- žebříček draftu (ukončené drafty, hráči s účtem)
   let bd = null, bdAt = 0;
   async function board() {
@@ -435,5 +476,5 @@
     const { data: st } = await X.sb.rpc("draft_state", { d: data[0].draft_id, p_code: null });
     return st?.me ? { legends: st.me.legends, name: st.me.name, draft: data[0].draft_id } : null;
   }
-  window.CP77Draft = { mine, board, boardRows, init(ctx) { X = ctx; }, start() { listen(); invite(); }, invite, view, openTV, closeTV, fillList, fab };
+  window.CP77Draft = { mine, board, boardRows, adminClaims, init(ctx) { X = ctx; }, start() { listen(); invite(); }, invite, view, openTV, closeTV, fillList, fab };
 })();

@@ -1960,8 +1960,8 @@
     document.getElementById("logout").onclick = logout;
   }
   async function pendingCount() {
-    const { count } = await sb.from("player_claims").select("id", { count: "exact", head: true }).eq("status", "pending");
-    return count || 0;
+    const n = await Promise.all(["player_claims", "draft_claims"].map(t => sb.from(t).select("id", { count: "exact", head: true }).eq("status", "pending")));
+    return n.reduce((s, r) => s + (r.count || 0), 0);
   }
   async function reloadData() { await load(); }
 
@@ -2077,7 +2077,7 @@
       <h2>Push notifikace</h2><div id="pushBox"><div class="loading">Načítám…</div></div>
       <button class="btn ghost" type="button" id="nDemo">▶ Vyzkoušet upozornění</button>
       <p class="sub" style="font-size:13px;margin-top:6px">Ukáže testovací kartu NEW JOB, vyhlášení času 10 / 5 / 1 min a výsledek (asi 35 s). Nic se neukládá.</p>
-      ${me.role === "admin" ? `<h2>Admin: organizátoři</h2><div id="roleBox"><div class="loading">Načítám…</div></div><h2>Admin: žádosti o párování</h2><div id="adminBox"><div class="loading">Načítám…</div></div>` : ""}
+      ${me.role === "admin" ? `<h2>Admin: organizátoři</h2><div id="roleBox"><div class="loading">Načítám…</div></div><h2>Admin: body z draftů</h2><div id="drClaims"><div class="loading">Načítám…</div></div><h2>Admin: žádosti o párování</h2><div id="adminBox"><div class="loading">Načítám…</div></div>` : ""}
       <h2>Účet</h2><button class="btn ghost" id="logout">Odhlásit</button>
       <h2>Aplikace</h2>
       <button class="btn ghost" type="button" id="appUpd">⟳ Aktualizovat verzi</button>
@@ -2096,7 +2096,7 @@
     }).catch(() => {});
     document.getElementById("logout").onclick = async () => { await logout(); location.hash = "#/profil"; };
     renderClaimBox();
-    if (me.role === "admin") { renderAdminBox(); renderRoleBox(); }
+    if (me.role === "admin") { renderAdminBox(); renderRoleBox(); window.CP77Draft?.adminClaims(document.getElementById("drClaims")); }
   }
 
   // role organizátora: smí zakládat drafty a používat „Proběhla změna“

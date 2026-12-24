@@ -1560,3 +1560,5 @@ button.drm { cursor: pointer; }
 .lg-info.in .dk-pad { grid-template-columns: repeat(6, 1fr); max-width: 330px; } .lg-info.in .dk-pad button { min-height: 38px; }
 .lg-info.in .dk-code i { width: 34px; height: 38px; font-size: 24px; } .lg-info.in .dk-s { margin: 2px 0; }
 .lg-det-c { flex: none; width: 104px; } .lg-info.in .lg-det-c { width: 74px; }
+
+.clsel { flex: 1; min-width: 0; background: #06161a; border: 2px solid var(--c); color: var(--txt); font: inherit; font-size: 18px; font-weight: 700; padding: 8px 10px; }
