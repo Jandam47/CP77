@@ -2,7 +2,7 @@
 // Offline: soubory webu a nástrojů (Randocall, CyberDice, časomíra) se uloží při instalaci,
 // web/JS/CSS se berou přednostně ze sítě (rychlé aktualizace), obrázky a fonty z mezipaměti.
 // Data ze Supabase se neukládají – bez internetu fungují nástroje, statistiky ne.
-const V = "cp77-v4";
+const V = "cp77-v5";
 const PRE = [
   "./",
   "index.html",

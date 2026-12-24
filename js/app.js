@@ -1050,6 +1050,7 @@
         <li><b>RANDOM CALL</b> – nejdřív zaplatíš: klepneš na ready legendu nebo eddie a ta se tapne. Když zbývá jediný volný zdroj, zaplatím za tebe já. <b>Podržením</b> Random Callu otočíš legendu bez placení.
           Když jsou skryté legendy ready i spent, zeptám se, jakou chceš callnout. Pak se losuje: 3 skryté = kostka, 2 skryté = mince, 1 skrytá se odhalí rovnou. Když vylosovaná leží jinak, než jsi chtěl, přesunu ji do slotu s tím stavem.</li>`
         : `<li><b>🎲 Náhodný reveal</b> – když jsou skryté legendy ready i spent, zeptám se, jakou chceš callnout. Pak losuje kostka / mince a vylosovanou případně přesunu do slotu s požadovaným stavem.</li>`}
+        <li><b>Legendy z draftu</b> – v Ovládání zadej čtyřmístný kód a místo čísel uvidíš svoje legendy. Při resetu se znovu zamíchají. Klepnutím na jméno pod kartou zjistíš, co umí.</li>
         <li><b>((•)) Ovládání</b> – Zpět, Reset, Ověřitelný hod, Záznamy hodů a přepnutí Pro / Simple.</li>
         <li><b>👥 2 hráči</b> – rozdělí obrazovku pro dva, horní půlka je otočená k soupeři.</li>
       </ul>
@@ -1269,7 +1270,14 @@
     const solo = host === document.body;
     let want = null; // požadovaný stav vylosované legendy: false = ready, true = spent, null = je to jedno
     let undos = [], mode = "idle", picked = null, target = null, rolling = null, busy = false, paid = false, lpFired = false, autoPay = null, dragDone = false;
-    const save = () => { store.set(key, L); store.set(key + "Ed", E); };
+    // legendy z draftu: K = { ids: [3 čísla karet], name, draft }. Legenda s číslem n je ids[n-1]; pořadí se při každé nové hře
+    // zamíchá, takže číslo na rubu neprozradí, kdo pod ním je.
+    const LG = window.CP77Legends;
+    const okDeck = k => LG && k && Array.isArray(k.ids) && k.ids.length === 3 && k.ids.every(id => LG.get(id)) ? k : null;
+    let K = okDeck(store.get(key + "Deck", null));
+    const who = l => K && l.shown ? LG.get(K.ids[l.n - 1]) : null; // jen odhalená – skrytou nikdy neukážeme
+    const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    const save = () => { store.set(key, L); store.set(key + "Ed", E); store.set(key + "Deck", K); };
     // statistika callů: kolikrát padla která legenda a čím se losovalo
     const statKey = key + "Stats";
     const stat = () => { const x = store.get(statKey, null); return x && x.n ? x : { n: {}, how: { dice: 0, coin: 0, one: 0 }, total: 0, since: Date.now() }; };
@@ -1277,7 +1285,7 @@
     const rnd = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
     const st = l => l.spent ? "SPENT" : "READY";
     const hidden = () => L.map((l, i) => i).filter(i => !L[i].shown);
-    const snap = () => { undos.push(JSON.stringify({ L, E })); if (undos.length > 20) undos.shift(); };
+    const snap = () => { undos.push(JSON.stringify({ L, E, K })); if (undos.length > 20) undos.shift(); };
     const flowSnap = () => { if (!paid) snap(); }; // po zaplacení zůstane Zpět na stavu před placením
 
     // animace (Web Animations): přesun karty mezi sloty, otočení na bok (spent) a otočení lícem (reveal)
@@ -1324,11 +1332,12 @@
       if (solo) root.classList.toggle("compact", innerHeight < 800); // nízká obrazovka → kompaktní prvky jako ve 2 hráčích
       const rows = root.querySelectorAll(":scope > .lg-row");
       rows.forEach(r => { r.style.maxWidth = ""; });
+      if (solo && sc.scrollHeight - sc.clientHeight > 2) root.classList.add("compact"); // nejdřív kompaktní prvky, až pak menší karty
       for (let k = 0; k < 3; k++) { // pár kroků – zúžení karet občas změní i zalomení ostatních řádků
         const over = sc.scrollHeight - sc.clientHeight;
         if (over <= 2 || !rows[0]) break;
-        const w = Math.max(150, rows[0].offsetWidth - over * 3.2 - 6);
-        if (w >= rows[0].offsetWidth) break;
+        const was = rows[0].offsetWidth, w = Math.max(150, was - over * 3.2 - 6);
+        if (w >= was) break;
         rows.forEach(r => { r.style.maxWidth = w + "px"; r.style.marginInline = "auto"; });
       }
     }
@@ -1347,6 +1356,7 @@
                 <span class="lf-frame"></span><span class="lf-holo"></span>
                 <span class="lf-top"><em>LEGEND</em><u>0${l.n}</u></span>
                 <span class="lf-num" data-n="${l.n}">${l.n}</span>
+                ${who(l) ? `<span class="lf-card">${LG.face(who(l).id)}</span><span class="lf-n2">${l.n}</span>` : ""}
                 <span class="lf-stamp">REVEALED</span>
                 <span class="lf-bot"><s></s>NIGHT CITY<s></s></span>
               </span>
@@ -1355,7 +1365,7 @@
           </button></div>
         </div>`).join("")}</div>
         <div class="lg-row lg-meta">${L.map((l, i) => `<div>
-          <span class="lg-slotno">SLOT ${i + 1}</span>
+          ${who(l) ? `<button class="lg-slotno lg-nm" type="button" data-det="${who(l).id}" aria-label="Co umí ${esc(who(l).name)}">${esc(who(l).name)} <i>ⓘ</i></button>` : `<span class="lg-slotno">SLOT ${i + 1}</span>`}
           <span class="lg-st ${l.spent ? "s" : "r"}">${st(l)}</span>
           <button class="lg-eye${l.shown ? " on" : ""}" type="button" data-eye="${i}">${l.shown ? "👁 Odhalená" : "▣ Skrytá"}</button></div>`).join("")}</div>
         ${pro() ? `<div class="lg-act">
@@ -1398,8 +1408,8 @@
       if (mode === "ask") return "";
       if (rolling !== null) return "Losuju…";
       if (note) { const n = note; note = ""; return n; }
-      if (picked !== null) return `Odhalena legenda <b>${L[picked].n}</b> ve slotu <b>${picked + 1}</b> (${st(L[picked])}).`;
-      return H.length ? "" : "Všechny legendy jsou odhalené.";
+      if (picked !== null) return `Odhalena legenda <b>${who(L[picked]) ? esc(who(L[picked]).name) : L[picked].n}</b> ve slotu <b>${picked + 1}</b> (${st(L[picked])}).`;
+      return K && H.length ? `Draft: <b>${esc(K.name || "moje legendy")}</b>` : H.length ? "" : "Všechny legendy jsou odhalené.";
     }
 
     async function roll() {
@@ -1533,6 +1543,7 @@
         !solo && { label: "Go Solo", short: "Go Solo", icon: "players", color: "#FCE80A", run: () => mark("solo") },
         !solo && { label: "Flatlined (K.I.A.)", short: "Flatlined", icon: "exit", color: "#FF2E57", run: () => mark("kia") },
         { label: undos.length ? `Zpět (${undos.length})` : "Zpět", short: undos.length ? `Zpět ${undos.length}` : "Zpět", icon: "undo", color: "#00E5FF", run: () => doUndo() },
+        LG && sb && { label: K ? `Draft: ${K.name || "legendy"}` : "Legendy z draftu", short: K ? "Draft ✓" : "Z draftu", icon: "players", color: "#FCE80A", run: () => deckDialog() },
         { label: "Reset – nová hra", short: "Reset", icon: "restart", color: "#FF2E57", run: () => doReset() },
         fair && { label: CP77Fair.on() ? "Ověřitelný hod: ZAP" : "Ověřitelný hod: VYP", short: CP77Fair.on() ? "Ověř. ZAP" : "Ověř. VYP", icon: "tier", color: "#30a46c", run: () => { CP77Fair.set(!CP77Fair.on()); draw(); } },
         fair && { label: "Záznamy hodů", short: "Záznamy", icon: "clock", color: "#f59e0b", run: () => CP77Fair.openLog() },
@@ -1564,6 +1575,56 @@
       };
       host.append(pm);
     }
+    // načtení legend z draftu: čtyřmístný kód (vlastní číselník – funguje i v otočené půlce) nebo přihlášený účet
+    function setDeck(k) {
+      snap(); K = { ids: shuffle(k.ids), name: k.name, draft: k.draft }; L = fresh(); E = []; picked = target = null; paid = false; mode = "idle"; save();
+      note = `Načteno: <b>${esc(k.name)}</b>. Legendy jsou zamíchané a skryté.`; draw(); window.CP77Sfx?.play("ok"); navigator.vibrate?.([20, 40, 20]);
+    }
+    function deckDialog() {
+      if (busy) return;
+      const ov = document.createElement("div"); let code = "", wait = false;
+      ov.className = "lg-info lg-deck" + (solo ? "" : " in");
+      ov.innerHTML = `<div class="lg-info-in"><div class="lg-info-tx"><b class="lg-info-t">Legendy z draftu</b>
+        <p class="dk-s">${K ? `Teď hraješ s legendami: <b>${esc(K.name || "?")}</b>.` : "Zadej čtyřmístný kód, který vidíš ve svém draftu."}</p>
+        <div class="dk-code" aria-live="polite"></div>
+        <div class="dk-pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, "←", 0].map(n => `<button type="button" data-k="${n}">${n}</button>`).join("")}</div>
+        <p class="dk-e err" role="alert"></p>
+        <div class="fr-b">${session ? `<button class="btn ghost" type="button" data-mine>Moje z účtu</button>` : ""}${K ? `<button class="btn ghost" type="button" data-off>Hrát bez nich</button>` : ""}<button class="btn" type="button" data-x>Zavřít</button></div></div></div>`;
+      const show = () => { ov.querySelector(".dk-code").innerHTML = [0, 1, 2, 3].map(i => `<i class="${i === code.length ? "on" : ""}">${code[i] ?? ""}</i>`).join(""); };
+      const say = t => { ov.querySelector(".dk-e").textContent = t; };
+      const take = d => {
+        if (!d) return say("Tenhle kód neplatí. Zkontroluj ho v draftu.");
+        if (!okDeck({ ids: d.legends })) return say("Draft legend ještě neskončil, zkus to po výběru.");
+        ov.remove(); setDeck({ ids: d.legends, name: d.name, draft: d.draft });
+      };
+      const ask = async fn => { if (wait) return; wait = true; say("Načítám…"); try { const d = await fn(); if (ov.isConnected) take(d); } catch { say("Nepovedlo se načíst, zkontroluj internet."); } wait = false; code = ""; if (ov.isConnected) show(); };
+      ov.onclick = e => {
+        e.stopPropagation(); const b = e.target.closest("button");
+        if (e.target === ov || b?.matches("[data-x]")) return ov.remove();
+        if (!b || wait) return;
+        if (b.matches("[data-off]")) { snap(); K = null; save(); ov.remove(); note = "Hraješ zase jen s čísly."; return draw(); }
+        if (b.matches("[data-mine]")) return ask(async () => { const d = await window.CP77Draft?.mine(); if (!d) throw 0; return d; }).then(() => { if (ov.isConnected && /internet/.test(ov.querySelector(".dk-e").textContent)) say("V žádném hraném draftu tě pod tímhle účtem nevidím."); });
+        const k = b.dataset.k; if (k == null) return;
+        say(""); window.CP77Sfx?.play("tap");
+        code = k === "←" ? code.slice(0, -1) : (code + k).slice(0, 4); show();
+        if (code.length === 4) ask(async () => { const { data, error } = await sb.rpc("draft_code", { p_code: code }); if (error) throw error; return data; });
+      };
+      show(); host.append(ov); addEventListener("hashchange", () => ov.remove(), { once: true });
+    }
+    function legendDetail(id) {
+      const l = LG.get(id), ov = document.createElement("div");
+      ov.className = "lg-info" + (solo ? "" : " in");
+      ov.innerHTML = `<div class="lg-info-in lg-det"><div class="lg-det-c">${LG.face(id, true)}</div><div class="lg-info-tx"><b class="lg-info-t">${esc(l.name)}</b><p>${esc(l.sub)}</p>
+        <div class="mbadges"><span class="mb">${l.colorName}</span>${l.solo != null ? `<span class="mb">GO SOLO <b>${l.solo}</b></span><span class="mb">PWR <b>${l.pwr}</b></span>` : ""}<span class="mb">${esc(l.tags)}</span></div>
+        <p>${esc(l.text).replace(/\n/g, "<br>")}</p><button class="btn" type="button" data-x>Zavřít</button></div></div>`;
+      ov.onclick = e => { e.stopPropagation(); if (e.target === ov || e.target.closest("[data-x]")) ov.remove(); };
+      host.append(ov); addEventListener("hashchange", () => ov.remove(), { once: true });
+    }
+    // organizátor draft ukončil → legendy přestávají platit
+    if (K?.draft && sb) sb.from("drafts").select("status").eq("id", K.draft).maybeSingle().then(({ data }) => {
+      if (!root.isConnected || !data || !["ended", "cancelled"].includes(data.status) || busy || mode !== "idle") return;
+      K = null; undos = []; save(); note = "Draft skončil, jeho legendy už neplatí."; draw();
+    }, () => {});
     function showStats() {
       const x = stat(), ns = Object.keys(x.n).map(Number).sort((a, b) => a - b), max = Math.max(1, ...ns.map(k => x.n[k]));
       const pct = v => x.total ? Math.round(v / x.total * 100) : 0;
@@ -1586,7 +1647,7 @@
     }
     function doUndo() {
       if (!undos.length || busy) { note = "Není co vrátit."; return draw(); }
-      ({ L, E } = JSON.parse(undos.pop())); picked = target = null; paid = false; mode = "idle"; save();
+      ({ L, E, K } = JSON.parse(undos.pop())); picked = target = null; paid = false; mode = "idle"; save();
       note = undos.length ? `Vráceno. Zbývá ${undos.length} ${undos.length === 1 ? "krok" : undos.length < 5 ? "kroky" : "kroků"} zpět.` : "Vráceno.";
       draw(); window.CP77Sfx?.play("swish");
     }
@@ -1597,7 +1658,7 @@
       snap(); rl.forEach(i => { L[i].spent = false; }); re.forEach(i => { E[i].spent = false; }); picked = target = null; save();
       draw({ rot: rl }); re.forEach(i => edRot(i, false)); navigator.vibrate?.([15, 30, 15]); window.CP77Sfx?.play("swish");
     }
-    function doReset() { if (busy) return; snap(); L = fresh(); E = []; picked = target = null; paid = false; mode = "idle"; save(); draw(); }
+    function doReset() { if (busy) return; snap(); L = fresh(); E = []; if (K) K = { ...K, ids: shuffle(K.ids) }; picked = target = null; paid = false; mode = "idle"; save(); draw(); }
 
     root.addEventListener("pointerdown", e => {
       const rb = e.target.closest(".rb, .callbar"); if (!rb || rb.disabled) return;
@@ -1687,6 +1748,7 @@
       if (busy || mode === "ask" || mode === "choose") return;
       const c = e.target.closest("[data-card]"), eye = e.target.closest("[data-eye]"), ed = e.target.closest("[data-ed]");
       const act = e.target.closest("[data-act]")?.dataset.act;
+      const det = e.target.closest("[data-det]"); if (det && mode === "idle") return legendDetail(det.dataset.det);
       if (act === "lgCancel") { mode = "idle"; target = null; draw(); return; }
       if (mode === "solo" || mode === "kia") {
         if (!c) return;
@@ -2468,7 +2530,16 @@
     $view.scrollTop = 0;
   }
 
-  window.CP77Draft?.init({ sb, $view, esc, store, notFound, isOrg, TV_SVG, drawQR, session: () => session, me: () => me,
+  window.CP77Draft?.init({ sb, $view, esc, store, notFound, isOrg, TV_SVG, drawQR,
+    // z draftu rovnou do Randocallu; když už tam tyhle legendy jsou, rozehraná hra zůstane
+    toRandocall: d => {
+      const now = store.get("legendsDeck", null);
+      if (!(now?.draft === d.draft && now.name === d.name)) {
+        const ids = d.legends.slice(); for (let i = 2; i > 0; i--) { const a = new Uint32Array(1); crypto.getRandomValues(a); const j = a[0] % (i + 1); [ids[i], ids[j]] = [ids[j], ids[i]]; }
+        store.set("legendsDeck", { ids, name: d.name, draft: d.draft }); store.set("legends", null); store.set("legendsEd", []);
+      }
+      location.hash = "#/tools/legendy";
+    }, session: () => session, me: () => me,
     venues: () => D.venues, venue: id => M.venue[id]?.name || "Jinde" });
 
   (async () => {

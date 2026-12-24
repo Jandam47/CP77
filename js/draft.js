@@ -165,7 +165,8 @@
       body = playHTML(cur);
     } else if (me && d.status === "ready") {
       body = `<h2>Moje legendy</h2>${mineRow(me.legends)}<div id="drShow"></div>
-        <div class="drcode"><span>Tvůj kód</span><b>${e(me.code)}</b><small>Tímhle kódem otevřeš svoje legendy i na jiném telefonu. Platí do konce turnaje.</small></div>
+        ${randoBtn}
+        <div class="drcode"><span>Tvůj kód</span><b>${e(me.code)}</b><small>Hrajete dva na jednom telefonu? Zadej kód v Randocallu: Ovládání → Legendy z draftu. Platí do konce turnaje.</small></div>
         <div class="note">Teď otevřete boostery a postavte si decky. S těmihle třemi legendami hraješ celý turnaj.</div>`;
     } else if (inPlay) body = `<div class="note">Hráči si právě vybírají legendy (výběr ${d.step} ze 2). V tomhle draftu nehraješ.</div>`;
     else if (d.status === "ready") body = `<div class="note">Draft legend je hotový, hraje se.</div>`;
@@ -187,6 +188,7 @@
     bind(); tick();
   }
 
+  const randoBtn = `<div class="refresh"><button class="btn" type="button" id="drRando">▶ Převést legendy do Randocallu</button></div>`;
   function regHTML(d, players, st, mine) {
     const e = X.esc, guests = st.guests || {}, code = !mine && st.me?.code;
     const act = mine ? `<div class="note">Jsi přihlášený ✓ Až organizátor draft spustí, přijde ti výzva na telefon. Zapni si push v <a href="#/nastaveni" style="color:var(--c)">Nastavení</a>.</div><div class="refresh"><button class="btn ghost" type="button" data-rm="${mine.id}">Odhlásit se</button></div>`
@@ -239,7 +241,7 @@
       ${ms.map(m => matchHTML(c, m, st.can)).join("")}<small class="err" id="drErr"></small>
       ${st.can ? `<h2>Organizátor</h2><div class="refresh">${orgHTML(c)}</div><small class="err" id="orErr"></small>` : ""}
       ${tableHTML(c)}${roundsHTML(c)}
-      ${me ? `<h2>Moje legendy</h2>${mineRow(me.legends)}<div id="drShow"></div><p class="sub">Tvůj kód: <b style="color:var(--y)">${X.esc(me.code)}</b></p>` : ""}`;
+      ${me ? `<h2>Moje legendy</h2>${mineRow(me.legends)}<div id="drShow"></div>${randoBtn}<p class="sub">Kód do Randocallu: <b style="color:var(--y)">${X.esc(me.code)}</b></p>` : ""}`;
   }
   function orgHTML(c) {
     const { d } = c, act = c.players.filter(p => !p.dropped).length, ms = curMs(c), open = ms.some(m => !m.done), dis = open ? "disabled" : "";
@@ -276,6 +278,7 @@
     q("[data-res]").forEach(b => b.onclick = () => { const id = S.edit, [a, z] = b.dataset.res === "x" ? [null, null] : b.dataset.res.split(":").map(Number); S.edit = null; window.CP77Sfx?.play("tap"); run(b, "draft_result", { d: d.id, p_match: id, p_w1: a, p_w2: z }); });
     q("details[data-k]").forEach(x => x.ontoggle = () => { (S.open ||= new Set())[x.open ? "add" : "delete"](x.dataset.k); });
     q("[data-drop]").forEach(b => b.onclick = () => { const to = b.dataset.to === "true"; if (!to || confirm("Hráč odstoupil? Od dalšího kola se nebude losovat. Rozehraný zápas mu zapiš jako prohru 0:2.")) run(b, "draft_drop", { d: d.id, p_player: +b.dataset.drop, p_dropped: to }); });
+    if ($("drRando")) $("drRando").onclick = () => X.toRandocall({ legends: cur.st.me.legends, name: cur.st.me.name, draft: d.id });
     const org = (id, fn, args, ask) => { if ($(id)) $(id).onclick = e => { if (!ask || confirm(ask)) run(e.target, fn, { d: d.id, ...args?.() }, "orErr"); }; };
     org("orSwiss", "draft_swiss_start", () => ({ p_rounds: +$("orRounds").value }));
     org("orNext", "draft_next_round"); org("orAddR", "draft_next_round", () => ({ p_add: true }));
@@ -391,5 +394,13 @@
   addEventListener("hashchange", () => { if (!location.hash.startsWith("#/draft/")) stop(); if (document.querySelector(".drinv")) invite(); });
   document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "visible" || !X) return; const m = location.hash.match(/^#\/draft\/(\d+)/); if (m) refresh(+m[1]); invite(); });
 
-  window.CP77Draft = { init(ctx) { X = ctx; }, start() { listen(); invite(); }, invite, view, openTV, closeTV, fillList, fab };
+  // moje legendy z právě hraného draftu (pro Randocall)
+  async function mine() {
+    if (!X?.sb || !uid()) return null;
+    const { data, error } = await X.sb.from("draft_players").select("id, draft_id, drafts!inner(id,name,status)").eq("user_id", uid()).in("drafts.status", ["ready", "swiss", "cut"]).order("id", { ascending: false }).limit(1);
+    if (error || !data?.length) return null;
+    const { data: st } = await X.sb.rpc("draft_state", { d: data[0].draft_id, p_code: null });
+    return st?.me ? { legends: st.me.legends, name: st.me.name, draft: data[0].draft_id } : null;
+  }
+  window.CP77Draft = { mine, init(ctx) { X = ctx; }, start() { listen(); invite(); }, invite, view, openTV, closeTV, fillList, fab };
 })();

@@ -1391,7 +1391,7 @@ html.lg2-open .shell { visibility: hidden; }
   .lg2 .lg.compact { max-width: 520px; }
 }
 /* nízká obrazovka (malý telefon, telefon na šířku, notebook): menší hlavička Randocallu */
-@media (max-height: 799px) {
+@media (max-height:869px) {
   .lg-head .rb.rb-rall, .lg-head .rb.rb-solo, .lg-head .rb.rb-kia { width: 46px; height: 46px; }
   .lg-head .rb .rb-t { font-size: 15px; }
   .lg-hreset { height: 26px; }
@@ -1539,3 +1539,24 @@ button.drm { cursor: pointer; }
 .drcode b.nm { font-size: 32px; letter-spacing: 0; margin: 0; overflow-wrap: anywhere; }
 .drtab .off { opacity: .5; } .btn[disabled] { opacity: .4; }
 .tv-names > .ok { border-color: var(--c); color: var(--c); } .tv-ended.solo { grid-template-columns: minmax(0, 1fr); }
+
+/* ---------- Randocall: legendy z draftu ---------- */
+.lf-card { position: absolute; inset: 0; z-index: 2; }
+.lf-card .lgc { width: 100%; height: 100%; aspect-ratio: auto; border-radius: inherit; }
+.lf-n2 { position: absolute; z-index: 4; right: 5%; top: 4%; min-width: 1.5em; padding: 1px 3px; background: rgba(5,6,7,.82); color: var(--y); font: 900 clamp(8px, 10cqi, 13px)/1.35 "Orbitron", sans-serif; text-align: center; }
+.lf-card ~ .lf-stamp { position: absolute; left: 50%; top: 30%; translate: -50% 0; margin: 0; }
+.lg-card.shown .lf-card ~ .lf-stamp { animation: lfStamp .5s cubic-bezier(.3, 1.6, .5, 1) .55s both, lfStampOut .4s 2.4s forwards; }
+@keyframes lfStampOut { to { opacity: 0; } }
+.lg-row > * { min-width: 0; }
+.lg-nm { all: unset; box-sizing: border-box; cursor: pointer; display: block; width: 100%; padding: 4px 0; color: var(--y); font-size: 12px; font-weight: 700; line-height: 1.15; text-align: center; letter-spacing: 0; text-transform: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lg-nm i { font-style: normal; color: var(--c); } .lg-nm:focus-visible { outline: 2px solid var(--c); }
+.dk-code { display: flex; justify-content: center; gap: 8px; margin: 8px 0; }
+.dk-code i { width: 44px; height: 52px; display: grid; place-items: center; border: 2px solid var(--c-dim); color: var(--y); font-style: normal; font-size: 32px; font-weight: 700; }
+.dk-code i.on { border-color: var(--y); }
+.dk-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; max-width: 250px; margin: 0 auto; }
+.dk-pad button { min-height: 44px; border: 1.5px solid var(--c); background: rgba(0,229,255,.08); color: var(--c); font: inherit; font-size: 21px; font-weight: 700; cursor: pointer; }
+.lg-deck .lg-info-tx { width: 100%; text-align: center; } .lg-deck .fr-b { justify-content: center; flex-wrap: wrap; }
+.dk-e { min-height: 20px; margin: 6px 0; color: var(--red) !important; font-size: 14px; }
+.lg-info.in .dk-pad { grid-template-columns: repeat(6, 1fr); max-width: 330px; } .lg-info.in .dk-pad button { min-height: 38px; }
+.lg-info.in .dk-code i { width: 34px; height: 38px; font-size: 24px; } .lg-info.in .dk-s { margin: 2px 0; }
+.lg-det-c { flex: none; width: 104px; } .lg-info.in .lg-det-c { width: 74px; }
