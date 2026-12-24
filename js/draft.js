@@ -28,7 +28,7 @@
     if (data) list = data;
   }
   function listHTML() {
-    const act = list.filter(d => d.status !== "ended"), old = list.filter(d => d.status === "ended").slice(0, 5);
+    const act = list.filter(d => d.status !== "ended"), old = list.filter(d => d.status === "ended");
     const card = d => `<a class="card ${d.status === "reg" ? "registration" : d.status === "ended" ? "" : "running"}" href="#/draft/${d.id}">
       <div class="row"><div class="t">${X.esc(d.name)}</div>${tag(d)}</div>
       <div class="meta"><span>${when(d)}</span><span>${X.esc(X.venue(d.venue_id))}</span><span>${nHr(d.player_count)}</span><span class="tag dr">Draft</span></div></a>`;
@@ -386,6 +386,7 @@
     if (!X.sb?.channel || ch) return;
     ch = X.sb.channel("cp77-draft").on("postgres_changes", { event: "*", schema: "public", table: "drafts" }, ev => {
       const n = ev.new || {}; if (!n.id) return;
+      if (n.status === "ended") bdAt = 0;
       if (tv?.id === n.id) tvLoad();
       if (onPage(n.id)) refresh(n.id); else if (location.hash === "#/turnaje") fillList();
       if (n.status !== "reg" && !(n.status === "drafting" && n.step > 1)) invite();
@@ -393,6 +394,38 @@
   }
   addEventListener("hashchange", () => { if (!location.hash.startsWith("#/draft/")) stop(); if (document.querySelector(".drinv")) invite(); });
   document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "visible" || !X) return; const m = location.hash.match(/^#\/draft\/(\d+)/); if (m) refresh(+m[1]); invite(); });
+
+  // ---------------------------------------------------------------- žebříček draftu (ukončené drafty, hráči s účtem)
+  let bd = null, bdAt = 0;
+  async function board() {
+    if (bd && Date.now() - bdAt < 60000) return bd;
+    const [ds, ps, ms, pr] = await Promise.all([X.fetchAll("drafts", "id"), X.fetchAll("draft_players", "id"), X.fetchAll("draft_matches", "id"), X.fetchAll("profiles", "user_id")]);
+    const drafts = ds.filter(d => d.status === "ended" && ms.some(m => m.draft_id === d.id && m.done));
+    for (const d of drafts) {
+      d.date = new Date(d.starts_at || d.created_at).toLocaleDateString("sv-SE"); // místní datum RRRR-MM-DD
+      d.ms = ms.filter(m => m.draft_id === d.id && m.done); d.ps = ps.filter(p => p.draft_id === d.id);
+    }
+    // vítěz: z finále, bez top cutu z pořadí (pomocná kritéria počítá databáze); u ukončeného draftu se už nemění
+    const win = X.store.get("draftWin", {});
+    await Promise.all(drafts.filter(d => !win[d.id]).map(async d => { const { data } = await X.sb.rpc("draft_table", { d: d.id }); const w = data?.find(r => r.rank === 1); if (w) win[d.id] = w.player_id; }));
+    X.store.set("draftWin", win);
+    drafts.forEach(d => { d.win = win[d.id]; });
+    bd = { drafts, nick: Object.fromEntries(pr.map(p => [p.user_id, p.nick])) }; bdAt = Date.now();
+    return bd;
+  }
+  function boardRows(b, ds) {
+    const rows = {};
+    for (const d of ds) {
+      const U = Object.fromEntries(d.ps.filter(p => p.user_id).map(p => [p.id, p])), seen = new Set();
+      const add = (id, a, z, bye) => { const p = U[id]; if (!p) return;
+        const r = (rows[p.user_id] ||= { uid: p.user_id, name: b.nick[p.user_id] || p.name, pts: 0, w: 0, d: 0, l: 0, gw: 0, gl: 0, ev: 0, wins: 0 });
+        if (!seen.has(id)) { seen.add(id); r.ev++; if (d.win === id) r.wins++; }
+        if (a > z) { r.pts += 3; r.w++; } else if (a === z) { r.pts++; r.d++; } else r.l++;
+        if (!bye) { r.gw += a; r.gl += z; } };
+      for (const m of d.ms) { add(m.p1, m.w1, m.w2, !m.p2); if (m.p2) add(m.p2, m.w2, m.w1); }
+    }
+    return Object.values(rows).sort((x, y) => y.pts - x.pts || y.wins - x.wins || (y.gw - y.gl) - (x.gw - x.gl) || x.ev - y.ev || x.name.localeCompare(y.name, "cs"));
+  }
 
   // moje legendy z právě hraného draftu (pro Randocall)
   async function mine() {
@@ -402,5 +435,5 @@
     const { data: st } = await X.sb.rpc("draft_state", { d: data[0].draft_id, p_code: null });
     return st?.me ? { legends: st.me.legends, name: st.me.name, draft: data[0].draft_id } : null;
   }
-  window.CP77Draft = { mine, init(ctx) { X = ctx; }, start() { listen(); invite(); }, invite, view, openTV, closeTV, fillList, fab };
+  window.CP77Draft = { mine, board, boardRows, init(ctx) { X = ctx; }, start() { listen(); invite(); }, invite, view, openTV, closeTV, fillList, fab };
 })();

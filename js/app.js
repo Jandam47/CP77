@@ -142,11 +142,12 @@
     return `<div class="seg" data-f="${name}"><label>${label}</label>${opts.map(([v, l]) =>
       `<button data-v="${esc(v)}" class="${String(v) === String(cur) ? "on" : ""}">${esc(l)}</button>`).join("")}</div>`;
   }
-  function filtersHTML(f) {
-    const quarters = [...new Set(D.tournaments.map(t => quarterOf(t.date)))].sort().reverse();
+  function filtersHTML(f, { draft = false, dates = D.tournaments.map(t => t.date) } = {}) {
+    const quarters = [...new Set(dates.map(quarterOf))].sort().reverse();
+    if (f.period !== "all" && !quarters.includes(f.period)) quarters.push(f.period); // zvolené období zůstane vidět i bez turnajů
     return `<div class="filters">
       ${segHTML("period", "Období", [["all", "Celkem"], ...quarters.map(q => [q, qLabel(q)])], f.period)}
-      ${segHTML("format", "Formát", [["all", "Vše"], ["constructed", "Constructed"], ["limited", "Limited"]], f.format)}
+      ${segHTML("format", "Formát", [["all", "Vše"], ["constructed", "Constructed"], ["limited", "Limited"], ...(draft ? [["draft", "Draft"]] : [])], f.format)}
       ${segHTML("venue", "Herna", [["all", "Všechny"], ...D.venues.map(v => [v.id, v.name])], f.venue)}
     </div>`;
   }
@@ -168,13 +169,33 @@
   // ---------------------------------------------------------------- views
   function viewPlayers() {
     const f = { ...defaultFilters(), ...store.get("f-players", {}) };
+    const canDraft = !!(sb && window.CP77Draft);
+    if (!canDraft && f.format === "draft") f.format = "all";
+    // draft má vlastní žebříček: jen ukončené drafty a jen hráči s účtem, do hlavního se nepočítá
+    const renderDraft = async () => {
+      const page = (dates, body) => { $view.innerHTML = `<h1>Žebříček draftu</h1><p class="sub">Výhra a volné kolo 3 body · remíza 1 bod · počítá se i top cut · jen hráči s účtem</p>
+        ${filtersHTML(f, { draft: true, dates })}${body}`; bindFilters(f, "f-players", render); bindRowLinks(); };
+      const here = () => ["", "#/hraci"].includes(location.hash) && f.format === "draft";
+      if (!$view.querySelector(".tbl.dr-lb")) page([], `<div class="loading">Načítám drafty…</div>`);
+      let b; try { b = await CP77Draft.board(); } catch (e) { console.warn(e); if (here()) page([], `<div class="note">Žebříček draftu se nepodařilo načíst, zkus to za chvíli.</div>`); return; }
+      if (!here()) return;
+      const ds = b.drafts.filter(d => (f.venue === "all" || String(d.venue_id) === String(f.venue)) && (f.period === "all" || quarterOf(d.date) === f.period));
+      const rows = CP77Draft.boardRows(b, ds);
+      page(b.drafts.map(d => d.date), rows.length ? `<table class="tbl dr-lb"><thead><tr><th>#</th><th>Hráč</th><th class="num">Body</th><th class="num">V-R-P</th><th class="num hide-sm">Hry</th><th class="num hide-sm">Drafty</th></tr></thead><tbody>
+        ${rows.map((r, i) => { const p = D.players.find(x => x.user_id === r.uid); return `<tr${p ? ` class="link" data-href="#/hrac/${encodeURIComponent(p.melee_username)}"` : ""}><td class="rank">${i + 1}</td>
+          <td class="name">${esc(r.name)}${p ? verified(p.id) : ""}${r.wins ? `<span class="trophy" title="Vyhrané drafty">🏆${r.wins > 1 ? r.wins : ""}</span>` : ""}</td><td class="num pts">${r.pts}</td><td class="num">${r.w}-${r.d}-${r.l}</td>
+          <td class="num hide-sm">${r.gw}-${r.gl}</td><td class="num hide-sm">${r.ev}</td></tr>`; }).join("")}</tbody></table>
+        <p class="sub" style="margin-top:12px">${plur(ds.length, "draft", "drafty", "draftů")} · ${nPlayers(rows.length)}</p>`
+        : `<div class="empty">${b.drafts.length ? "V tomhle výběru se žádný draft nehrál." : "Zatím se žádný draft nedohrál. Objeví se tu, až ho organizátor ukončí."}</div>`);
+    };
     const render = () => {
+      if (f.format === "draft") return renderDraft();
       const ts = filterTournaments(f);
       const rows = leaderboard(ts);
       $view.innerHTML = `
         <h1>Žebříček</h1>
-        <p class="sub">Výhra a bye 3 body · remíza 1 bod · počítá se i top cut</p>
-        ${filtersHTML(f)}
+        <p class="sub">Výhra a bye 3 body · remíza 1 bod · počítá se i top cut${canDraft ? " · drafty mají vlastní žebříček" : ""}</p>
+        ${filtersHTML(f, { draft: canDraft })}
         ${rows.length ? `<table class="tbl"><thead><tr>
           <th>#</th><th>Hráč</th><th class="num">Body</th><th class="num">V-R-P</th><th class="num hide-sm">Hry</th><th class="num hide-sm">Eventy</th>
         </tr></thead><tbody>
@@ -2530,7 +2551,7 @@
     $view.scrollTop = 0;
   }
 
-  window.CP77Draft?.init({ sb, $view, esc, store, notFound, isOrg, TV_SVG, drawQR,
+  window.CP77Draft?.init({ sb, $view, esc, store, notFound, isOrg, TV_SVG, drawQR, fetchAll,
     // z draftu rovnou do Randocallu; když už tam tyhle legendy jsou, rozehraná hra zůstane
     toRandocall: d => {
       const now = store.get("legendsDeck", null);
