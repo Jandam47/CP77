@@ -217,8 +217,7 @@
             <div class="row"><div class="t">${esc(shortName(t))}</div>${t._winner != null ? `<div class="win">🏆 ${esc(pname(t._winner))}</div>` : ""}</div>
             <div class="meta"><span>${dateCZ(t.date)}</span><span>${esc(M.venue[t.venue_id]?.name)}</span><span>${nPlayers(t.player_count)}</span>${fmtTag(t.format)}</div>
           </a>`;
-        }).join("") || `<div class="empty">Žádné turnaje.</div>`}
-        ${sb ? `<p class="sub"><a href="#/draft/kod" style="color:var(--c)">Mám kód k draftu ▸</a></p>` : ""}${window.CP77Draft?.fab() || ""}`;
+        }).join("") || `<div class="empty">Žádné turnaje.</div>`}${window.CP77Draft?.fab() || ""}`;
       bindFilters(f, "f-tours", render);
       window.CP77Draft?.fillList();
     };
@@ -2458,17 +2457,18 @@
   function route() {
     clearInterval(timerInt);
     const [, a = "hraci", b] = (location.hash || "#/hraci").split("/").map(x => { try { return decodeURIComponent(x); } catch { return x; } });
-    screenWake.set((a === "tools" && ["cyberdice", "legendy", "casomira"].includes(b)) || a === "tv" || a === "draft");
+    screenWake.set((a === "tools" && ["cyberdice", "legendy", "casomira"].includes(b)) || a === "tv" || a === "draft" || a === "drafttv");
     if (!(a === "tools" && b === "cyberdice")) window.CyberDice?.close();
     if (a !== "tv") closeTV();
-    const tab = { turnaj: "turnaje", draft: "turnaje", hrac: "hraci", nastaveni: "profil" }[a] || a;
+    if (a !== "drafttv") window.CP77Draft?.closeTV();
+    const tab = { turnaj: "turnaje", draft: "turnaje", drafttv: "turnaje", hrac: "hraci", nastaveni: "profil" }[a] || a;
     document.querySelectorAll(".bottomnav a").forEach(x => x.classList.toggle("on", x.dataset.tab === tab));
-    ({ turnaje: viewTournaments, draft: () => window.CP77Draft ? CP77Draft.view(b) : notFound(), turnaj: () => viewTournament(+b), hraci: viewPlayers, hrac: () => viewPlayer(b),
+    ({ turnaje: viewTournaments, draft: () => window.CP77Draft ? CP77Draft.view(b) : notFound(), drafttv: () => { window.CP77Draft ? CP77Draft.openTV(+b) : notFound(); }, turnaj: () => viewTournament(+b), hraci: viewPlayers, hrac: () => viewPlayer(b),
        meta: () => ["news", "tier", "turnaje"].includes(b) ? viewMetaNews(b) : b === "komunita" ? viewMeta() : b === "spoilery" ? viewSpoilers() : viewMetaWheel(), tv: () => { viewTournament(+b); openTV(+b); }, tools: () => b === "cyberdice" ? viewDice() : b === "casomira" ? viewTools() : b === "legendy" ? viewLegends() : (viewTools(), openToolsWheel(() => location.replace("#/tools/casomira"))), profil: () => b ? viewMine(b) : viewProfile(), nastaveni: viewSettings, zapas: viewJob }[a] || notFound)();
     $view.scrollTop = 0;
   }
 
-  window.CP77Draft?.init({ sb, $view, esc, store, notFound, isOrg, session: () => session, me: () => me,
+  window.CP77Draft?.init({ sb, $view, esc, store, notFound, isOrg, TV_SVG, drawQR, session: () => session, me: () => me,
     venues: () => D.venues, venue: id => M.venue[id]?.name || "Jinde" });
 
   (async () => {

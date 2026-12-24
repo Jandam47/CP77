@@ -1515,3 +1515,27 @@ html.lg2-open .shell { visibility: hidden; }
 .drinv b { display: block; font-size: 20px; letter-spacing: .06em; }
 @keyframes drinv { to { box-shadow: 0 0 26px rgba(252,232,10,.8); } }
 @media (prefers-reduced-motion: reduce) { .drinv { animation: none; } .lgpick button { transition: none; } }
+
+/* ---------- draft: Swiss, top cut, výsledky ---------- */
+.drm { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; width: 100%; box-sizing: border-box; min-height: 46px; margin: 0 0 6px; padding: 6px 10px 6px 6px; border: 1.5px solid var(--c-dim); background: rgba(0,229,255,.03); color: var(--txt); font: inherit; text-align: left; }
+button.drm { cursor: pointer; }
+.drm i { display: grid; place-items: center; height: 30px; background: var(--y); color: var(--k); font-style: normal; font-weight: 700; }
+.drm span { overflow-wrap: anywhere; font-weight: 700; } .drm span:nth-of-type(1) { text-align: right; }
+.drm b { min-width: 44px; text-align: center; color: var(--mute); }
+.drm.done { border-color: rgba(0,229,255,.18); } .drm.done i { background: var(--c-dim); color: var(--txt); } .drm.done b { color: var(--c); font-size: 18px; }
+.drm.done span { color: var(--mute); } .drm .w, .drm.done .w { color: var(--y); }
+.drm.bye i { background: none; color: var(--mute); }
+.drm.open { border-color: var(--y); margin-bottom: 0; }
+.dres { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; padding: 10px; margin-bottom: 8px; border: 1.5px solid var(--y); border-top: 0; }
+.dres small { grid-column: 1 / -1; text-align: center; color: var(--mute); }
+.dres button { min-height: 46px; background: rgba(0,229,255,.08); border: 1.5px solid var(--c); color: var(--c); font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
+.dres button.on { background: var(--c); color: var(--k); } .dres .del { grid-column: span 2; border-color: var(--red); color: var(--red); font-size: 15px; }
+.drmine { display: flex; align-items: center; gap: 12px; padding: 12px 16px; margin: 0 0 6px; background: var(--y); color: var(--k); }
+.drmine > span { font-size: 13px; letter-spacing: .1em; text-transform: uppercase; } .drmine > b { font-size: 46px; line-height: 1; }
+.drmine strong { font-size: 21px; } .drmine small { display: block; }
+.drsel { display: grid; gap: 4px; color: var(--mute); font-size: 13px; }
+.drsel select { background: #06161a; border: 2px solid var(--c); color: var(--txt); font: inherit; font-size: 18px; font-weight: 700; padding: 8px 12px; }
+.drhint { flex-basis: 100%; color: var(--mute); }
+.drcode b.nm { font-size: 32px; letter-spacing: 0; margin: 0; overflow-wrap: anywhere; }
+.drtab .off { opacity: .5; } .btn[disabled] { opacity: .4; }
+.tv-names > .ok { border-color: var(--c); color: var(--c); } .tv-ended.solo { grid-template-columns: minmax(0, 1fr); }

@@ -4,8 +4,12 @@
   let X = null;                               // propojení s app.js (sb, session, me, $view, …)
   const LG = window.CP77Legends;
   const LEGAL = `<p class="disclaimer">Draft je neoficiální fanouškovský formát komunity CP77, zdarma. This is an unofficial fan work and is not approved/endorsed by CD PROJEKT RED or WeirdCo. Názvy a obrázky karet patří WeirdCo a CD PROJEKT.</p>`;
-  const ST = { reg: ["Přihlašování", "reg"], drafting: ["● Draft běží", "live"], ready: ["Hraje se", "live"], ended: ["Ended", ""], cancelled: ["Zrušeno", ""] };
-  const tag = d => `<span class="tag ${ST[d.status][1]}">${ST[d.status][0]}</span>`;
+  const ST = { reg: ["Přihlašování", "reg"], drafting: ["● Draft běží", "live"], ready: ["Stavba decků", "live"], swiss: ["● Swiss", "live"], cut: ["● Top cut", "live"], ended: ["Ended", ""], cancelled: ["Zrušeno", ""] };
+  const playing = d => d.status === "swiss" || d.status === "cut";
+  const tag = d => `<span class="tag ${ST[d.status][1]}">${playing(d) ? "● " + X.esc(roundName(d)) : ST[d.status][0]}</span>`;
+  // kolo pavouka podle počtu hráčů: 2 = finále, 4 = semifinále…
+  const cutName = n => ({ 2: "Finále", 4: "Semifinále", 8: "Čtvrtfinále", 16: "Osmifinále" }[n] || "Top " + n);
+  const roundName = (d, cut = d.status === "cut", n = d.round) => cut ? cutName(d.cut_size / 2 ** (n - 1)) : `Kolo ${n}/${d.rounds}`;
   const when = d => d.starts_at ? new Date(d.starts_at).toLocaleString("cs-CZ", { weekday: "short", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }) : "bez času";
   const nHr = n => `${n} ${n === 1 ? "hráč" : n >= 2 && n <= 4 ? "hráči" : "hráčů"}`;
   const uid = () => X.session()?.user?.id || null;
@@ -15,7 +19,7 @@
   const saveCode = (id, code, name) => { const all = X.store.get("draftCodes", {}); (all[id] ||= {})[code] = name; X.store.set("draftCodes", all); };
 
   let list = [], cur = null, timer = null, tickT = null, ch = null, invited = {};
-  const S = { who: null, sel: null, busy: false };   // who = null (můj účet) nebo kód hosta
+  const S = { who: null, sel: null, busy: false, edit: null };   // who = null (můj účet) nebo kód hosta
 
   // ---------------------------------------------------------------- seznam v Turnajích
   async function loadList() {
@@ -28,7 +32,7 @@
     const card = d => `<a class="card ${d.status === "reg" ? "registration" : d.status === "ended" ? "" : "running"}" href="#/draft/${d.id}">
       <div class="row"><div class="t">${X.esc(d.name)}</div>${tag(d)}</div>
       <div class="meta"><span>${when(d)}</span><span>${X.esc(X.venue(d.venue_id))}</span><span>${nHr(d.player_count)}</span><span class="tag dr">Draft</span></div></a>`;
-    return (act.length ? `<div class="month">Drafty</div>${act.map(card).join("")}` : "") +
+    return `<div class="refresh"><a class="btn ghost small" href="#/draft/kod">Mám kód k draftu</a></div>` + (act.length ? `<div class="month">Drafty</div>${act.map(card).join("")}` : "") +
       (old.length ? `<details class="mnote"><summary>Odehrané drafty</summary>${old.map(card).join("")}</details>` : "");
   }
   async function fillList() {
@@ -78,14 +82,15 @@
   async function fetchDraft(id) {
     const cs = codes(id); if (S.who && !cs[S.who]) S.who = null;
     const get = code => X.sb.rpc("draft_state", { d: id, p_code: code });
-    const [d, p, s] = await Promise.all([X.sb.from("drafts").select("*").eq("id", id).maybeSingle(),
-      X.sb.from("draft_players").select("*").eq("draft_id", id).order("id"), get(S.who)]);
+    const [d, p, s, m, tb] = await Promise.all([X.sb.from("drafts").select("*").eq("id", id).maybeSingle(),
+      X.sb.from("draft_players").select("*").eq("draft_id", id).order("id"), get(S.who),
+      X.sb.from("draft_matches").select("*").eq("draft_id", id).order("id"), X.sb.rpc("draft_table", { d: id })]);
     if (d.error || p.error || s.error) throw d.error || p.error || s.error;
     if (!d.data) return null;
     let st = s.data || {};
     // nejsem v draftu účtem, ale v telefonu je kód hosta → rovnou host
     if (!st.me && !S.who && Object.keys(cs).length) { S.who = Object.keys(cs)[0]; st = (await get(S.who)).data || {}; }
-    return { d: d.data, players: p.data, st, skew: st.now ? new Date(st.now) - Date.now() : 0 };
+    return { d: d.data, players: p.data, st, ms: m.data || [], table: tb.data || [], skew: st.now ? new Date(st.now) - Date.now() : 0 };
   }
   // překreslení uprostřed klepnutí by ho spolklo → počkáme, až prst zvedne
   let down = 0;
@@ -99,12 +104,12 @@
       const n = await fetchDraft(id); await idle();
       if (!onPage(id) || my !== seq) return;
       if (!n) { X.$view.innerHTML = `<div class="empty">Tenhle draft neexistuje.<br><br><a class="btn ghost" href="#/turnaje">Turnaje</a></div>`; return; }
-      const k = JSON.stringify([n.d, n.players, n.st.me, n.st.guests, n.st.can, S.who]);
+      const k = JSON.stringify([n.d, n.players, n.ms, n.table, n.st.me, n.st.guests, n.st.can, S.who]);
       if (cur && cur.k === k && X.$view.querySelector(".drpage")) { cur.skew = n.skew; return; }
       const typing = X.$view.contains(document.activeElement) && document.activeElement.matches("input,select");
-      const same = cur?.d.id === id && cur.d.step === n.d.step && cur.d.status === n.d.status;
+      const same = cur?.d.id === id && cur.d.step === n.d.step && cur.d.status === n.d.status && cur.d.round === n.d.round;
       const keep = typing ? [document.activeElement.id, document.activeElement.value] : null;
-      cur = { ...n, k }; if (!same) S.sel = null;
+      cur = { ...n, k }; if (!same) { S.sel = null; S.edit = null; }
       render(same); if (keep?.[0]) { const el = document.getElementById(keep[0]); if (el) { el.value = keep[1]; el.focus(); } }
     } catch (e) { console.warn(e); if (onPage(id) && !X.$view.querySelector(".drpage")) X.$view.innerHTML = `<a class="back" href="#/turnaje">◂ Turnaje</a><div class="note">Draft se nepodařilo načíst. Zkontroluj internet, zkouším to znovu.</div>`; }
   }
@@ -117,13 +122,16 @@
     cur = null; S.sel = null;
     X.$view.innerHTML = `<div class="loading">Připojuju se k draftu…</div>`;
     refresh(id);
-    const run = views, loop = () => { timer = setTimeout(async () => { if (!onPage(id) || run !== views) return; if (document.visibilityState === "visible") await refresh(id); if (run === views) loop(); }, cur?.d.status === "drafting" ? 4000 : 12000); };
+    const run = views, loop = () => { timer = setTimeout(async () => { if (!onPage(id) || run !== views) return; if (document.visibilityState === "visible") await refresh(id); if (run === views) loop(); }, cur?.d.status === "drafting" ? 4000 : 10000); };
     loop();
     tickT = setInterval(tick, 250);
   }
   function stop() { views++; clearTimeout(timer); clearInterval(tickT); }
   let poked = 0, views = 0;
+  const left50 = (iso, skew) => { const ms = new Date(iso) - Date.now() - skew, s = Math.floor(Math.abs(ms) / 1000); return [ms, `${ms < 0 ? "+" : ""}${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`]; };
   function tick() {
+    const rc = document.getElementById("drRound");
+    if (rc && cur?.d.round_ends_at) { const [ms, t] = left50(cur.d.round_ends_at, cur.skew); rc.textContent = t; rc.parentElement.classList.toggle("hot", ms < 5 * 60000); }
     const el = document.getElementById("drClock"); if (!el || !cur?.d.deadline) return;
     const left = Math.max(0, new Date(cur.d.deadline) - Date.now() - cur.skew), s = Math.ceil(left / 1000);
     el.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -153,23 +161,28 @@
         <div class="lgpick n${me.pack.length}">${me.pack.map(id => `<button type="button" data-sel="${id}" class="${S.sel === id ? "on" : ""}" aria-pressed="${S.sel === id}" aria-label="${e(LG.get(id).name)}">${LG.face(id)}</button>`).join("")}</div>
         <div id="drDetail">${S.sel && me.pack.includes(S.sel) ? legCard(S.sel, `<button class="btn" type="button" id="drPick">Beru ${e(LG.get(S.sel).name)}</button><small class="err" id="drErr"></small>`) : `<div class="empty" style="padding:14px">Klepni na legendu a uvidíš, co umí.</div>`}</div>`}
         <h2>Moje legendy</h2>${mineRow(me.legends)}<div id="drShow"></div>`;
-    } else if (me && ["ready"].includes(d.status)) {
+    } else if (playing(d)) {
+      body = playHTML(cur);
+    } else if (me && d.status === "ready") {
       body = `<h2>Moje legendy</h2>${mineRow(me.legends)}<div id="drShow"></div>
         <div class="drcode"><span>Tvůj kód</span><b>${e(me.code)}</b><small>Tímhle kódem otevřeš svoje legendy i na jiném telefonu. Platí do konce turnaje.</small></div>
         <div class="note">Teď otevřete boostery a postavte si decky. S těmihle třemi legendami hraješ celý turnaj.</div>`;
     } else if (inPlay) body = `<div class="note">Hráči si právě vybírají legendy (výběr ${d.step} ze 2). V tomhle draftu nehraješ.</div>`;
     else if (d.status === "ready") body = `<div class="note">Draft legend je hotový, hraje se.</div>`;
     else if (d.status === "cancelled") body = `<div class="note">Draft byl zrušený.</div>`;
-    else body = `<div class="note">Draft skončil.</div>`;
-    const admin = st.can && !["ended", "cancelled"].includes(d.status) ? `<h2>Organizátor</h2><div class="refresh">
+    else body = `${cur.ms.length ? champHTML(cur) : `<div class="note">Draft skončil.</div>`}${tableHTML(cur)}${roundsHTML(cur, true)}`;
+    const admin = st.can && !["ended", "cancelled"].includes(d.status) ? `${playing(d) ? "" : "<h2>Organizátor</h2>"}<div class="refresh">
         ${d.status === "reg" ? `<button class="btn" type="button" id="orStart" ${players.length < 2 ? "disabled" : ""}>▶ Spustit draft (${nHr(players.length)})</button>` : ""}
-        ${d.status === "ready" ? `<button class="btn" type="button" id="orEnd">Ukončit turnaj</button>` : ""}
-        <button class="btn ghost" type="button" id="orCancel">Zrušit draft</button></div><small class="err" id="orErr"></small>` : "";
+        ${d.status === "ready" ? orgHTML(cur) : ""}
+        <button class="btn ghost${d.status === "reg" ? "" : " small"}" type="button" id="orCancel">Zrušit draft</button></div>${playing(d) ? "" : `<small class="err" id="orErr"></small>`}` : "";
     const guests = st.guests || {};
-    const plist = d.status === "reg" ? "" : `<h2>Hráči <small>${players.length}</small></h2><div class="regs">${players.slice().sort((a, b) => (a.seat || 0) - (b.seat || 0)).map(p =>
+    const plist = !["drafting", "ready"].includes(d.status) ? "" : `<h2>Hráči <small>${players.length}</small></h2><div class="regs">${players.slice().sort((a, b) => (a.seat || 0) - (b.seat || 0)).map(p =>
       `<span class="${inPlay && p.picked ? "ok" : ""}">${p.seat ? `<i class="drseat">${p.seat}</i>` : ""}${e(p.name)}${inPlay && p.picked ? " ✓" : ""}${guests[p.id] ? ` <em class="drkod">kód ${e(guests[p.id])}</em>` : ""}</span>`).join("")}</div>`;
-    X.$view.innerHTML = `<div class="drpage"><a class="back" href="#/turnaje">◂ Turnaje</a><h1>${e(d.name)}</h1>
-      <p class="sub">${when(d)} · ${e(X.venue(d.venue_id))} · <span class="tag dr">Draft</span> ${tag(d)}</p>${who}${body}${plist}${admin}${LEGAL}</div>`;
+    const vals = Object.fromEntries([...X.$view.querySelectorAll("#orRounds,#orCutN,#orName")].map(x => [x.id, x.value]));
+    X.$view.innerHTML = `<div class="drpage"><a class="back" href="#/turnaje">◂ Turnaje</a>
+      <div class="thead"><div><h1>${e(d.name)}</h1><p class="sub">${when(d)} · ${e(X.venue(d.venue_id))} · <span class="tag dr">Draft</span> ${tag(d)}</p></div>
+      <a class="tvbtn" href="#/drafttv/${d.id}" title="Otevřít TV režim">${X.TV_SVG}<span>TV</span></a></div>${who}${body}${plist}${admin}${LEGAL}</div>`;
+    if (keepScroll) for (const [k, v] of Object.entries(vals)) { const el = document.getElementById(k); if (el) el.value = v; } // rozepsaný výběr přežije překreslení
     X.$view.scrollTop = keepScroll ? y : 0;
     bind(); tick();
   }
@@ -186,7 +199,59 @@
         ${st.can ? `<button type="button" class="drx" data-rm="${p.id}" aria-label="Odebrat ${e(p.name)}">✕</button>` : ""}</div>`).join("")}</div>` : `<div class="empty" style="padding:16px">Zatím nikdo.</div>`}
       ${st.can ? `<form id="orAdd" class="nickform"><label for="orName">Přidat hráče</label><div class="nickrow"><input id="orName" list="orNicks" autocomplete="off" maxlength="24" placeholder="nick z CP77 nebo jméno hosta">
         <button class="btn" type="submit">Přidat</button></div><datalist id="orNicks"></datalist>
-        <small id="orMsg">Kdo má účet na CP77, tomu přijde výzva. Host bez účtu dostane kód, který zadá v Turnaje → Mám kód k draftu.</small></form>` : ""}`;
+        <small id="orMsg">Kdo má účet na CP77, tomu přijde výzva. Host bez účtu dostane kód a zadá ho v Turnajích nahoře: Mám kód k draftu.</small></form>` : ""}`;
+  }
+
+  // ---------------------------------------------------------------- Swiss a top cut
+  const nameOf = c => id => X.esc(c.players.find(p => p.id === id)?.name || "?");
+  const curMs = c => c.ms.filter(m => m.cut === (c.d.status === "cut") && m.round === c.d.round);
+  const pct = v => Math.round(v * 100) + " %";
+  const RES = [[2, 0], [2, 1], [1, 1], [1, 2], [0, 2], [1, 0], [0, 0], [0, 1]];
+  function matchHTML(c, m, edit) {
+    const nm = nameOf(c), w = m.done ? Math.sign(m.w1 - m.w2) : 0;
+    if (!m.p2) return `<div class="drm bye"><i>–</i><span class="w">${nm(m.p1)}</span><b>BYE</b><span>volné kolo</span></div>`;
+    const inner = `<i>${m.table_no}</i><span class="${w > 0 ? "w" : ""}">${nm(m.p1)}</span><b>${m.done ? `${m.w1}:${m.w2}` : "vs"}</b><span class="${w < 0 ? "w" : ""}">${nm(m.p2)}</span>`;
+    if (!edit) return `<div class="drm${m.done ? " done" : ""}">${inner}</div>`;
+    const open = S.edit === m.id;
+    return `<button type="button" class="drm${m.done ? " done" : ""}${open ? " open" : ""}" data-edit="${m.id}" aria-expanded="${open}">${inner}</button>${open ? `<div class="dres"><small>${nm(m.p1)} : ${nm(m.p2)}</small>
+      ${RES.filter(x => !m.cut || x[0] !== x[1]).map(([a, b]) => `<button type="button" data-res="${a}:${b}" class="${m.done && m.w1 === a && m.w2 === b ? "on" : ""}">${a}:${b}</button>`).join("")}${m.done && m.round === c.d.round ? `<button type="button" data-res="x" class="del">Smazat</button>` : ""}</div>` : ""}`;
+  }
+  function roundsHTML(c, all) {
+    const { d } = c, keys = [...new Set(c.ms.map(m => `${+m.cut}|${m.round}`))].filter(k => all || k !== `${+(d.status === "cut")}|${d.round}`).reverse();
+    return keys.map(k => { const [ct, rn] = k.split("|").map(Number); return `<details class="mnote" data-k="${k}"${S.open?.has(k) ? " open" : ""}><summary>${X.esc(roundName(d, !!ct, rn))}</summary>${c.ms.filter(m => +m.cut === ct && m.round === rn).map(m => matchHTML(c, m, c.st.can && d.status === "swiss")).join("")}</details>`; }).join("");
+  }
+  function tableHTML(c) {
+    if (!c.ms.length) return "";
+    const nm = nameOf(c), t = c.table.slice().sort((a, b) => a.rank - b.rank), P = id => c.players.find(p => p.id === id) || {}, drop = c.st.can && c.d.status === "swiss";
+    return `<h2>${c.d.status === "ended" ? "Konečné pořadí" : "Pořadí"}</h2><table class="tbl drtab"><thead><tr><th>#</th><th>Hráč</th><th class="num">Body</th><th class="num">V-R-P</th><th class="num" title="Úspěšnost soupeřů">OMW</th><th class="num hide-sm">Hry</th>${drop ? "<th></th>" : ""}</tr></thead><tbody>
+      ${t.map(r => `<tr class="${P(r.player_id).dropped ? "off" : ""}"><td class="rank">${r.rank}</td><td class="name">${nm(r.player_id)}${P(r.player_id).dropped ? " <small>odstoupil</small>" : ""}</td><td class="num pts">${r.pts}</td><td class="num">${r.w}-${r.dr}-${r.l}</td><td class="num">${pct(r.omw)}</td><td class="num hide-sm">${r.gw}:${r.gl}</td>
+        ${drop ? `<td class="num"><button type="button" class="drx" data-drop="${r.player_id}" data-to="${!P(r.player_id).dropped}" title="${P(r.player_id).dropped ? "Vrátit do turnaje" : "Hráč odstoupil"}" aria-label="${P(r.player_id).dropped ? "Vrátit" : "Odstoupil"}: ${nm(r.player_id)}">${P(r.player_id).dropped ? "↺" : "✕"}</button></td>` : ""}</tr>`).join("")}</tbody></table>
+      <p class="sub" style="font-size:13px">Při shodě bodů rozhoduje úspěšnost soupeřů (OMW), pak úspěšnost ve hrách.</p>`;
+  }
+  const champHTML = c => { const f = c.table.find(r => r.rank === 1); return f ? `<div class="drcode"><span>Vítěz draftu</span><b class="nm">🏆 ${nameOf(c)(f.player_id)}</b></div>` : ""; };
+  function playHTML(c) {
+    const { d, st } = c, me = st.me, ms = curMs(c), mine = me && ms.find(m => m.p1 === me.id || m.p2 === me.id), nm = nameOf(c), open = ms.filter(m => !m.done).length;
+    const fin = d.status === "cut" && ms.length === 1 && ms[0].done;
+    return `${fin ? champHTML(c) : ""}${d.round_ends_at && open ? `<div class="drclock"><span>${X.esc(roundName(d))}</span><b id="drRound">–</b></div>` : ""}
+      ${mine && !fin ? `<div class="drmine">${mine.p2 ? `<span>Stůl</span><b>${mine.table_no}</b><div>vs <strong>${nm(mine.p1 === me.id ? mine.p2 : mine.p1)}</strong>${mine.done ? `<small>odehráno ${mine.p1 === me.id ? `${mine.w1}:${mine.w2}` : `${mine.w2}:${mine.w1}`}</small>` : `<small>${X.esc(roundName(d))}</small>`}</div>` : `<div><strong>Volné kolo</strong><small>počítá se jako výhra 2:0</small></div>`}</div>` : ""}
+      <h2>${X.esc(roundName(d))} <small>${open ? `zbývá ${open}` : "dohráno"}</small></h2>
+      ${st.can && open ? `<p class="sub">Klepni na stůl a zadej výsledek.</p>` : ""}
+      ${ms.map(m => matchHTML(c, m, st.can)).join("")}<small class="err" id="drErr"></small>
+      ${st.can ? `<h2>Organizátor</h2><div class="refresh">${orgHTML(c)}</div><small class="err" id="orErr"></small>` : ""}
+      ${tableHTML(c)}${roundsHTML(c)}
+      ${me ? `<h2>Moje legendy</h2>${mineRow(me.legends)}<div id="drShow"></div><p class="sub">Tvůj kód: <b style="color:var(--y)">${X.esc(me.code)}</b></p>` : ""}`;
+  }
+  function orgHTML(c) {
+    const { d } = c, act = c.players.filter(p => !p.dropped).length, ms = curMs(c), open = ms.some(m => !m.done), dis = open ? "disabled" : "";
+    if (d.status === "ready") { const def = act <= 2 ? 1 : act <= 8 ? 3 : act <= 16 ? 4 : act <= 32 ? 5 : 6;
+      return `<label class="drsel">Počet kol Swissu<select id="orRounds">${[...Array(10)].map((_, i) => `<option${i + 1 === def ? " selected" : ""}>${i + 1}</option>`).join("")}</select></label>
+        <button class="btn" type="button" id="orSwiss">▶ Spustit Swiss</button><small class="drhint">Nalosuje 1. kolo a hned spustí 50 minut. Zápasy se hrají na dvě vítězné (BO3).</small><button class="btn ghost" type="button" id="orEnd">Ukončit bez zápasů</button>`; }
+    const more = `<button class="btn ghost small" type="button" id="orClock">↻ Čas znovu od 50:00</button>${ms.some(m => m.done && m.p2) ? "" : `<button class="btn ghost small" type="button" id="orUndo">Zrušit losování kola</button>`}`;
+    if (d.status === "swiss") { const last = d.round >= d.rounds, sizes = [2, 4, 8, 16].filter(n => n <= act), dc = sizes.includes(8) && act >= 16 ? 8 : sizes.includes(4) && act >= 5 ? 4 : 2;
+      return `${last ? `${sizes.length ? `<label class="drsel">Top cut<select id="orCutN">${sizes.map(n => `<option value="${n}"${n === dc ? " selected" : ""}>Top ${n}</option>`).join("")}</select></label><button class="btn" type="button" id="orCut" ${dis}>▶ Spustit top cut</button>` : ""}
+          <button class="btn ghost" type="button" id="orAddR" ${dis}>+ Přidat kolo</button><button class="btn ghost" type="button" id="orEnd" ${dis}>Ukončit bez top cutu</button>`
+        : `<button class="btn" type="button" id="orNext" ${dis}>▶ Další kolo (${d.round + 1} z ${d.rounds})</button>`}${open ? `<small class="drhint">Další krok se odemkne, až budou zadané všechny výsledky.</small>` : ""}${open ? more : ""}`; }
+    return `${ms.length === 1 ? `<button class="btn" type="button" id="orEnd" ${dis}>Ukončit turnaj</button>` : `<button class="btn" type="button" id="orNext" ${dis}>▶ ${X.esc(cutName(d.cut_size / 2 ** d.round))}</button>`}${open ? `<small class="drhint">Pokračovat můžeš, až budou zadané všechny výsledky.</small>${more}` : ""}`;
   }
 
   let profs = null;
@@ -207,6 +272,16 @@
     q("[data-show]").forEach(b => b.onclick = () => { const el = $("drShow"); el.innerHTML = el.dataset.id === b.dataset.show ? "" : legCard(b.dataset.show); el.dataset.id = el.innerHTML ? b.dataset.show : ""; });
     if ($("orStart")) $("orStart").onclick = e => confirm(`Spustit draft s ${cur.players.length} hráči? Přihlašování se tím uzavře.`) && run(e.target, "draft_start", { d: d.id }, "orErr");
     if ($("orEnd")) $("orEnd").onclick = e => confirm("Ukončit turnaj? Hráčům přestanou platit legendy i kódy.") && run(e.target, "draft_finish", { d: d.id }, "orErr");
+    q("[data-edit]").forEach(b => b.onclick = () => { S.edit = S.edit === +b.dataset.edit ? null : +b.dataset.edit; render(true); });
+    q("[data-res]").forEach(b => b.onclick = () => { const id = S.edit, [a, z] = b.dataset.res === "x" ? [null, null] : b.dataset.res.split(":").map(Number); S.edit = null; window.CP77Sfx?.play("tap"); run(b, "draft_result", { d: d.id, p_match: id, p_w1: a, p_w2: z }); });
+    q("details[data-k]").forEach(x => x.ontoggle = () => { (S.open ||= new Set())[x.open ? "add" : "delete"](x.dataset.k); });
+    q("[data-drop]").forEach(b => b.onclick = () => { const to = b.dataset.to === "true"; if (!to || confirm("Hráč odstoupil? Od dalšího kola se nebude losovat. Rozehraný zápas mu zapiš jako prohru 0:2.")) run(b, "draft_drop", { d: d.id, p_player: +b.dataset.drop, p_dropped: to }); });
+    const org = (id, fn, args, ask) => { if ($(id)) $(id).onclick = e => { if (!ask || confirm(ask)) run(e.target, fn, { d: d.id, ...args?.() }, "orErr"); }; };
+    org("orSwiss", "draft_swiss_start", () => ({ p_rounds: +$("orRounds").value }));
+    org("orNext", "draft_next_round"); org("orAddR", "draft_next_round", () => ({ p_add: true }));
+    org("orCut", "draft_cut", () => ({ p_size: +$("orCutN").value }), "Spustit top cut? Výsledky Swissu už pak nepůjdou měnit.");
+    org("orClock", "draft_restart_clock", null, "Pustit čas kola znovu od 50:00?");
+    org("orUndo", "draft_undo_round", null, "Zrušit losování tohoto kola?");
     if ($("orCancel")) $("orCancel").onclick = async e => { if (confirm("Opravdu zrušit celý draft? Nejde to vrátit.") && await run(e.target, "draft_finish", { d: d.id, p_cancel: true }, "orErr")) location.hash = "#/turnaje"; };
     if ($("orAdd")) {
       const fill = () => { const dl = $("orNicks"), inn = new Set(cur.players.map(p => p.user_id)); if (dl) dl.innerHTML = profs.filter(p => !inn.has(p.user_id)).map(p => `<option value="${X.esc(p.nick)}">`).join(""); };
@@ -222,24 +297,99 @@
 
   // ---------------------------------------------------------------- výzva v otevřené appce
   async function invite() {
+    if (!X.sb || !uid()) { document.querySelector(".drinv")?.remove(); return; }
+    const { data } = await X.sb.from("draft_players").select("id, draft_id, drafts!inner(id,name,status,round,rounds,cut_size)").eq("user_id", uid()).in("drafts.status", ["drafting", "swiss", "cut"]).limit(5);
+    let show = null;
+    for (const r of data || []) {
+      const d = r.drafts; if (onPage(d.id) || location.hash === "#/drafttv/" + d.id) continue;
+      if (d.status === "drafting") { show = { key: "d" + d.id, id: d.id, t: "DRAFT ZAČÍNÁ", s: `${d.name} – klepni a vyber si legendy` }; break; }
+      const { data: ms } = await X.sb.from("draft_matches").select("*").eq("draft_id", d.id).eq("cut", d.status === "cut").eq("round", d.round).or(`p1.eq.${r.id},p2.eq.${r.id}`).limit(1);
+      const m = ms?.[0]; if (!m || m.done || invited["m" + m.id] === 2) continue;
+      const { data: o } = await X.sb.from("draft_players").select("name").eq("id", m.p1 === r.id ? m.p2 : m.p1).maybeSingle();
+      show = { key: "m" + m.id, id: d.id, t: `NEW JOB · STŮL ${m.table_no}`, s: `${roundName(d)} · vs ${o?.name || "?"}` };
+    }
     document.querySelector(".drinv")?.remove();
-    if (!X.sb || !uid()) return;
-    const { data } = await X.sb.from("draft_players").select("draft_id, drafts!inner(id,name,status)").eq("user_id", uid()).eq("drafts.status", "drafting").limit(1);
-    const d = data?.[0]?.drafts; if (!d || onPage(d.id)) return;
-    if (!invited[d.id]) { invited[d.id] = 1; navigator.vibrate?.([200, 80, 200]); window.CP77Sfx?.play("ok"); }
-    const b = document.createElement("a"); b.className = "drinv"; b.href = "#/draft/" + d.id;
-    b.innerHTML = `<b>DRAFT ZAČÍNÁ</b><span>${X.esc(d.name)} – klepni a vyber si legendy</span>`; document.body.append(b);
+    if (!show) return;
+    if (!invited[show.key]) { invited[show.key] = 1; navigator.vibrate?.([200, 80, 200]); window.CP77Sfx?.play("ok"); }
+    const b = document.createElement("a"); b.className = "drinv"; b.href = "#/draft/" + show.id;
+    b.innerHTML = `<b>${X.esc(show.t)}</b><span>${X.esc(show.s)}</span>`;
+    b.onclick = () => { if (show.key[0] === "m") invited[show.key] = 2; b.remove(); };
+    document.body.append(b);
   }
+
+  // ---------------------------------------------------------------- TV rozpis draftu
+  let tv = null;
+  function closeTV() { if (!tv) return; clearInterval(tv.t); clearInterval(tv.p); tv.el.remove(); document.documentElement.classList.remove("tv-open"); tv = null; }
+  function openTV(id) {
+    closeTV(); if (!X.sb || !id) return X.notFound();
+    const el = document.createElement("div"); el.className = "tv"; el.setAttribute("role", "region"); el.setAttribute("aria-label", "CP77 TV");
+    el.innerHTML = `<div class="tv-empty">Draft se načítá…</div>`;
+    document.body.append(el); document.documentElement.classList.add("tv-open");
+    tv = { id, el, k: "" };
+    el.addEventListener("click", e => { const a = e.target.closest("[data-tv]")?.dataset.tv;
+      if (a === "close") location.hash = "#/draft/" + id;
+      if (a === "fs") document.fullscreenElement ? document.exitFullscreen?.() : document.documentElement.requestFullscreen?.().catch(() => {}); });
+    tv.p = setInterval(tvLoad, 8000); tv.t = setInterval(tvTick, 500); tvLoad();
+  }
+  async function tvLoad() {
+    const id = tv?.id; if (!id) return;
+    try { const c = await fetchDraft(id); if (!tv || tv.id !== id) return;
+      if (!c) { tv.el.innerHTML = `<div class="tv-empty">Tenhle draft neexistuje.</div>`; return; }
+      tv.c = c; const k = JSON.stringify([c.d, c.players, c.ms]); if (k !== tv.k) { tv.k = k; tvDraw(); } } catch (e) { console.warn(e); }
+  }
+  function tvTick() {
+    if (!tv?.c) return; const { d, skew } = tv.c, q = x => tv.el.querySelector(x);
+    if (q("[data-now]")) q("[data-now]").textContent = new Date().toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" });
+    const e = q("[data-dend]"); if (!e) return;
+    const [ms, t] = left50(e.dataset.dend, skew), box = e.parentElement;
+    e.textContent = ms > 0 ? t : d.status === "drafting" ? "0:00" : "ČAS!";
+    box.classList.toggle("warn", ms > 0 && ms <= (d.status === "drafting" ? 10000 : 600000)); box.classList.toggle("over", ms <= 0);
+    const o = q("[data-over]"); if (o) o.textContent = ms <= 0 ? `přes čas ${t}` : `konec v ${new Date(e.dataset.dend).toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" })}`;
+  }
+  function tvDraw() {
+    const c = tv.c, { d, players } = c, e = X.esc, nm = nameOf(c), live = d.status !== "reg" && d.status !== "ended" && d.status !== "cancelled", url = "https://cp77.cz/#/draft/" + d.id;
+    const st = d.status === "reg" ? ["registration", "REGISTRACE"] : live ? ["running", "● LIVE"] : ["ended", "VÝSLEDKY"];
+    const qr = (t, b) => `<div class="tv-qr small"><div class="qr" data-qr="${url}"></div><div class="tv-hint">${t}<br><b>${b}</b></div></div>`;
+    let main;
+    if (d.status === "reg" || d.status === "drafting" || d.status === "ready") {
+      const big = d.status === "drafting" ? `<div class="tv-rl">Draft legend · výběr ${d.step}/2</div><div class="tv-timer"><b data-dend="${e(d.deadline)}"></b><small>vybráno ${players.filter(p => p.picked).length} z ${players.length}</small></div>`
+        : d.status === "ready" ? `<div class="tv-rl">Stavba decků</div><div class="tv-next">Legendy jsou vybrané · otevřete boostery</div>`
+        : `<div class="tv-big">${players.length}</div><div class="tv-lbl">přihlášených</div><div class="tv-day">${when(d)}</div>`;
+      main = `<main class="tv-reg"><section class="tv-reg-info">${big}${qr(d.status === "reg" ? "Přihlas se na draft" : "Tvoje legendy", "naskenuj QR nebo cp77.cz")}</section>
+        <section class="tv-names ${players.length > 16 ? "many" : ""}">${players.slice().sort((a, b) => (a.seat || 0) - (b.seat || 0)).map((p, i) => `<div style="--i:${i}"${d.status === "drafting" && p.picked ? ' class="ok"' : ""}>${p.seat ? `<small>${p.seat}</small> ` : ""}${e(p.name)}${d.status === "drafting" && p.picked ? " ✓" : ""}</div>`).join("") || `<div class="tv-none">Zatím nikdo · čekáme na první hráče</div>`}</section></main>`;
+    } else if (live) {
+      const ms = curMs(c), play = ms.filter(m => m.p2).sort((a, b) => a.done - b.done || a.table_no - b.table_no), t = c.table.slice().sort((a, b) => a.rank - b.rank);
+      main = `<main class="tv-live"><section class="tv-round"><div class="tv-rl">${e(roundName(d))}</div>
+        ${ms.some(m => !m.done) ? `<div class="tv-timer"><b data-dend="${e(d.round_ends_at)}"></b><span data-over></span><small>${d.round_minutes} min · BO3</small></div>` : `<div class="tv-next">Kolo dohrané · čeká se na další párování</div>`}
+        ${d.status === "swiss" && c.ms.some(m => m.done && m.p2) ? `<div class="tv-sub">Průběžné pořadí</div><ol class="tv-mini">${t.slice(0, 8).map(r => `<li><span>${nm(r.player_id)}</span><b>${r.pts}</b><small>${r.w}-${r.dr}-${r.l}</small></li>`).join("")}</ol>` : ""}
+        ${qr("Kde hraješ?", "naskenuj QR nebo cp77.cz")}</section>
+        <section class="tv-pairs ${play.length > 8 ? "two" : ""}"><div class="tv-ph"><span>Stůl</span><span>Hráč</span><span></span><span>Hráč</span></div>
+        ${play.map(m => `<div class="tv-pair${m.done ? " done" : ""}"><span class="tb">${m.table_no}</span><span class="pa ${m.done && m.w1 > m.w2 ? "w" : ""}">${nm(m.p1)}</span><span class="sc">${m.done ? `${m.w1} : ${m.w2}` : "vs"}</span><span class="pb ${m.done && m.w2 > m.w1 ? "w" : ""}">${nm(m.p2)}</span></div>`).join("")}
+        ${ms.filter(m => !m.p2).map(m => `<div class="tv-bye">${nm(m.p1)} · volné kolo (bye)</div>`).join("")}</section></main>`;
+    } else {
+      const t = c.table.slice().sort((a, b) => a.rank - b.rank), pod = t.slice(0, 3);
+      main = d.status === "cancelled" || !c.ms.length ? `<div class="tv-empty">${d.status === "cancelled" ? "Draft byl zrušený." : "Draft skončil."}</div>` : `<main class="tv-ended solo"><section class="tv-stand"><div class="tv-podium">${[1, 0, 2].filter(i => pod[i]).map(i => `<div class="pd p${i + 1}"><div class="pn">${nm(pod[i].player_id)}</div><div class="pb"><b>${i + 1}.</b><small>${pod[i].pts} b · ${pod[i].w}-${pod[i].dr}-${pod[i].l}</small></div></div>`).join("")}</div>
+        <ol class="tv-rest" start="4">${t.slice(3).map(r => `<li><span>${nm(r.player_id)}</span><b>${r.pts} b</b><small>${r.w}-${r.dr}-${r.l}</small></li>`).join("")}</ol></section></main>`;
+    }
+    tv.el.className = `tv ${st[0]}`;
+    tv.el.innerHTML = `<header class="tv-head"><div class="tv-brand">CP77<i>TV</i></div><div class="tv-title"><b>${e(d.name)}</b><span>${when(d)} · ${e(X.venue(d.venue_id))} · Draft</span></div>
+      <div class="tv-st ${st[0]}">${st[1]}</div><div class="tv-now" data-now></div>
+      <button class="tv-btn" data-tv="fs" title="Celá obrazovka" aria-label="Celá obrazovka">⛶</button><button class="tv-btn" data-tv="close" title="Zavřít TV" aria-label="Zavřít TV">✕</button></header>${main}
+      <footer class="tv-foot">cp77.cz · CP77 – Unofficial Cyberpunk TCG CZ · neoficiální fan formát, neschválený CD PROJEKT RED ani WeirdCo</footer>`;
+    tvTick(); X.drawQR(tv.el);
+  }
+
   function listen() {
     if (!X.sb?.channel || ch) return;
     ch = X.sb.channel("cp77-draft").on("postgres_changes", { event: "*", schema: "public", table: "drafts" }, ev => {
       const n = ev.new || {}; if (!n.id) return;
+      if (tv?.id === n.id) tvLoad();
       if (onPage(n.id)) refresh(n.id); else if (location.hash === "#/turnaje") fillList();
-      if (n.status === "drafting" ? n.step === 1 : true) invite();
+      if (n.status !== "reg" && !(n.status === "drafting" && n.step > 1)) invite();
     }).subscribe();
   }
   addEventListener("hashchange", () => { if (!location.hash.startsWith("#/draft/")) stop(); if (document.querySelector(".drinv")) invite(); });
   document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "visible" || !X) return; const m = location.hash.match(/^#\/draft\/(\d+)/); if (m) refresh(+m[1]); invite(); });
 
-  window.CP77Draft = { init(ctx) { X = ctx; }, start() { listen(); invite(); }, invite, view, fillList, fab };
+  window.CP77Draft = { init(ctx) { X = ctx; }, start() { listen(); invite(); }, invite, view, openTV, closeTV, fillList, fab };
 })();

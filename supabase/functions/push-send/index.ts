@@ -96,12 +96,38 @@ async function forTournament(tid: number) {
 
 // start draftu → výzva všem přihlášeným hráčům
 async function forDraft(id: number) {
-  const { data: d } = await db.from("drafts").select("id,name,status").eq("id", id).maybeSingle();
+  const { data: d } = await db.from("drafts").select("id,name,status,round,rounds,cut_size,round_ends_at").eq("id", id).maybeSingle();
+  if (d && (d.status === "swiss" || d.status === "cut")) return await forDraftRound(d);
   if (!d || d.status !== "drafting") return { skip: "neběží" };
   const { data: ps } = await db.from("draft_players").select("user_id").eq("draft_id", id).not("user_id", "is", null);
   const { data: subs } = await db.from("push_subs").select("*").in("user_id", (ps ?? []).map((p: any) => p.user_id));
   const r = await Promise.all(((subs ?? []) as Sub[]).map(async (s) => s.prefs?.job !== false && await once(s.endpoint, `draft:${id}`)
     ? await send(s, { title: "DRAFT ZAČÍNÁ", body: `${d.name} · klepni a vyber si legendy`, tag: `draft-${id}`, url: `/#/draft/${id}`, vibrate: [200, 80, 200, 80, 200] }) : false));
+  return { subs: subs?.length ?? 0, sent: r.filter(Boolean).length };
+}
+
+// kolo draftu → stůl a soupeř, vyhlášení času 10 / 5 / 1 min
+async function forDraftRound(d: any) {
+  const cut = d.status === "cut";
+  const { data: ms } = await db.from("draft_matches").select("*").eq("draft_id", d.id).eq("cut", cut).eq("round", d.round);
+  const { data: ps } = await db.from("draft_players").select("id,name,user_id").eq("draft_id", d.id);
+  const P = new Map((ps ?? []).map((p: any) => [p.id, p]));
+  const { data: subs } = await db.from("push_subs").select("*").in("user_id", (ps ?? []).filter((p: any) => p.user_id).map((p: any) => p.user_id));
+  const n = d.cut_size / 2 ** (d.round - 1);
+  const rn = cut ? (({ 2: "Finále", 4: "Semifinále", 8: "Čtvrtfinále", 16: "Osmifinále" } as any)[n] ?? `Top ${n}`) : `Kolo ${d.round}/${d.rounds}`;
+  const left = d.round_ends_at ? new Date(d.round_ends_at).getTime() - Date.now() : null, url = `/#/draft/${d.id}`;
+  const r = await Promise.all(((subs ?? []) as Sub[]).map(async (s) => {
+    const p: any = (ps ?? []).find((x: any) => x.user_id === s.user_id), m: any = p && (ms ?? []).find((x: any) => x.p1 === p.id || x.p2 === p.id);
+    if (!m) return false;
+    if (s.prefs?.job !== false && (!m.done || !m.p2) && await once(s.endpoint, `dj:${m.id}`)) {
+      const o: any = m.p2 && P.get(m.p1 === p.id ? m.p2 : m.p1);
+      return await send(s, { title: m.p2 ? `NEW JOB · STŮL ${m.table_no}` : "NEW JOB · BYE", body: m.p2 ? `${rn} · VS: ${o?.name ?? "?"}` : `${rn} · volné kolo (výhra)`, tag: `draft-${d.id}`, url, vibrate: [120, 60, 120] });
+    }
+    if (m.done || s.prefs?.time === false || left === null || left < -30000) return false;
+    const th = left <= 60000 ? 1 : left <= 300000 ? 5 : left <= 600000 ? 10 : 0;
+    if (!th || !await once(s.endpoint, `dt:${m.id}:${th}`)) return false;
+    return await send(s, { title: th === 1 ? "TIME CALL · POSLEDNÍ MINUTA" : `TIME CALL · ZBÝVÁ ${th} MINUT`, body: `${rn} · stůl ${m.table_no}`, tag: `dtime-${d.id}`, url, vibrate: th === 1 ? [300, 100, 300] : [150] });
+  }));
   return { subs: subs?.length ?? 0, sent: r.filter(Boolean).length };
 }
 
