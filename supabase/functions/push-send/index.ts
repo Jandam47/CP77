@@ -94,6 +94,17 @@ async function forTournament(tid: number) {
   return { subs: subs?.length ?? 0, sent };
 }
 
+// start draftu → výzva všem přihlášeným hráčům
+async function forDraft(id: number) {
+  const { data: d } = await db.from("drafts").select("id,name,status").eq("id", id).maybeSingle();
+  if (!d || d.status !== "drafting") return { skip: "neběží" };
+  const { data: ps } = await db.from("draft_players").select("user_id").eq("draft_id", id).not("user_id", "is", null);
+  const { data: subs } = await db.from("push_subs").select("*").in("user_id", (ps ?? []).map((p: any) => p.user_id));
+  const r = await Promise.all(((subs ?? []) as Sub[]).map(async (s) => s.prefs?.job !== false && await once(s.endpoint, `draft:${id}`)
+    ? await send(s, { title: "DRAFT ZAČÍNÁ", body: `${d.name} · klepni a vyber si legendy`, tag: `draft-${id}`, url: `/#/draft/${id}`, vibrate: [200, 80, 200, 80, 200] }) : false));
+  return { subs: subs?.length ?? 0, sent: r.filter(Boolean).length };
+}
+
 async function test(req: Request) {
   const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
   const { data: u } = await db.auth.getUser(token);
@@ -115,5 +126,5 @@ Deno.serve(async (req) => {
   if (body?.test) return await test(req);
   const { data: sec } = await db.from("sync_state").select("info").eq("key", "push-secret").maybeSingle();
   if (!sec?.info?.k || req.headers.get("x-cp77-key") !== sec.info.k) return json({ error: "forbidden" }, 403);
-  return json(await forTournament(Number(body.tid)));
+  return json(body.draft ? await forDraft(Number(body.draft)) : await forTournament(Number(body.tid)));
 });

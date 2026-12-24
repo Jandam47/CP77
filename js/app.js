@@ -205,6 +205,7 @@
           <div class="meta"><span>${dateCZ(t.date)}${t.starts_at && t.status === "registration" ? ` · ${hhmm(t.starts_at)}` : ""}</span><span>${esc(M.venue[t.venue_id]?.name)}</span>
             <span>${t.status === "running" ? esc(t.round_label || "Probíhá") : plur((M.regsByT[t.id] || []).length || t.player_count || 0, "přihlášený", "přihlášení", "přihlášených")}</span>${fmtTag(t.format)}</div></a>`;
       $view.innerHTML = `<h1>Turnaje</h1><p class="sub">Výsledky stažené z melee.gg</p>
+        <div id="draftList"></div>
         ${liveT.length ? `<div class="month live-h">● Živě</div>${liveT.map(liveCard).join("")}` : ""}
         ${regT.length ? `<div class="month">Registrace</div>${regT.map(liveCard).join("")}` : ""}
         ${liveT.length || regT.length ? `<div class="month">Odehrané</div>` : ""}
@@ -216,8 +217,10 @@
             <div class="row"><div class="t">${esc(shortName(t))}</div>${t._winner != null ? `<div class="win">🏆 ${esc(pname(t._winner))}</div>` : ""}</div>
             <div class="meta"><span>${dateCZ(t.date)}</span><span>${esc(M.venue[t.venue_id]?.name)}</span><span>${nPlayers(t.player_count)}</span>${fmtTag(t.format)}</div>
           </a>`;
-        }).join("") || `<div class="empty">Žádné turnaje.</div>`}`;
+        }).join("") || `<div class="empty">Žádné turnaje.</div>`}
+        ${sb ? `<p class="sub"><a href="#/draft/kod" style="color:var(--c)">Mám kód k draftu ▸</a></p>` : ""}${window.CP77Draft?.fab() || ""}`;
       bindFilters(f, "f-tours", render);
+      window.CP77Draft?.fillList();
     };
     render();
   }
@@ -385,7 +388,7 @@
   let verSig = null;
   async function checkVersion() {
     try {
-      const sig = (await Promise.all(["js/app.js", "css/app.css", "js/cyberdice.js"].map(f => fetch(f, { method: "HEAD", cache: "no-store" }).then(r => r.ok ? r.headers.get("content-length") : null)))).join();
+      const sig = (await Promise.all(["js/app.js", "css/app.css", "js/cyberdice.js", "js/draft.js", "js/legends.js"].map(f => fetch(f, { method: "HEAD", cache: "no-store" }).then(r => r.ok ? r.headers.get("content-length") : null)))).join();
       if (sig.split(",").some(x => !x)) return;
       if (!verSig) { verSig = sig; return; }
       if (sig === verSig || document.querySelector(".verbar")) return;
@@ -1902,7 +1905,7 @@
   async function updateApp() {
     const btn = document.getElementById("appUpd");
     if (btn) { btn.disabled = true; btn.textContent = "Stahuji…"; }
-    const files = ["./", "index.html", "sw.js", "js/fair.js", "js/sfx.js", "css/app.css", "js/app.js", "js/config.js", "js/cyberdice.js", "js/vendor/qrcode.min.js", "js/vendor/dice3d.min.js", "js/vendor/supabase.min.js", "manifest.webmanifest"];
+    const files = ["./", "index.html", "sw.js", "js/fair.js", "js/sfx.js", "css/app.css", "js/app.js", "js/config.js", "js/cyberdice.js", "js/vendor/qrcode.min.js", "js/vendor/dice3d.min.js", "js/vendor/supabase.min.js", "js/legends.js", "js/draft.js", "manifest.webmanifest"];
     let lm = null;
     await Promise.all(files.map(f => fetch(f, { cache: "reload" }).then(r => { if (f === "js/app.js") lm = r.headers.get("last-modified"); }).catch(() => {})));
     try { if ("caches" in window) for (const k of await caches.keys()) await caches.delete(k); } catch (e) {}
@@ -1992,7 +1995,7 @@
       <h2>Push notifikace</h2><div id="pushBox"><div class="loading">Načítám…</div></div>
       <button class="btn ghost" type="button" id="nDemo">▶ Vyzkoušet upozornění</button>
       <p class="sub" style="font-size:13px;margin-top:6px">Ukáže testovací kartu NEW JOB, vyhlášení času 10 / 5 / 1 min a výsledek (asi 35 s). Nic se neukládá.</p>
-      ${me.role === "admin" ? `<h2>Admin: žádosti o párování</h2><div id="adminBox"><div class="loading">Načítám…</div></div>` : ""}
+      ${me.role === "admin" ? `<h2>Admin: organizátoři</h2><div id="roleBox"><div class="loading">Načítám…</div></div><h2>Admin: žádosti o párování</h2><div id="adminBox"><div class="loading">Načítám…</div></div>` : ""}
       <h2>Účet</h2><button class="btn ghost" id="logout">Odhlásit</button>
       <h2>Aplikace</h2>
       <button class="btn ghost" type="button" id="appUpd">⟳ Aktualizovat verzi</button>
@@ -2011,7 +2014,24 @@
     }).catch(() => {});
     document.getElementById("logout").onclick = async () => { await logout(); location.hash = "#/profil"; };
     renderClaimBox();
-    if (me.role === "admin") renderAdminBox();
+    if (me.role === "admin") { renderAdminBox(); renderRoleBox(); }
+  }
+
+  // role organizátora: smí zakládat drafty a používat „Proběhla změna“
+  async function renderRoleBox(msg = "") {
+    const box = document.getElementById("roleBox"); if (!box) return;
+    const { data, error } = await sb.from("profiles").select("user_id,nick,role").order("nick").limit(1000);
+    if (error) { box.innerHTML = `<div class="note">Profily se nepodařilo načíst.</div>`; return; }
+    const orgs = data.filter(p => p.role === "organizer"), rest = data.filter(p => p.role === "player");
+    box.innerHTML = `<p class="sub" style="font-size:13px">Organizátor může zakládat drafty a načíst změny z melee hned.</p>
+      ${orgs.length ? `<table class="tbl"><tbody>${orgs.map(p => `<tr><td class="name">${esc(p.nick)}</td><td class="num"><button class="btn ghost small" data-unorg="${p.user_id}">Odebrat</button></td></tr>`).join("")}</tbody></table>` : `<div class="empty" style="padding:12px">Zatím žádný organizátor.</div>`}
+      <form id="orgForm" class="nickform"><label for="orgIn">Přidat organizátora</label><div class="nickrow"><input id="orgIn" list="orgNicks" autocomplete="off" placeholder="nick na CP77"><button class="btn" type="submit">Přidat</button></div>
+      <datalist id="orgNicks">${rest.map(p => `<option value="${esc(p.nick)}">`).join("")}</datalist><small class="${msg ? "err" : ""}">${esc(msg)}</small></form>`;
+    const set = async (id, role) => { const { error } = await sb.rpc("set_role", { target: id, new_role: role }); renderRoleBox(error ? error.message : ""); };
+    box.querySelectorAll("[data-unorg]").forEach(b => b.onclick = () => set(b.dataset.unorg, "player"));
+    document.getElementById("orgForm").onsubmit = e => { e.preventDefault();
+      const v = document.getElementById("orgIn").value.trim().toLowerCase(), p = rest.find(x => x.nick.toLowerCase() === v);
+      p ? set(p.user_id, "organizer") : renderRoleBox("Takový nick na CP77 není."); };
   }
 
   async function renderClaimBox() {
@@ -2438,15 +2458,18 @@
   function route() {
     clearInterval(timerInt);
     const [, a = "hraci", b] = (location.hash || "#/hraci").split("/").map(x => { try { return decodeURIComponent(x); } catch { return x; } });
-    screenWake.set((a === "tools" && ["cyberdice", "legendy", "casomira"].includes(b)) || a === "tv");
+    screenWake.set((a === "tools" && ["cyberdice", "legendy", "casomira"].includes(b)) || a === "tv" || a === "draft");
     if (!(a === "tools" && b === "cyberdice")) window.CyberDice?.close();
     if (a !== "tv") closeTV();
-    const tab = { turnaj: "turnaje", hrac: "hraci", nastaveni: "profil" }[a] || a;
+    const tab = { turnaj: "turnaje", draft: "turnaje", hrac: "hraci", nastaveni: "profil" }[a] || a;
     document.querySelectorAll(".bottomnav a").forEach(x => x.classList.toggle("on", x.dataset.tab === tab));
-    ({ turnaje: viewTournaments, turnaj: () => viewTournament(+b), hraci: viewPlayers, hrac: () => viewPlayer(b),
+    ({ turnaje: viewTournaments, draft: () => window.CP77Draft ? CP77Draft.view(b) : notFound(), turnaj: () => viewTournament(+b), hraci: viewPlayers, hrac: () => viewPlayer(b),
        meta: () => ["news", "tier", "turnaje"].includes(b) ? viewMetaNews(b) : b === "komunita" ? viewMeta() : b === "spoilery" ? viewSpoilers() : viewMetaWheel(), tv: () => { viewTournament(+b); openTV(+b); }, tools: () => b === "cyberdice" ? viewDice() : b === "casomira" ? viewTools() : b === "legendy" ? viewLegends() : (viewTools(), openToolsWheel(() => location.replace("#/tools/casomira"))), profil: () => b ? viewMine(b) : viewProfile(), nastaveni: viewSettings, zapas: viewJob }[a] || notFound)();
     $view.scrollTop = 0;
   }
+
+  window.CP77Draft?.init({ sb, $view, esc, store, notFound, isOrg, session: () => session, me: () => me,
+    venues: () => D.venues, venue: id => M.venue[id]?.name || "Jinde" });
 
   (async () => {
     try { await load(); }
@@ -2475,7 +2498,7 @@
         const changed = (s?.user?.id || null) !== (session?.user?.id || null);
         session = s;
         if (!changed) return;
-        loadMe().then(() => { updateUserChip(); job.start(); push.sync(); if (location.hash.startsWith("#/profil")) route(); });
+        loadMe().then(() => { updateUserChip(); job.start(); push.sync(); window.CP77Draft?.invite(); if (/^#\/(profil|turnaje|draft)/.test(location.hash)) route(); });
       });
       if (session && !me && !OFFLINE && !location.hash.startsWith("#/profil")) location.hash = "#/profil";
     }
@@ -2493,6 +2516,7 @@
     window.addEventListener("hashchange", route);
     route();
     startRealtime();
+    window.CP77Draft?.start();
     checkVersion();
   })();
 })();
