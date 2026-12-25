@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-24",
+ "updated": "2026-12-25",
  "set": {
   "name": "Edgerunners: Burn Bright",
   "code": "BUR",
@@ -25,37 +25,42 @@
   {
    "name": "Oficiální blog",
    "url": "https://cyberpunktcg.com/blog",
-   "checked": "2026-12-24"
+   "checked": "2026-12-25"
   },
   {
    "name": "choom.gg – databáze karet (BUR-xxx)",
    "url": "https://choom.gg/cards",
-   "checked": "2026-12-24"
+   "checked": "2026-12-25"
   },
   {
    "name": "ExBurst – nově přidané karty",
    "url": "https://exburst.dev/cyberpunk/",
-   "checked": "2026-12-24"
+   "checked": "2026-12-25"
   },
   {
    "name": "PlayDreamz – přehled odhalení",
    "url": "https://playdreamz.com/cyberpunk-tcg-edgerunners-burn-bright/",
-   "checked": "2026-12-24"
+   "checked": "2026-12-25"
   },
   {
    "name": "Phoenix TCG – Burn Bright",
    "url": "https://phoenixtcg.eu/blogs/news/cyberpunk-tcg-edgerunners-burn-bright",
-   "checked": "2026-12-24"
+   "checked": "2026-12-25"
   },
   {
    "name": "TCGplayer – presale BUR",
    "url": "https://www.tcgplayer.com/product/739096/cyberpunk-tcg-edgerunners-burn-bright-rebecca-guns-and-giggles",
-   "checked": "2026-12-24"
+   "checked": "2026-12-25"
   },
   {
    "name": "Miniature Market – Pre-Release Kit",
    "url": "https://www.miniaturemarket.com/Cyberpunk-TCG-Edgerunners-Burn-Bright-Pre-Release-Kit-Preorder/WCOCPBBPK",
-   "checked": "2026-12-24"
+   "checked": "2026-12-25"
+  },
+  {
+   "name": "Kanto Post – Cyberpunk TCG",
+   "url": "https://www.kantopost.com/cyberpunk-tcg/sasha-see-what-i-see/",
+   "checked": "2026-12-25"
   }
  ],
  "cards": [
@@ -354,25 +359,25 @@
   },
   {
    "number": null,
-   "type": null,
+   "type": "Program",
    "color": null,
    "rarity": null,
-   "cost": null,
+   "cost": 10,
    "power": null,
    "ram": null,
    "tags": [],
-   "text": "",
+   "text": "Costs only 1 if you control a NETRUNNER Unit. Draw 2 cards, then put 1 card from your hand on top of your deck.",
    "artist": null,
    "image": "https://crrvjqecljswavbzpmjx.supabase.co/storage/v1/object/public/blog-covers/set2-burn-bright/see-what-i-see.webp",
    "firstSeen": "2026-10-20",
-   "note": "",
+   "note": "Odhaleno na Vánoce 2026. Text je převzatý z popisu Kanto Post, přesné znění a barva zatím nejsou ověřené. Kombinuje se se Sashou (Won't Let You Down) – položíš si navrch drahou kartu.",
    "id": "see-what-i-see",
    "name": "See What I See",
-   "status": "art",
-   "addedOn": "2026-10-20",
+   "status": "full",
+   "addedOn": "2026-12-25",
    "source": {
-    "name": "choom.gg",
-    "url": "https://choom.gg/blog/burn-bright-set-2-first-look"
+    "name": "Kanto Post",
+    "url": "https://www.kantopost.com/cyberpunk-tcg/sasha-see-what-i-see/"
    }
   },
   {
@@ -489,9 +494,59 @@
     "name": "Cyberpunk TCG (X)",
     "url": "https://x.com/Cyberpunk_TCG/status/2127812595331531110"
    }
+  },
+  {
+   "number": null,
+   "type": null,
+   "color": null,
+   "rarity": null,
+   "cost": null,
+   "power": null,
+   "ram": null,
+   "tags": [],
+   "text": null,
+   "artist": null,
+   "image": null,
+   "firstSeen": "2026-12-25",
+   "status": "art",
+   "addedOn": "2026-12-25",
+   "source": {
+    "name": "Kanto Post",
+    "url": "https://www.kantopost.com/cyberpunk-tcg/sasha-see-what-i-see/"
+   },
+   "id": "monowire-lucys-reach",
+   "name": "Monowire: Lucy's Reach",
+   "note": "Vánoční odhalení 2026; zatím známe jen název."
+  },
+  {
+   "number": null,
+   "type": null,
+   "color": null,
+   "rarity": null,
+   "cost": null,
+   "power": null,
+   "ram": null,
+   "tags": [],
+   "text": null,
+   "artist": null,
+   "image": null,
+   "firstSeen": "2026-12-25",
+   "status": "art",
+   "addedOn": "2026-12-25",
+   "source": {
+    "name": "Kanto Post",
+    "url": "https://www.kantopost.com/cyberpunk-tcg/sasha-see-what-i-see/"
+   },
+   "id": "found-family",
+   "name": "Found Family",
+   "note": "Vánoční odhalení 2026; zatím známe jen název."
   }
  ],
  "changelog": [
+  {
+   "date": "2026-12-25",
+   "text": "Vánoční odhalení: See What I See doplněna na plnou kartu (Program, cena 10, s Netrunner Unitem jen 1; lízni 2 a 1 kartu vrať navrch balíčku). Nové názvy bez artu: Monowire: Lucy's Reach a Found Family."
+  },
   {
    "date": "2026-12-23",
    "text": "Nový art: David Martinez: Burning Bright (TOPDOG Entertainment, oficiální X). Doplněn obsah Pre-Release Kitu (6 boosterů, Legend Pack se 3 legendami, promo karta, kostky)."
