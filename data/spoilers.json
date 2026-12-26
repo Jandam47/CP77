@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-25",
+ "updated": "2026-12-26",
  "set": {
   "name": "Edgerunners: Burn Bright",
   "code": "BUR",
@@ -25,42 +25,47 @@
   {
    "name": "Oficiální blog",
    "url": "https://cyberpunktcg.com/blog",
-   "checked": "2026-12-25"
+   "checked": "2026-12-26"
+  },
+  {
+   "name": "Oficiální databáze karet",
+   "url": "https://cyberpunktcg.com/cards?set=SET-EDGERUNNERS-BURN-BRIGHT",
+   "checked": "2026-12-26"
   },
   {
    "name": "choom.gg – databáze karet (BUR-xxx)",
    "url": "https://choom.gg/cards",
-   "checked": "2026-12-25"
+   "checked": "2026-12-26"
   },
   {
    "name": "ExBurst – nově přidané karty",
    "url": "https://exburst.dev/cyberpunk/",
-   "checked": "2026-12-25"
+   "checked": "2026-12-26"
   },
   {
    "name": "PlayDreamz – přehled odhalení",
    "url": "https://playdreamz.com/cyberpunk-tcg-edgerunners-burn-bright/",
-   "checked": "2026-12-25"
+   "checked": "2026-12-26"
   },
   {
    "name": "Phoenix TCG – Burn Bright",
    "url": "https://phoenixtcg.eu/blogs/news/cyberpunk-tcg-edgerunners-burn-bright",
-   "checked": "2026-12-25"
+   "checked": "2026-12-26"
   },
   {
    "name": "TCGplayer – presale BUR",
    "url": "https://www.tcgplayer.com/product/739096/cyberpunk-tcg-edgerunners-burn-bright-rebecca-guns-and-giggles",
-   "checked": "2026-12-25"
+   "checked": "2026-12-26"
   },
   {
    "name": "Miniature Market – Pre-Release Kit",
    "url": "https://www.miniaturemarket.com/Cyberpunk-TCG-Edgerunners-Burn-Bright-Pre-Release-Kit-Preorder/WCOCPBBPK",
-   "checked": "2026-12-25"
+   "checked": "2026-12-26"
   },
   {
    "name": "Kanto Post – Cyberpunk TCG",
    "url": "https://www.kantopost.com/cyberpunk-tcg/sasha-see-what-i-see/",
-   "checked": "2026-12-25"
+   "checked": "2026-12-26"
   }
  ],
  "cards": [
@@ -232,7 +237,7 @@
    "artist": null,
    "image": "https://cdn.exburst.dev/cards/cyberpunk/render-a7e16b37-8a28-4853-bbfc-84082ab43811.webp?v=396fbd1584cd7eb1",
    "firstSeen": "2026-11-26",
-   "note": "Champion-stamped verze je cena pro vítěze každého Edgerunner Open Regional. Text karty zatím nikde nevidím.",
+   "note": "Champion-stamped verze je cena pro vítěze každého Edgerunner Open Regional. V oficiální databázi je vedená jen jako promo „Edgerunner Open S 1“ #055 (zatím ne jako karta setu BUR); text karty se nepodařilo přečíst.",
    "id": "guts-rebeccas-carnage",
    "name": "Guts: Rebecca's Carnage",
    "status": "full",
@@ -543,6 +548,10 @@
   }
  ],
  "changelog": [
+  {
+   "date": "2026-12-26",
+   "text": "Ověřeno proti oficiální databázi karet: z Burn Bright v ní je zatím 6 karet (Rebecca, Zhuo, Gloria, Wired Reaver, Dorio, Lucyna), statistiky sedí. Guts je tam vedený jako promo Edgerunner Open S 1 #055."
+  },
   {
    "date": "2026-12-25",
    "text": "Vánoční odhalení: See What I See doplněna na plnou kartu (Program, cena 10, s Netrunner Unitem jen 1; lízni 2 a 1 kartu vrať navrch balíčku). Nové názvy bez artu: Monowire: Lucy's Reach a Found Family."
