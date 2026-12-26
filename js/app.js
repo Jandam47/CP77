@@ -782,6 +782,8 @@
     { label: "CyberDice", icon: "dice", color: "#FCE80A", go: "#/tools/cyberdice" },
     { label: "Časomíra kola", short: "Časomíra", icon: "clock", color: "#00E5FF", go: "#/tools/casomira" },
     { label: "Randocall – náhodný reveal legendy", short: "Randocall", icon: "cards", color: "#FCE80A", go: "#/tools/legendy", bg: "assets/randocall-wide.jpg" },
+    // hra proti botovi (složka hra/) se zatím testuje, vidí ji jen admin
+    ...(me?.role === "admin" ? [{ label: "Hra proti botovi", short: "Hra", icon: "cards", color: "#FF2E57", run: () => { location.href = "hra/"; } }] : []),
   ] });
   const openToolsWheel = onClose => openWheel(TOOLS_TREE(), { title: "Tools", hint: "Co potřebuješ?", onClose });
   let diceFrom = "#/tools/casomira";
