@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-26",
+ "updated": "2026-12-27",
  "set": {
   "name": "Edgerunners: Burn Bright",
   "code": "BUR",
@@ -25,47 +25,57 @@
   {
    "name": "Oficiální blog",
    "url": "https://cyberpunktcg.com/blog",
-   "checked": "2026-12-26"
+   "checked": "2026-12-27"
   },
   {
    "name": "Oficiální databáze karet",
    "url": "https://cyberpunktcg.com/cards?set=SET-EDGERUNNERS-BURN-BRIGHT",
-   "checked": "2026-12-26"
+   "checked": "2026-12-27"
   },
   {
    "name": "choom.gg – databáze karet (BUR-xxx)",
    "url": "https://choom.gg/cards",
-   "checked": "2026-12-26"
+   "checked": "2026-12-27"
   },
   {
    "name": "ExBurst – nově přidané karty",
    "url": "https://exburst.dev/cyberpunk/",
-   "checked": "2026-12-26"
+   "checked": "2026-12-27"
   },
   {
    "name": "PlayDreamz – přehled odhalení",
    "url": "https://playdreamz.com/cyberpunk-tcg-edgerunners-burn-bright/",
-   "checked": "2026-12-26"
+   "checked": "2026-12-27"
   },
   {
    "name": "Phoenix TCG – Burn Bright",
    "url": "https://phoenixtcg.eu/blogs/news/cyberpunk-tcg-edgerunners-burn-bright",
-   "checked": "2026-12-26"
+   "checked": "2026-12-27"
   },
   {
    "name": "TCGplayer – presale BUR",
    "url": "https://www.tcgplayer.com/product/739096/cyberpunk-tcg-edgerunners-burn-bright-rebecca-guns-and-giggles",
-   "checked": "2026-12-26"
+   "checked": "2026-12-27"
   },
   {
    "name": "Miniature Market – Pre-Release Kit",
    "url": "https://www.miniaturemarket.com/Cyberpunk-TCG-Edgerunners-Burn-Bright-Pre-Release-Kit-Preorder/WCOCPBBPK",
-   "checked": "2026-12-26"
+   "checked": "2026-12-27"
   },
   {
    "name": "Kanto Post – Cyberpunk TCG",
    "url": "https://www.kantopost.com/cyberpunk-tcg/sasha-see-what-i-see/",
-   "checked": "2026-12-26"
+   "checked": "2026-12-27"
+  },
+  {
+   "name": "Oficiální blog – Art Q+A (Burn Bright)",
+   "url": "https://cyberpunktcg.com/blog/ebb-art-qa",
+   "checked": "2026-12-27"
+  },
+  {
+   "name": "Choom Battler – seznam karet BUR",
+   "url": "https://choombattler.com/sets/edgerunners-burn-bright",
+   "checked": "2026-12-27"
   }
  ],
  "cards": [
@@ -556,9 +566,105 @@
     "name": "PlayDreamz",
     "url": "https://playdreamz.com/cyberpunk-tcg-edgerunners-burn-bright/"
    }
+  },
+  {
+   "number": null,
+   "type": null,
+   "color": null,
+   "rarity": null,
+   "cost": null,
+   "power": null,
+   "ram": null,
+   "tags": [],
+   "text": null,
+   "artist": null,
+   "image": null,
+   "firstSeen": "2026-12-23",
+   "note": "Zatím jen art z oficiálního Art Q+A (23. 12.), název podle přehledu PlayDreamz; statistiky a text nejsou známé.",
+   "id": "maine-always-running",
+   "name": "Maine: Always Running",
+   "status": "art",
+   "addedOn": "2026-12-27",
+   "source": {
+    "name": "Oficiální blog – Art Q+A s Jonnym Ernerem",
+    "url": "https://cyberpunktcg.com/blog/ebb-art-qa"
+   }
+  },
+  {
+   "number": null,
+   "type": null,
+   "color": null,
+   "rarity": null,
+   "cost": null,
+   "power": null,
+   "ram": null,
+   "tags": [],
+   "text": null,
+   "artist": null,
+   "image": null,
+   "firstSeen": "2026-12-23",
+   "note": "Zatím jen art z oficiálního Art Q+A (23. 12.), název podle přehledu PlayDreamz; statistiky a text nejsou známé.",
+   "id": "lucyna-kushinada-girl-on-fire",
+   "name": "Lucyna Kushinada: Girl On Fire",
+   "status": "art",
+   "addedOn": "2026-12-27",
+   "source": {
+    "name": "Oficiální blog – Art Q+A s Jonnym Ernerem",
+    "url": "https://cyberpunktcg.com/blog/ebb-art-qa"
+   }
+  },
+  {
+   "number": null,
+   "type": null,
+   "color": null,
+   "rarity": null,
+   "cost": null,
+   "power": null,
+   "ram": null,
+   "tags": [],
+   "text": null,
+   "artist": null,
+   "image": null,
+   "firstSeen": "2026-12-23",
+   "note": "Zatím jen art z oficiálního Art Q+A (23. 12.), název podle přehledu PlayDreamz; statistiky a text nejsou známé.",
+   "id": "faraday-and-kiwi-everyone-has-a-price",
+   "name": "Faraday and Kiwi: Everyone Has a Price",
+   "status": "art",
+   "addedOn": "2026-12-27",
+   "source": {
+    "name": "Oficiální blog – Art Q+A s Jonnym Ernerem",
+    "url": "https://cyberpunktcg.com/blog/ebb-art-qa"
+   }
+  },
+  {
+   "number": null,
+   "type": null,
+   "color": null,
+   "rarity": null,
+   "cost": null,
+   "power": null,
+   "ram": null,
+   "tags": [],
+   "text": null,
+   "artist": null,
+   "image": null,
+   "firstSeen": "2026-12-23",
+   "note": "Zatím jen art z oficiálního Art Q+A (23. 12.), název podle přehledu PlayDreamz; statistiky a text nejsou známé.",
+   "id": "adam-smasher-dream-crusher",
+   "name": "Adam Smasher: Dream Crusher",
+   "status": "art",
+   "addedOn": "2026-12-27",
+   "source": {
+    "name": "Oficiální blog – Art Q+A s Jonnym Ernerem",
+    "url": "https://cyberpunktcg.com/blog/ebb-art-qa"
+   }
   }
  ],
  "changelog": [
+  {
+   "date": "2026-12-27",
+   "text": "Nové arty bez textu z oficiálního Art Q+A: Maine: Always Running, Lucyna Kushinada: Girl On Fire, Faraday and Kiwi: Everyone Has a Price a Adam Smasher: Dream Crusher. Nové plné karty ani info o mechanikách či chase raritě se neobjevily."
+  },
   {
    "date": "2026-12-26",
    "text": "Podle oficiální databáze (10 karet BUR) doplněny plné karty: Monowire: Lucy's Reach (BUR-065), Found Family (BUR-108), Guts: Rebecca's Carnage (BUR-022); See What I See má číslo BUR-147, barvu a přesné znění. Zpřesněn text Zhuo a Gloria Martinez."
