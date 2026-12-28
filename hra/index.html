@@ -473,6 +473,8 @@ let HA = { ans: [], i: 0 };
 function ask(S, q, o) { if (HA.i < HA.ans.length) { const z = o[HA.ans[HA.i++]]; if (z) { HA.rev = null; return z[1]; } HA.ans.length = --HA.i; } throw { need: { q, o: o.map(x => x[0]), r: o.map(x => x[2] || refO(x[1])), hid: !!S.hd, rev: HA.rev || null }, S }; }
 // cards an effect uncovers are shown to a human player with the next question, also those he cannot take (ok = the ones that fit, when nothing is chosen)
 const reveal = (S, p, t, c, ok) => { if (S.hu === p && c.length) HA.rev = { t, c: c.slice(), ok: ok || null }; };
+// the human picks a card from his hand to discard; f = which ones may go, the others are shown grey
+const toss = (S, p, t, f) => { const h = S.p[p].hand, o = uniq(f ? h.filter(f) : h); if (o.length > 1) { reveal(S, p, t, h.slice().sort((a, b) => C[a].k - C[b].k || a - b)); return pick(S, p, o, () => 0); } return o[0]; };
 const seen = (S, p, q) => { if (S.hu === p && HA.rev) ask(S, q, [['Pokračovat', null]]); };
 // what an option points at on the table: u = unit or Legend, g = gig (player-index), c = card, h = card in hand, f = die in the fixer area, e = Eddie
 const refO = v => v instanceof Un ? 'u' + v.u : Array.isArray(v) && v[0] instanceof Un ? 'u' + v[0].u : v && v.k ? (v.u ? 'u' + v.u : v.d !== undefined ? 'h' + v.d : '') : '';
@@ -503,7 +505,7 @@ function gigPref(S, p) { const P = S.p[p], f = P.prof; return f.min * minG(P) + 
 function win(S, p, why) { if (S.w < 0) { S.w = p; S.why = why; L(S, p, p === 2 ? 'Remíza' : 'Vyhrává: ' + why, 'win'); } }
 function draw(S, p, n) { const P = S.p[p]; hid(S); for (let i = 0; i < n; i++) { if (!P.deck.length) { win(S, 1 - p, 'soupeři došel balíček'); return; } const d = P.deck.pop(); P.hand.push(d); if (S.log) L(S, p, 'Líže · ' + C[d].n, 'draw'); if (S.st) S.st.dr[p][d] = 1; } }
 const rm = (a, d) => { const i = a.indexOf(d); if (i >= 0) a.splice(i, 1); return i >= 0; };
-function discard(S, p, n, choose) { const P = S.p[p], out = []; for (let i = 0; i < n && P.hand.length; i++) { const d = pick(S, p, uniq(P.hand), worst(S, p), !choose); rm(P.hand, d); P.trash.push(d); out.push(d); L(S, p, 'Odhazuje · ' + C[d].n); } return out; }
+function discard(S, p, n, choose) { const P = S.p[p], out = []; for (let i = 0; i < n && P.hand.length; i++) { const d = S.hu === p ? toss(S, p, n > 1 ? `Odhoď kartu (${i + 1}. z ${n})` : 'Odhoď kartu z ruky') : pick(S, p, uniq(P.hand), worst(S, p), !choose); rm(P.hand, d); P.trash.push(d); out.push(d); L(S, p, 'Odhazuje · ' + C[d].n); } return out; }
 const uniq = a => a.length < 2 ? a.slice() : [...new Set(a)];
 function mill(S, p, n) { const P = S.p[p], o = []; hid(S); while (n-- > 0 && P.deck.length) { const d = P.deck.pop(); P.trash.push(d); o.push(d); } if (S.log && o.length) L(S, p, 'Do odpadu · ' + o.map(d => C[d].n).join(', ')); return o; }
 const bottom = (P, d) => P.deck.unshift(d);
@@ -617,13 +619,13 @@ function stealGig(S, p, u, ok) {
   const P = S.p[p], R = S.p[1 - p]; const o = []; R.gig.forEach((g, i) => { if (legalSteal(S, p, u, g) && (!ok || ok(g))) o.push(i); }); if (!o.length || S.w >= 0) return false;
   const sco = i => { const g = R.gig[i]; R.gig.splice(i, 1); P.gig.push(g); let s = gigPref(S, p) - .6 * gigPref(S, 1 - p); if (legUp(P, ROGUE) && u.L) s += vl(g) & 1 ? 2 : 3; if (u.d === MARAUD && P.field.some(x => x.sp && x !== u && pw(S, x, p) === vl(g))) s += 8; if (sd(g) === 6 && onF(P, RECRUIT)) s += .5; P.gig.pop(); R.gig.splice(i, 0, g); return s; };
   const i = pick(S, p, o, sco, true, i => gigL(S, p, 1 - p, R.gig[i]), i => `g${1 - p}-${i}`), g = R.gig[i];
-  if (onF(R, ALTM)) { const d = R.hand.find(x => C[x].k === vl(g)); if (d !== undefined && (S.hu !== 1 - p || yes(S, `Soupeř bere tvůj d${sd(g)} (${vl(g)}). Odhodit ${C[d].n} a ubránit ho?`))) { rm(R.hand, d); R.trash.push(d); L(S, 1 - p, 'Alt Cunningham · odhazuje a brání krádeži · ' + C[d].n); return false; } }
+  if (onF(R, ALTM)) { let d = R.hand.find(x => C[x].k === vl(g)); if (d !== undefined && (S.hu !== 1 - p || yes(S, `Soupeř bere tvůj d${sd(g)} (${vl(g)}). Odhodit kartu za ${vl(g)} a ubránit ho?`) && ((d = toss(S, 1 - p, 'Alt Cunningham: odhoď kartu za ' + vl(g), x => C[x].k === vl(g))), true))) { rm(R.hand, d); R.trash.push(d); L(S, 1 - p, 'Alt Cunningham · odhazuje a brání krádeži · ' + C[d].n); return false; } }
   R.gig.splice(i, 1); P.gig.push(g); if (S.st) S.st.gg[p]++; L(S, p, `${nm(u)} · krade d${sd(g)} (${vl(g)})`, 'steal');
   if (S.ot && P.gig.length >= 7) { win(S, p, '7 gigů v overtime'); return true; }
   const eq = u.g.length > 0;
   if (u.L && legUp(P, ROGUE)) { if (vl(g) & 1) discard(S, 1 - p, 1); else draw(S, p, 1); }
   if (u.d === GOONS && eq) discard(S, 1 - p, 1);
-  if (u.d === MARAUD) { const r = P.field.find(x => x.sp && x !== u && pw(S, x, p) === vl(g)); if (r) ready(S, p, r); }
+  if (u.d === MARAUD) { const f = x => x.sp && x !== u && pw(S, x, p) === vl(g), r = S.hu === p ? pick(S, p, P.field.filter(f), () => 0) : P.field.find(f); if (r) ready(S, p, r); }
   if (u.d === VROAM) { const j = P.gig.length - 1, v = Math.min(sd(g), vl(g) + 5); setGig(S, p, p, j, v); }
   if (sd(g) === 6) for (const r of P.field) if (r.d === RECRUIT) adjust(S, p, 0, 6, 0);
   if (!u.L || true) { const q = onF(P, QUEEN); if (q && q !== u && !(P.tf & T_QUEEN) && vl(g) < pw(S, u, p, 1)) { P.tf |= T_QUEEN; const n = Math.min(2, P.es); P.es -= n; P.ed += n; } }
@@ -705,7 +707,7 @@ function actions(S, p, all) {
   for (const u of P.field) if (!u.sp && !u.lag) { const A = C[u.d].act; if (A && !u.L) A.forEach((x, i) => { if (e >= x.c && (!x.can || x.can(S, p, u))) a.push({ k: 'act', u: u.u, i }); }); if (u.L && A) A.forEach((x, i) => { if (e >= x.c && (!x.can || x.can(S, p, u))) a.push({ k: 'act', u: u.u, i }); }); if (has(u, OVERW) && e >= 1 && R.field.some(x => x.sp)) a.push({ k: 'over', u: u.u }); }
   return a;
 }
-function useOver(S, p, u) { const R = S.p[1 - p], P = S.p[p]; pay(S, p, 1); L(S, p, `Overwatch · ${nm(u)}`); spendU(S, p, u); if (!P.hand.length) return; const o = R.field.filter(x => x.sp); if (!o.length) return; const t = pick(S, p, o, worth); const need = C[t.d].k || 0; const h = uniq(P.hand).filter(d => C[d].k >= need); const d = h.length ? pick(S, p, h, worst(S, p), true) : pick(S, p, uniq(P.hand), worst(S, p), true); rm(P.hand, d); P.trash.push(d); L(S, p, 'Odhazuje · ' + C[d].n); if (C[d].k >= need) defeat(S, 1 - p, t); }
+function useOver(S, p, u) { const R = S.p[1 - p], P = S.p[p]; pay(S, p, 1); L(S, p, `Overwatch · ${nm(u)}`); spendU(S, p, u); if (!P.hand.length) return; const o = R.field.filter(x => x.sp); if (!o.length) return; const t = pick(S, p, o, worth); const need = C[t.d].k || 0; const h = uniq(P.hand).filter(d => C[d].k >= need); const d = h.length && S.hu === p ? toss(S, p, `Overwatch: odhoď kartu za ${need} nebo víc`, x => C[x].k >= need) : h.length ? pick(S, p, h, worst(S, p), true) : pick(S, p, uniq(P.hand), worst(S, p), true); rm(P.hand, d); P.trash.push(d); L(S, p, 'Odhazuje · ' + C[d].n); if (C[d].k >= need) defeat(S, 1 - p, t); }
 function apply(S, p, a) {
   const P = S.p[p]; if (S.hu === p) S.pf = a.k === 'call' ? 'volání Legendy' : a.d !== undefined ? C[a.d].n : a.u && find(S, a.u) ? nm(find(S, a.u)[1]) : '';
   switch (a.k) {
@@ -986,19 +988,19 @@ def('Hacked Corpo', { cv: .4, play: (S, p) => trashTo(S, p, mill(S, p, 3).filter
 def('Rita Wheeler: No Stupid Questions', { blk: 1, wv: .8 });
 def('Westbrook Netrunner', { play: (S, p) => { S.p[p].west = S.p[p].west.concat(S.n + 1); } });
 def('Lizzy Wizzy: Delicate Weapon', { blk: 1, cv: 1, play: (S, p) => { const P = S.p[p], a = uniq(P.hand.filter(d => C[d].t === 'P' && C[d].k <= 3)).map(d => [d, P.hand]).concat(uniq(P.trash.filter(d => C[d].t === 'P' && C[d].k <= 3)).map(d => [d, P.trash])); a.push(null); const x = pick(S, p, a, z => z ? C[z[0]].k + (C[z[0]].cv || 0) + (z[1] === P.trash ? 1 : 0) : 0); if (x) { rm(x[1], x[0]); cast(S, p, x[0], 'bottom', ' zdarma'); } } });
-def('Maman Brigitte: Spirit of Death', { cv: .8, play: (S, p) => { const P = S.p[p], h = P.hand.filter(d => C[d].t === 'P'), o = rv(S, p).field.filter(u => !u.g.length); if (h.length < 2 || !o.length) return; o.push(null); const t = pick(S, p, o, u => u ? worth(u) : 7); if (!t) return; h.sort((a, b) => cv(S, p, a) - cv(S, p, b)).slice(0, 2).forEach(d => { rm(P.hand, d); P.trash.push(d); L(S, p, 'Odhazuje · ' + C[d].n); }); bottomU(S, 1 - p, t); } });
+def('Maman Brigitte: Spirit of Death', { cv: .8, play: (S, p) => { const P = S.p[p], h = P.hand.filter(d => C[d].t === 'P'), o = rv(S, p).field.filter(u => !u.g.length); if (h.length < 2 || !o.length) return; o.push(null); const t = pick(S, p, o, u => u ? worth(u) : 7); if (!t) return; if (S.hu === p) { for (let i = 0; i < 2; i++) { const d = toss(S, p, `Maman Brigitte: odhoď program (${i + 1}. ze 2)`, x => C[x].t === 'P'); rm(P.hand, d); P.trash.push(d); L(S, p, 'Odhazuje · ' + C[d].n); } } else h.sort((a, b) => cv(S, p, a) - cv(S, p, b)).slice(0, 2).forEach(d => { rm(P.hand, d); P.trash.push(d); L(S, p, 'Odhazuje · ' + C[d].n); }); bottomU(S, 1 - p, t); } });
 def('Modded Muramasa', { wv: 1, end: (S, p, u) => { if (sc(S.p[p]) < sc(rv(S, p))) ready(S, p, u); } });
 def('MT0D12 Flathead', { wv: 1 });
 def('Rogue Amendiares: Queen of the Afterlife', { wv: 3, act: [{ c: 2, q: 1, can: (S, p) => S.att && S.att.p !== p, run: (S, p, u) => minus(S, p, pw(S, u, p)) }] });
 def('Judy Álvarez: Nothing to Doubt', { wv: 4, act: [{ c: 1, can: (S, p) => S.p[p].deck.length > 3, run: (S, p) => { hid(S); const P = S.p[p], d = P.deck.pop(); L(S, p, 'Judy odhaluje · ' + C[d].n); if (C[d].t === 'U') enter(S, p, d, 'zdarma'); else if (C[d].t === 'P' && !C[d].q) cast(S, p, d, 'trash', ' zdarma'); else if (C[d].t === 'G' && eqT(P).length) { P.hand.push(d); freeGear(S, p, d, P.hand); } else P.hand.push(d); } }] });
 def('Modded Kusanagi', { adr: 1, wv: -5, end: (S, p, u) => { L(S, p, 'Vrací se do ruky · ' + nm(u)); moveOut(S, p, u, 'hand'); } });
-const placide = (S, p) => { const h = fromHand(S, p, d => C[d].t === 'P'), o = rv(S, p).field.slice(); if (!h.length || !o.length) return; const t = pick(S, p, S.hu === p ? o.concat(null) : o, u => u ? worth(u) : 0); if (!t || S.hu !== p && worth(t) < 4) return; const d = pick(S, p, h, worst(S, p), true); rm(S.p[p].hand, d); S.p[p].trash.push(d); L(S, p, 'Odhazuje · ' + C[d].n); bottomU(S, 1 - p, t); };
+const placide = (S, p) => { const h = fromHand(S, p, d => C[d].t === 'P'), o = rv(S, p).field.slice(); if (!h.length || !o.length) return; const t = pick(S, p, S.hu === p ? o.concat(null) : o, u => u ? worth(u) : 0); if (!t || S.hu !== p && worth(t) < 4) return; const d = S.hu === p ? toss(S, p, 'Placide: odhoď program', x => C[x].t === 'P') : pick(S, p, h, worst(S, p), true); rm(S.p[p].hand, d); S.p[p].trash.push(d); L(S, p, 'Odhazuje · ' + C[d].n); bottomU(S, 1 - p, t); };
 def('Placide: Voodoo Sentinel', { wv: 4, play: placide, atk: placide });
 /* green */
 def('Corpo Security', { noatk: 1, blk: 1 });
 def("Tyger's Whisper", { play: (S, p) => { if (!(S.p[p].tf & T_CALL)) callLeg(S, p, true); } });
 def('Field Operator', { cv: .3, play: (S, p) => { const s = sc(S.p[p]); if (s > 0 && !(s & 1)) draw(S, p, 1); } });
-def('MaxTac Squadron', { end: (S, p, u) => { if (u.sp) { const l = S.p[p].legs.find(l => l.up && l.sp); if (l) l.sp = false; } } });
+def('MaxTac Squadron', { end: (S, p, u) => { if (u.sp) { const f = l => l.up && l.sp, o = S.p[p].legs.filter(f), l = S.hu === p && o.length > 1 ? ask(S, 'MaxTac Squadron: kterou Legendu připravit?', o.map(l => [nm(l), l])) : o[0]; if (l) l.sp = false; } } });
 def('Valentino Street Racer', { cv: .4, play: (S, p, u) => { const t = pick(S, p, fl(S, p).filter(x => x !== u && (C[x.d].k || 0) <= 5), x => (x.lag && !x.sp ? 9 : 0) + bp(x)); if (t) { t.f |= F_ADR; if (t.lag) L(S, p, 'Může hned útočit · ' + nm(t)); } } });
 def('Goro Takemura: Losing His Way', { wv: 1, atk: (S, p, u) => { const P = S.p[p]; if (P.legs.length && P.legs.every(l => l.up)) u.pm += 5; } });
 def('Maelstrom Zealots', { wv: 5 });
@@ -1009,7 +1011,7 @@ def('Riding Nomad', { adr: 1 }); def('Wraith Marauders', { wv: .5 }); def('Nadia
 def('Panam Palmer: Strength Through Family', { wv: 1.5, atk: (S, p) => { const P = S.p[p], n = P.legs.filter(l => l.up).length; if (P.hand.length && n > 1) { discard(S, p, 1); draw(S, p, n); } } });
 def('MaxTac Heavy', { kf: (S, P, R, k) => Math.max(1, k - R.field.length), cv: .5 });
 def("Sandayu Oda: Hanako's Guardian", { cv: .5, pf: { pair: .5 }, play: (S, p) => { for (let n = pairs(S.p[p]); n > 0; n--) rivalSpend(S, p, rv(S, p).field.filter(u => !u.sp)); } });
-def('Saul Bright: Stormrider', { wv: 5, cv: .5, end: (S, p) => fl(S, p).filter(u => u.sp).sort((a, b) => worth(b) - worth(a)).slice(0, 3).forEach(u => ready(S, p, u)) });
+def('Saul Bright: Stormrider', { wv: 5, cv: .5, end: (S, p) => { let o = fl(S, p).filter(u => u.sp); if (S.hu === p && o.length > 3) { for (let i = 0; i < 3; i++) { const u = ask(S, `Saul: kterou jednotku připravit? (${i + 1}. ze 3)`, o.map(u => [lab(S, p, u), u])); ready(S, p, u); o = o.filter(x => x !== u); } return; } o.sort((a, b) => worth(b) - worth(a)).slice(0, 3).forEach(u => ready(S, p, u)); } });
 /* red */
 def('Japantown Jonin', { play: (S, p) => plus(S, p, 2) });
 def('Ruthless Lowlife', { wv: -1 });
@@ -2102,7 +2104,7 @@ function choose(N){const w=$('wh'),W=$('pg'),wide=W.classList.contains('wide'),b
  for(let c=1;c<=Math.max(R.length,rest.length,1);c++){const a=(bw-24-gap*(c-1))/c,rows=Math.ceil(R.length/c)+Math.ceil(rest.length/c),h=(bh-44-64-(R.length&&rest.length?34:0)-rows*34)/rows*63/88;cw=Math.max(cw,Math.min(a,h,wide?210:190))}cw=Math.floor(Math.max(74,cw));
  const cap=t=>/\(([^()]*)\)$/.exec(t)?.[1]||'',one=(d,j,i,c)=>{const ok=j>=0||N.rev&&N.rev.ok&&N.rev.ok.includes(d);return`<div class="cc ${ok?'ok':'no'}" style="animation-delay:${i*90}ms">${card(d,{big:1,k:'c'+d}).replace('class="k ','class="k bg ').replace('<button',j>=0?`<button data-j="${j}"`:'<button')}${c?`<small>${E(c)}</small>`:''}</div>`};
  let i=0;const A=R.map(d=>one(d,ix(d),i++,'')).join(''),B=rest.map(j=>one(+N.r[j].slice(1),j,i++,cap(N.o[j]))).join(''),grey=R.some(d=>ix(d)<0&&!(N.rev.ok&&N.rev.ok.includes(d)));
- w.innerHTML=`<div class="ch" style="--w:${cw}px;--h:${Math.round(cw*88/63)}px;--dx:${Math.round(bw*.4)}px"><p><b>${E(H.pt||'')}</b>${pickable?grey?'Ťukni na kartu. Šedé si vzít nemůžeš.':'Ťukni na kartu, kterou chceš.':''}</p>${A?`<div class="cr2">${A}</div>`:''}${A&&B?'<p>Další možnosti v odpadu</p>':''}${B?`<div class="cr2">${B}</div>`:''}</div>`;w.style.height=bh+'px';w.style.width=bw+'px';w.hidden=false}
+ w.innerHTML=`<div class="ch" style="--w:${cw}px;--h:${Math.round(cw*88/63)}px;--dx:${Math.round(bw*.4)}px"><p><b>${E(H.pt||'')}</b>${pickable?grey?'Ťukni na kartu. Šedé vybrat nejde.':'Ťukni na kartu, kterou chceš.':''}</p>${A?`<div class="cr2">${A}</div>`:''}${A&&B?'<p>Další možnosti v odpadu</p>':''}${B?`<div class="cr2">${B}</div>`:''}</div>`;w.style.height=bh+'px';w.style.width=bw+'px';w.hidden=false}
 function wheel(){offG();const v=H.v,k=H.gs;if(v.need&&!H.pay&&v.w<0&&chs(v.need)){if(!H.peek)choose(v.need);return}if(v.need&&v.w<0&&v.need.r.some(r=>r[0]==='f')){if(!H.peek)area(0,v.need);return}H.peek=0;if(!k||!v.need||v.w>=0)return;const e=document.querySelector(`#pbo .di[data-r="${k}"]`);if(!e)return void(H.gs=null);const[q,i]=k.slice(1).split('-').map(Number),g=v.p[q].gig[i],d=g/100|0,now=g%100,N=v.need,O=N.o.map((t,j)=>({t,j,m:gigOpt(t)})).filter(x=>N.r[x.j]===k).sort((a,b)=>a.m&&b.m?a.m[1]-b.m[1]:0),n=O.length,w=$('wh'),P=$('pg'),bw=(P.classList.contains('wide')?rc($('pbo')).w:P.clientWidth),bh=P.classList.contains('wide')?P.clientHeight:rc(document.querySelector('#pg>.ab')).y,s=n>14?40:n>9?44:50,R=Math.max(n<5?70:78,n*(s+5)/6.283),m=R+s/2+8,c=mid(rc(e)),x=Math.max(Math.min(m,bw/2),Math.min(Math.max(bw-m,bw/2),c.x)),y=Math.max(52+m,Math.min(bh-m-6,c.y));
  // up to eight values: lower ones on the left half, higher ones on the right, as on a dial
  const lo=O.filter(o=>o.m&&+o.m[1]<now),hi=O.filter(o=>o.m&&+o.m[1]>now),ang=new Map();if(lo.length+hi.length===n&&Math.max(lo.length,hi.length)<=4){lo.slice().reverse().forEach((o,z)=>ang.set(o.j,-90-180*(z+.5)/lo.length));hi.forEach((o,z)=>ang.set(o.j,-90+180*(z+.5)/hi.length))}else O.forEach((o,z)=>ang.set(o.j,-90+360*z/n));
