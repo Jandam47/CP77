@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-27",
+ "updated": "2026-12-28",
  "set": {
   "name": "Edgerunners: Burn Bright",
   "code": "BUR",
@@ -25,57 +25,57 @@
   {
    "name": "Oficiální blog",
    "url": "https://cyberpunktcg.com/blog",
-   "checked": "2026-12-27"
+   "checked": "2026-12-28"
   },
   {
    "name": "Oficiální databáze karet",
    "url": "https://cyberpunktcg.com/cards?set=SET-EDGERUNNERS-BURN-BRIGHT",
-   "checked": "2026-12-27"
+   "checked": "2026-12-28"
   },
   {
    "name": "choom.gg – databáze karet (BUR-xxx)",
    "url": "https://choom.gg/cards",
-   "checked": "2026-12-27"
+   "checked": "2026-12-28"
   },
   {
    "name": "ExBurst – nově přidané karty",
    "url": "https://exburst.dev/cyberpunk/",
-   "checked": "2026-12-27"
+   "checked": "2026-12-28"
   },
   {
    "name": "PlayDreamz – přehled odhalení",
    "url": "https://playdreamz.com/cyberpunk-tcg-edgerunners-burn-bright/",
-   "checked": "2026-12-27"
+   "checked": "2026-12-28"
   },
   {
    "name": "Phoenix TCG – Burn Bright",
    "url": "https://phoenixtcg.eu/blogs/news/cyberpunk-tcg-edgerunners-burn-bright",
-   "checked": "2026-12-27"
+   "checked": "2026-12-28"
   },
   {
    "name": "TCGplayer – presale BUR",
    "url": "https://www.tcgplayer.com/product/739096/cyberpunk-tcg-edgerunners-burn-bright-rebecca-guns-and-giggles",
-   "checked": "2026-12-27"
+   "checked": "2026-12-28"
   },
   {
    "name": "Miniature Market – Pre-Release Kit",
    "url": "https://www.miniaturemarket.com/Cyberpunk-TCG-Edgerunners-Burn-Bright-Pre-Release-Kit-Preorder/WCOCPBBPK",
-   "checked": "2026-12-27"
+   "checked": "2026-12-28"
   },
   {
    "name": "Kanto Post – Cyberpunk TCG",
    "url": "https://www.kantopost.com/cyberpunk-tcg/sasha-see-what-i-see/",
-   "checked": "2026-12-27"
+   "checked": "2026-12-28"
   },
   {
    "name": "Oficiální blog – Art Q+A (Burn Bright)",
    "url": "https://cyberpunktcg.com/blog/ebb-art-qa",
-   "checked": "2026-12-27"
+   "checked": "2026-12-28"
   },
   {
    "name": "Choom Battler – seznam karet BUR",
    "url": "https://choombattler.com/sets/edgerunners-burn-bright",
-   "checked": "2026-12-27"
+   "checked": "2026-12-28"
   }
  ],
  "cards": [
@@ -222,7 +222,7 @@
    ],
    "text": "PLAY – If you equip this Gear to \"LUCYNA KUSHINADA\", draw 1. When the equipped Unit or Legend is spent, adjust a Gig by up to 1.",
    "artist": null,
-   "image": null,
+   "image": "https://cdn.exburst.dev/cards/cyberpunk/render-0be467f3-4a55-44e0-aefc-a090e159bd4e.webp?v=24082d197fc254ad&width=240&quality=75&format=webp",
    "firstSeen": "2026-12-25",
    "status": "full",
    "addedOn": "2026-12-26",
@@ -273,7 +273,7 @@
    ],
    "text": "Search the top 5 cards of your deck, reveal up to 2 Units with different names and add them to your hand; bottom-deck the rest. Ready up to 2 MAINE'S CREW Legends in your Legends area.",
    "artist": "Dardo Studios",
-   "image": null,
+   "image": "https://cdn.exburst.dev/cards/cyberpunk/render-96c6e79f-0290-4a76-824a-f4225652a259.webp?v=2d4ebaa9a909f090&width=240&quality=75&format=webp",
    "firstSeen": "2026-12-25",
    "status": "full",
    "addedOn": "2026-12-26",
@@ -661,6 +661,10 @@
   }
  ],
  "changelog": [
+  {
+   "date": "2026-12-28",
+   "text": "Nové karty ani info o zbylých dvou mechanikách či chase raritě se neobjevily. Doplněny obrázky karet Monowire: Lucy's Reach (BUR-065) a Found Family (BUR-108) z ExBurstu."
+  },
   {
    "date": "2026-12-27",
    "text": "Nové arty bez textu z oficiálního Art Q+A: Maine: Always Running, Lucyna Kushinada: Girl On Fire, Faraday and Kiwi: Everyone Has a Price a Adam Smasher: Dream Crusher. Nové plné karty ani info o mechanikách či chase raritě se neobjevily."
