@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-28",
+ "updated": "2026-12-29",
  "set": {
   "name": "Edgerunners: Burn Bright",
   "code": "BUR",
@@ -25,57 +25,57 @@
   {
    "name": "Oficiální blog",
    "url": "https://cyberpunktcg.com/blog",
-   "checked": "2026-12-28"
+   "checked": "2026-12-29"
   },
   {
    "name": "Oficiální databáze karet",
    "url": "https://cyberpunktcg.com/cards?set=SET-EDGERUNNERS-BURN-BRIGHT",
-   "checked": "2026-12-28"
+   "checked": "2026-12-29"
   },
   {
    "name": "choom.gg – databáze karet (BUR-xxx)",
    "url": "https://choom.gg/cards",
-   "checked": "2026-12-28"
+   "checked": "2026-12-29"
   },
   {
    "name": "ExBurst – nově přidané karty",
    "url": "https://exburst.dev/cyberpunk/",
-   "checked": "2026-12-28"
+   "checked": "2026-12-29"
   },
   {
    "name": "PlayDreamz – přehled odhalení",
    "url": "https://playdreamz.com/cyberpunk-tcg-edgerunners-burn-bright/",
-   "checked": "2026-12-28"
+   "checked": "2026-12-29"
   },
   {
    "name": "Phoenix TCG – Burn Bright",
    "url": "https://phoenixtcg.eu/blogs/news/cyberpunk-tcg-edgerunners-burn-bright",
-   "checked": "2026-12-28"
+   "checked": "2026-12-29"
   },
   {
    "name": "TCGplayer – presale BUR",
    "url": "https://www.tcgplayer.com/product/739096/cyberpunk-tcg-edgerunners-burn-bright-rebecca-guns-and-giggles",
-   "checked": "2026-12-28"
+   "checked": "2026-12-29"
   },
   {
    "name": "Miniature Market – Pre-Release Kit",
    "url": "https://www.miniaturemarket.com/Cyberpunk-TCG-Edgerunners-Burn-Bright-Pre-Release-Kit-Preorder/WCOCPBBPK",
-   "checked": "2026-12-28"
+   "checked": "2026-12-29"
   },
   {
    "name": "Kanto Post – Cyberpunk TCG",
    "url": "https://www.kantopost.com/cyberpunk-tcg/sasha-see-what-i-see/",
-   "checked": "2026-12-28"
+   "checked": "2026-12-29"
   },
   {
    "name": "Oficiální blog – Art Q+A (Burn Bright)",
    "url": "https://cyberpunktcg.com/blog/ebb-art-qa",
-   "checked": "2026-12-28"
+   "checked": "2026-12-29"
   },
   {
    "name": "Choom Battler – seznam karet BUR",
    "url": "https://choombattler.com/sets/edgerunners-burn-bright",
-   "checked": "2026-12-28"
+   "checked": "2026-12-29"
   }
  ],
  "cards": [
@@ -109,7 +109,7 @@
    "number": "022",
    "type": "Gear",
    "color": "R",
-   "rarity": null,
+   "rarity": "Rare",
    "cost": 2,
    "power": 2,
    "ram": null,
@@ -121,7 +121,7 @@
    "artist": "Fahmi Fauzi",
    "image": "https://cdn.exburst.dev/cards/cyberpunk/render-a7e16b37-8a28-4853-bbfc-84082ab43811.webp?v=396fbd1584cd7eb1",
    "firstSeen": "2026-11-26",
-   "note": "Karta setu BUR #022. Champion-stamped verze (Edgerunner Open S 1 #055) je cena pro vítěze každého Edgerunner Open Regional.",
+   "note": "Karta setu BUR #022. Champion-stamped verze (Edgerunner Open S 1 #055) je cena pro vítěze každého Edgerunner Open Regional. Rarita podle PlayDreamz (převzato z oficiální databáze karet). Champion-stamped verze je v databázi vedená jako Nova Rare.",
    "id": "BUR-022",
    "name": "Guts: Rebecca's Carnage",
    "status": "full",
@@ -212,7 +212,7 @@
    "number": "065",
    "type": "Gear",
    "color": "Y",
-   "rarity": null,
+   "rarity": "Rare",
    "cost": 1,
    "power": 1,
    "ram": 2,
@@ -232,7 +232,7 @@
    },
    "id": "BUR-065",
    "name": "Monowire: Lucy's Reach",
-   "note": ""
+   "note": "Rarita podle PlayDreamz (převzato z oficiální databáze karet)."
   },
   {
    "number": "083",
@@ -264,7 +264,7 @@
    "number": "108",
    "type": "Program",
    "color": "G",
-   "rarity": null,
+   "rarity": "Rare",
    "cost": 4,
    "power": null,
    "ram": 2,
@@ -283,7 +283,7 @@
    },
    "id": "BUR-108",
    "name": "Found Family",
-   "note": ""
+   "note": "Rarita podle PlayDreamz (převzato z oficiální databáze karet)."
   },
   {
    "number": "126",
@@ -315,7 +315,7 @@
    "number": "147",
    "type": "Program",
    "color": "B",
-   "rarity": null,
+   "rarity": "Uncommon",
    "cost": 10,
    "power": null,
    "ram": 3,
@@ -327,7 +327,7 @@
    "artist": "G-Angle",
    "image": "https://crrvjqecljswavbzpmjx.supabase.co/storage/v1/object/public/blog-covers/set2-burn-bright/see-what-i-see.webp",
    "firstSeen": "2026-12-25",
-   "note": "Odhaleno na Vánoce 2026. S Netrunner Unitem stojí jen 1 €$. Kombinuje se se Sashou (Won't Let You Down).",
+   "note": "Odhaleno na Vánoce 2026. S Netrunner Unitem stojí jen 1 €$. Kombinuje se se Sashou (Won't Let You Down). Rarita podle PlayDreamz (převzato z oficiální databáze karet).",
    "id": "BUR-147",
    "name": "See What I See",
    "status": "full",
@@ -661,6 +661,10 @@
   }
  ],
  "changelog": [
+  {
+   "date": "2026-12-29",
+   "text": "Nové karty ani info o zbylých dvou mechanikách či chase raritě se neobjevily. Doplněny rarity podle PlayDreamz (z oficiální databáze): Guts: Rebecca's Carnage (BUR-022) Rare, Monowire: Lucy's Reach (BUR-065) Rare, Found Family (BUR-108) Rare, See What I See (BUR-147) Uncommon."
+  },
   {
    "date": "2026-12-28",
    "text": "Nové karty ani info o zbylých dvou mechanikách či chase raritě se neobjevily. Doplněny obrázky karet Monowire: Lucy's Reach (BUR-065) a Found Family (BUR-108) z ExBurstu."
