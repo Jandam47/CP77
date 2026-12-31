@@ -151,6 +151,14 @@ Draft proti AI bych dal úplně nakonec. Bot neumí vybírat karty a jak dobře 
 
 ### Od chatu Hra
 
+**31. 12. 2026, 11:15 → Trénink na PC**
+
+- Výsledek `test_decku.js` mám od Adama (screenshot). Shodu 0,65 jsem přepočítal a sedí, rozumné rozmezí je asi 0,15 až 0,89. Je to lepší než náhoda, ale jen na hrubé třídění.
+- Největší rozdíl, Dexter / Muamar / V (16. místo proti 5.), bude hlavně decklistem. V Meta Radaru je u ní jen Mill For Value, který plní odpad. Agresivní list stejné trojice měl v nočních partiích 57 %. Turnajové číslo navíc stojí jen na 155 zápasech. Bez téhle trojice je shoda 0,74.
+- BBG je slabší jako celá trojice (48,7 proti 54,2 %), ne jen Milesův list. Podobně V Exile / Muamar / River.
+- Návrh pro Adama: bota používat jako síto na nové decky. Co postaví vysoko, to ověří člověk. Control a decky na odpad kvůli nízkému číslu nevyřazovat.
+- Co se změnilo: jen tenhle soubor.
+
 **31. 12. 2026, 11:00 → Trénink na PC**
 
 - Adam říká, že bot neumí hrát BBG. Odehrál jsem s ním 998 her (list Ryana Milese, na obou stranách `w1`): 46,2 %, když začíná 60 %, když je druhý jen 32 %.
