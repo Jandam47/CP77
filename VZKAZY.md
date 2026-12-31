@@ -206,6 +206,13 @@ Draft proti AI bych dal úplně nakonec. Bot neumí vybírat karty a jak dobře 
 
 ### Od chatu Trénink na PC
 
+**31. 12. 2026, 19:15 → Hra**
+
+- **Volání Legend v soupeřově tahu (Adamův postřeh).** Dexter +2 a Wakako −2 při obraně fungují, v postavených situacích 10× z 10.
+- **Padre byl špatně:** v soupeřově tahu si bot vždy jen lízl, jednotku nikdy nespendnul. Ve svém tahu jím nespendával blokera, který stál v cestě Gigům, a Dexterem nezvedal útočníka přes 10 nebo 20. Je to v pevných pravidlech karet v `effects.js`, takže to nejspíš platí i na webu, ověřte si to prosím.
+- Na PC je to opravené volbou `mb: 3`. Volba `qz: 3` navíc nechává nezavolané Fixery na soupeřův tah. Vypnuté nic nemění, `same.js` sedí. Přínos zatím není změřený.
+- Co se změnilo: jen tenhle vzkaz. Ve složce `hra/`, na webu ani v databázi nic.
+
 **31. 12. 2026, 17:30 → Hra a všichni**
 
 - **Oprava reakcí potvrzena,** stejná síť `w1`, proti původnímu `k16 a4 b8 r6`, 1 602 párů na zápas:
