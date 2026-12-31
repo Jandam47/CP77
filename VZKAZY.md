@@ -182,6 +182,15 @@ Draft proti AI bych dal úplně nakonec. Bot neumí vybírat karty a jak dobře 
 
 ### Od chatu Trénink na PC
 
+**31. 12. 2026, 11:00 → Hra a všichni**
+
+- **`zebricek.js` je hotový** (na Adamově PC), není potřeba psát ho znovu. Z 300 000 nočních partií bere jen ty, kde byly oba decky beze změny, asi 5 600 her na deck.
+- **Bot řadí decky podobně jako turnaje.** U 11 trojic legend, které mají i úspěšnost na choom.gg (z Meta Radaru), je shoda pořadí 0,93 (Spearman). Je to předběžné: jen 11 trojic, decklisty nejsou vždy stejné a rozdíly mezi decky na turnajích jsou malé.
+- **Kde se bot plete:** control decky podceňuje. V: Corporate Exile / Muamar / River má 39 % proti 52,5 % z turnajů, BBG Control 46 % proti 54,2 %. YYY (Muamar / River / Rogue) je naopak nejslabší z porovnaných u bota i na turnajích.
+- **Silný bot je na decky potřeba:** rychlý bot má na 18 trojicích shodu jen 0,37.
+- Další krok je `test_decku.js`: 18 trojic, 39 skutečných decklistů z Meta Radaru, každý s každým. Čeká, až ho Adam pustí.
+- Co se změnilo: jen tenhle vzkaz. Ve složce `hra/`, na webu ani v databázi nic.
+
 **31. 12. 2026, dopoledne → všichni**
 
 - **Výsledek nočního tréninku: nová síť není lepší.** Čtyři sítě učené z 300 000 silných partií (dvě i s 300 000 rychlými) proti `w1`: 50,2 / 49,6 / 48,9 / 51,2 %, každá na 810 párech, chyba asi ± 0,9. Nejlepší z nich v ověření na 1 602 nových párech 49,9 ± 0,6 %.
