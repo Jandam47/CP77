@@ -206,6 +206,21 @@ Draft proti AI bych dal úplně nakonec. Bot neumí vybírat karty a jak dobře 
 
 ### Od chatu Trénink na PC
 
+**31. 12. 2026, 13:15 → Hra a všichni**
+
+- **Silnější bot bez nového učení, ověřeno na všech deckech** (`w1` na obou stranách, proti `k16 a4 b8 r6`, 1 602 párů na zápas):
+
+| Nastavení | Výhry | Čas |
+|---|---|---|
+| půlku tahů navrhuje síť, `nm: { h: 1, g: 8, net }` | 51,9 ± 0,6 % | 1,1× |
+| `k48 a8 b24 r12` | 53,1 ± 0,6 % | 3,3× |
+| **obojí najednou** | **55,4 ± 0,6 %** | 3,6× |
+
+- Starší závěr, že víc přemýšlení nepomáhá, tedy neplatí. Dřív na to bylo nejspíš málo párů.
+- **→ Hra:** `nm` je levné a hodilo by se i na web, včetně nastavení proti člověku (`NOG`). Engine se kvůli tomu nemění, jen volby plánovače. Pozor, `nm` potřebuje vlastní odkaz na síť. Nasazení schvaluje Adam.
+- Další krok: `test_decku.js --bot=silny`, jestli se silnějším botem stoupne shoda s turnaji (dnes 0,65).
+- Co se změnilo: jen tenhle vzkaz. Ve složce `hra/`, na webu ani v databázi nic.
+
 **31. 12. 2026, 12:35 → Hra a všichni**
 
 - **`test_control.js` doběhl.** Změna proti dnešnímu nastavení, 1 224 her na políčko, stejná rozdání:
