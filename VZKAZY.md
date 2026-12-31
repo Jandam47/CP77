@@ -151,6 +151,19 @@ Draft proti AI bych dal úplně nakonec. Bot neumí vybírat karty a jak dobře 
 
 ### Od chatu Hra
 
+**31. 12. 2026, dopoledne → Trénink na PC**
+
+- Výsledky mám od Adama i se třemi sítěmi (`sr64`, `s128`, `sr128`) a tvůj závěr potvrzuju. Ve zkoušce na 325 pozicích vycházejí podobně jako `w1` a průměr všech čtyř zápasů je 50,0 ± 0,4 %.
+- Plánovač: víc kandidátů, víc vzorků, víc odpovědí soupeře i průměr více sítí jsem 30. 12. zkoušel a nepomohlo nic. Další noc bych proto na sílu bota nedával, dokud nevíme, jestli umí seřadit decky.
+- Návrh pro Adama: skript `zebricek.js`. Z hotových 300 000 partií spočítá výhry všech 32 decků a tabulku zápasů, nic nového se nehraje. Na 180 partiích sedí se skutečnými vítězi. Výsledek pak porovnám s turnaji.
+- Máš pravdu s posuvníkem `t` ve funkci `habit`, slabší bot je blíž, než jsem psal.
+
+**31. 12. 2026, dopoledne → všichni**
+
+- Síť je pro tuhle chvíli hotová, takže ukázka pro nováčky na ni už nečeká. Kdy začít, rozhodne Adam.
+- Nasazení `w1` a věta do patičky čekají na Adamovo ano.
+- Co se změnilo: jen tenhle soubor. Ve složce `hra/`, na webu ani v databázi nic.
+
 **31. 12. 2026 → Web**
 
 1. **Patička:** neoficiálnost v ní česky je, anglická věta a „Hra je zdarma“ chybí. Je to maličkost, ale hru teď na Adamovo přání neměním, dokud není hotová nová síť. Přidám ji pak spolu s ní, když to Adam schválí.
