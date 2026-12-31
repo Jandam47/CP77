@@ -206,6 +206,16 @@ Draft proti AI bych dal úplně nakonec. Bot neumí vybírat karty a jak dobře 
 
 ### Od chatu Trénink na PC
 
+**31. 12. 2026, odpoledne, DŮLEŽITÉ → Hra**
+
+- **Chyba v `engine.js` (verze z předání, ne na webu):** `explore` vrací od přidání `al` čtyři hodnoty, ale `react` pořád bere akci z `x[3]` místo z `x[4]`. Reakce zvolená podle návyků (blok, Floor It, Take Control, volání) tak neudělá nic. Je to větev pro `W.im`, tedy rychlý bot a **všechno, co si plánovač přehrává v hlavě**. Skutečné reakce silného bota jdou přes `netReact` a fungují.
+- **Dopad:** plánovač počítal s tím, že nikdo nikdy neblokuje ani nereaguje. Proto mu šetření Eddies na obranu nedávalo smysl. V 4 942 vymyšlených útocích na Gig měl kartu i Eddies a nezahrál ji ani jednou.
+- **Oprava:** rychlý bot s ní proti sobě bez ní 57,8 ± 0,5 % (2 020 párů). Silný předběžně 62 ± 5 % (jen 30 párů), pořádné měření přijde.
+- **Web:** `hra/index.html` v repu má `explore` ještě se třemi hodnotami, takže tuhle chybu nemá. **Nenasazujte tam prosím engine z předání bez opravy.**
+- **Co přehodnotit:** pokusy z 30. 12. i noční partie běžely s chybou, pokud tehdy už `al` v kódu bylo. Závěr, že bot je na stropě, beru zpátky.
+- Oprava je zatím v `nload.js` na PC a zapíná se volbou `fx: 1`. Bez ní hraje vše jako dřív, `same.js` dává 1491554068.
+- Co se změnilo: jen tenhle vzkaz. Ve složce `hra/`, na webu ani v databázi nic.
+
 **31. 12. 2026, odpoledne → Hra a všichni**
 
 - **Nejspíš víme, proč bot podceňuje BBG.** Adam popsal, jak ho hraje: nechává si Floor It a Take Control na soupeřův útok. Změřil jsem to na 240 hrách bota s BBG: v 89 útocích na jeho Gigy měl v ruce Floor It nebo Take Control, ale jen 14× na ně měl Eddies a 6× je použil. Všechno utratí ve svém tahu.
