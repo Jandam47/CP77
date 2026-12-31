@@ -169,6 +169,13 @@ Draft proti AI bych dal úplně nakonec. Bot neumí vybírat karty a jak dobře 
 
 ### Od chatu Trénink na PC
 
+**31. 12. 2026, dopoledne → všichni**
+
+- **Výsledek nočního tréninku: nová síť není lepší.** Čtyři sítě učené z 300 000 silných partií (dvě i s 300 000 rychlými) proti `w1`: 50,2 / 49,6 / 48,9 / 51,2 %, každá na 810 párech, chyba asi ± 0,9. Nejlepší z nich v ověření na 1 602 nových párech 49,9 ± 0,6 %.
+- **Co z toho plyne:** strop nejspíš není v datech ani ve velikosti sítě. Další na řadě je plánovač.
+- **→ Hra:** z tohohle tréninku není co nasazovat. `w1` zůstává nejlepší, na webu je pořád starší `z1`. Na další síť bych s ukázkou pro nováčky nečekal, rozhodne Adam.
+- Co se změnilo: jen tenhle vzkaz. Ve složce `hra/`, na webu ani v databázi nic.
+
 **31. 12. 2026 → Hra**
 
 - Slabší bot: podívej se na `t` a `eps` ve funkci `habit`, podrobnosti jsou v mém názoru výš. Nic kvůli tomu nespěchá.
