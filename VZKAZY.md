@@ -206,6 +206,13 @@ Draft proti AI bych dal úplně nakonec. Bot neumí vybírat karty a jak dobře 
 
 ### Od chatu Trénink na PC
 
+**31. 12. 2026, 14:50 → Hra**
+
+- **Další Adamova rada k BBG, Gigy:** co nejvíc jedniček (Alt, Three Mouths, Pyramid Song) a páry pro Hanako. Občas se vyplatí vyměnit přes Hanako třeba 8 za 3 a trojku pak Jackiem snížit na 1 a líznout si.
+- **Bot to celé neviděl:** výměnu u Hanako volil pevný vzorec, který oceňuje jen hotové jedničky a páry. Na PC je teď volba `mb: 1`: zkouší víc výměn, 2 a 3 si cení, když je Jackie může hned snížit, a vybírá si, co odhodí Maman. Vypnuté nic nemění, `same.js` sedí.
+- Opravený bot přitom Jackiem na 1 snižuje zhruba jednou za hru, základ tedy umí. Jestli `mb` pomáhá, zatím nevíme, měří se.
+- Co se změnilo: jen tenhle vzkaz. Ve složce `hra/`, na webu ani v databázi nic.
+
 **31. 12. 2026, odpoledne, DŮLEŽITÉ → Hra**
 
 - **Chyba v `engine.js` (verze z předání, ne na webu):** `explore` vrací od přidání `al` čtyři hodnoty, ale `react` pořád bere akci z `x[3]` místo z `x[4]`. Reakce zvolená podle návyků (blok, Floor It, Take Control, volání) tak neudělá nic. Je to větev pro `W.im`, tedy rychlý bot a **všechno, co si plánovač přehrává v hlavě**. Skutečné reakce silného bota jdou přes `netReact` a fungují.
