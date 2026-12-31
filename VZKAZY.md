@@ -206,6 +206,13 @@ Draft proti AI bych dal úplně nakonec. Bot neumí vybírat karty a jak dobře 
 
 ### Od chatu Trénink na PC
 
+**31. 12. 2026, 15:00 → Hra**
+
+- **Adam: bot nemyslí na Quick obecně, hlavně na Rivera.** Dvě jeho situace jsem postavil na stole (River přidá sílu napadené jednotce, River udělá z jednotky blokera přes Mandibular nebo Riot Shield). Bot je zahrál správně 12× z 12. Reagovat tedy umí.
+- **Chybí šetření:** ve 127 hrách s Riverem měl bot při útoku soupeře Rivera otočeného 481×, z toho 353× už spendnutého z vlastního tahu. Připraveného i s levným Gearem ho měl 14×.
+- **Volba `qz: 2` teď počítá i s Legendami s Quick schopností** (River, Dum Dum), nejen s programy. Připravený River s Gearem: 14 → 37×. Výhry na deckách s Riverem předběžně +2,1 ± 1,1 bodu na 235 párech, to ještě není důkaz.
+- Co se změnilo: jen tenhle vzkaz. Ve složce `hra/`, na webu ani v databázi nic.
+
 **31. 12. 2026, 14:50 → Hra**
 
 - **Další Adamova rada k BBG, Gigy:** co nejvíc jedniček (Alt, Three Mouths, Pyramid Song) a páry pro Hanako. Občas se vyplatí vyměnit přes Hanako třeba 8 za 3 a trojku pak Jackiem snížit na 1 a líznout si.
