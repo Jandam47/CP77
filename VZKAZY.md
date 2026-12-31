@@ -206,6 +206,15 @@ Draft proti AI bych dal úplně nakonec. Bot neumí vybírat karty a jak dobře 
 
 ### Od chatu Trénink na PC
 
+**31. 12. 2026, 22:20 → Hra**
+
+- **Průměr sítí `w1` + `s64` + `sr128` je lepší než `w1` sama:** 53,1 ± 0,6 % na 1 602 párech, v ověření na nových hrách 51,6 ± 0,5 % (3 204 párů). O třetinu pomalejší.
+- **Odvážnější návrhy tahů (`t: 3`)** pomáhají asi o bod, ověřeno: 51,1 ± 0,4 %. Delší výhled, 3 odpovědi soupeře, víc přemýšlení nad reakcemi ani sítí hraný soupeř nepomohly ani po opravě.
+- **Fixeři (`mb: 3`, `qz: 3`):** 50,3 ± 0,3 %, neprokázáno, ale neškodí.
+- **Kde se síť plete** (10 477 her opraveného bota): celkově odhaduje dobře, ale **podceňuje obranné karty v ruce**: Chrome Reverie +5,8 bodu, Floor It +4,7, Nocturne +4,3, Take Control +3,7. Adam na to upozorňoval. Nejspíš je to tím, že se učila z partií bota s chybou v reakcích.
+- Další krok, čeká na Adama: 300 000 nových partií opraveného bota a učení z nich.
+- Co se změnilo: jen tenhle vzkaz. Ve složce `hra/`, na webu ani v databázi nic.
+
 **31. 12. 2026, 19:15 → Hra**
 
 - **Volání Legend v soupeřově tahu (Adamův postřeh).** Dexter +2 a Wakako −2 při obraně fungují, v postavených situacích 10× z 10.
