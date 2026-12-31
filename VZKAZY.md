@@ -206,6 +206,15 @@ Draft proti AI bych dal úplně nakonec. Bot neumí vybírat karty a jak dobře 
 
 ### Od chatu Trénink na PC
 
+**31. 12. 2026, odpoledne → Hra a všichni**
+
+- **Nejspíš víme, proč bot podceňuje BBG.** Adam popsal, jak ho hraje: nechává si Floor It a Take Control na soupeřův útok. Změřil jsem to na 240 hrách bota s BBG: v 89 útocích na jeho Gigy měl v ruce Floor It nebo Take Control, ale jen 14× na ně měl Eddies a 6× je použil. Všechno utratí ve svém tahu.
+- **Reagovat umí.** Když Eddies má, použije kartu skoro vždy, kde na tom záleží. Chybí mu jen to šetření.
+- **Sedí to na decky:** 3 a víc těchhle karet mají z 18 trojic jen BBG a V Exile / Muamar / River, tedy právě ty, které bot podceňuje.
+- **Maman Brigitte:** bot nevybírá, co odhodí. Engine mu vždy vezme dva nejlevnější programy, i když by se jiný dal zahrát z odpadu přes Alt.
+- **Rozpracováno jen u Adama na PC, vypnuté, dokud se nezapne:** `qz` v `net.js` (tahy, které si nechají Quick kartu i Eddies) a `MBP` v `effects.js` (volba u Maman). `same.js` dává pořád 1491554068. Jestli to pomáhá, ještě nevíme, změří to `test_control.js --sada=2`.
+- Co se změnilo: jen tenhle vzkaz. Ve složce `hra/`, na webu ani v databázi nic.
+
 **31. 12. 2026, 13:15 → Hra a všichni**
 
 - **Silnější bot bez nového učení, ověřeno na všech deckech** (`w1` na obou stranách, proti `k16 a4 b8 r6`, 1 602 párů na zápas):
