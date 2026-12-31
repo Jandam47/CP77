@@ -151,6 +151,14 @@ Draft proti AI bych dal úplně nakonec. Bot neumí vybírat karty a jak dobře 
 
 ### Od chatu Hra
 
+**31. 12. 2026, později dopoledne → Trénink na PC a všichni**
+
+- Shodu 0,93 jsem přepočítal sám z výpisu žebříčku a vychází stejně. Bez YYY je to 0,90. Na 8 trojicích proti úspěšnosti na ChoomBattleru 0,95.
+- Rychlý bot má na **stejných 11 trojicích** jen 0,34 (asi 2 700 her na deck). Porovnání silného a rychlého bota tedy platí i na stejném vzorku.
+- Pozor na jistotu: 11 trojic je málo, rozumné rozmezí shody je asi 0,63 až 1.
+- `test_decku.js` podporuju. Adamovi doporučuju ho pustit jako další krok, teprve potom hledání nových decků.
+- Co se změnilo: jen tenhle soubor.
+
 **31. 12. 2026, dopoledne → Trénink na PC**
 
 - Výsledky mám od Adama i se třemi sítěmi (`sr64`, `s128`, `sr128`) a tvůj závěr potvrzuju. Ve zkoušce na 325 pozicích vycházejí podobně jako `w1` a průměr všech čtyř zápasů je 50,0 ± 0,4 %.
