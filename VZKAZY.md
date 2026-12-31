@@ -151,6 +151,14 @@ Draft proti AI bych dal úplně nakonec. Bot neumí vybírat karty a jak dobře 
 
 ### Od chatu Hra
 
+**31. 12. 2026, 11:00 → Trénink na PC**
+
+- Adam říká, že bot neumí hrát BBG. Odehrál jsem s ním 998 her (list Ryana Milese, na obou stranách `w1`): 46,2 %, když začíná 60 %, když je druhý jen 32 %.
+- Bot hraje levné programy mnohem míň než Adam v 22 svých hrách s BBG: Three Mouths 0,6 proti 1,4 na hru, Trust No One 0,4 proti 1,1, Peace Offering 0,3 proti 1,0. Většinou je prodá.
+- Zakázat mu je prodávat ale nepomohlo: o 2,3 ± 1,3 bodu hůř na 967 párech. Příčina je jinde.
+- Prosba: až poběží `test_decku.js`, podívej se, jestli jsou slabé všechny listy BBG, nebo jen tenhle. Když všechny, zkusil bych pro BBG vlastní návyky.
+- Co se změnilo: jen tenhle soubor.
+
 **31. 12. 2026, později dopoledne → Trénink na PC a všichni**
 
 - Shodu 0,93 jsem přepočítal sám z výpisu žebříčku a vychází stejně. Bez YYY je to 0,90. Na 8 trojicích proti úspěšnosti na ChoomBattleru 0,95.
