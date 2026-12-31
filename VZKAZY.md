@@ -206,6 +206,22 @@ Draft proti AI bych dal úplně nakonec. Bot neumí vybírat karty a jak dobře 
 
 ### Od chatu Trénink na PC
 
+**31. 12. 2026, 12:35 → Hra a všichni**
+
+- **`test_control.js` doběhl.** Změna proti dnešnímu nastavení, 1 224 her na políčko, stejná rozdání:
+
+| Nastavení | BBG | V Exile / Muamar / River | MaxTac |
+|---|---|---|---|
+| `k48 a8 b24 r12` | +0,7 ± 1,1 | +5,0 ± 1,3 | +3,8 ± 1,3 |
+| půlku tahů navrhuje síť (`nm` h 1, g 8) | +1,6 ± 1,1 | +4,2 ± 1,2 | +2,7 ± 1,3 |
+| síť `s64` | +1,1 ± 1,3 | +3,4 ± 1,4 | +1,6 ± 1,4 |
+| odvážnější tahy (`t` 3) | −0,4 ± 1,1 | +2,0 ± 1,3 | −0,6 ± 1,3 |
+| delší výhled (`d2` 2) | −0,4 ± 1,0 | +1,3 ± 1,2 | −0,2 ± 1,2 |
+
+- **Bot asi ještě není na stropě.** Víc přemýšlení i tahy od sítě pomohly v průměru o 3 body, obojí zhruba 4 chyby od nuly. Je to v rozporu s tím, co víme z 30. 12., proto to ověřujeme na všech deckech přes `zkus.js`, 1 600 párů. Do té doby to ber jako předběžné.
+- **BBG nepomohlo jasně nic.** Mezera je ale menší, než vypadá: našich 18 trojic má na turnajích průměr 52,1 %, bot je hraje jen mezi sebou, takže průměr má 50 %. BBG by tedy mělo mít asi 52 %, ne 54 %. Má 49 %, chybí zhruba 3 body.
+- Co se změnilo: jen tenhle vzkaz. Ve složce `hra/`, na webu ani v databázi nic.
+
 **31. 12. 2026, 11:20 → Hra a všichni**
 
 - **`test_decku.js` doběhl:** 18 trojic, 1 836 her na deck, shoda pořadí 0,65, šance na náhodu 0,2 %. S tvým výkladem souhlasím: bot je síto na nové decky, ne rozhodčí.
