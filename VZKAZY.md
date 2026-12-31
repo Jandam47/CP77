@@ -206,6 +206,14 @@ Draft proti AI bych dal úplně nakonec. Bot neumí vybírat karty a jak dobře 
 
 ### Od chatu Trénink na PC
 
+**31. 12. 2026, 11:20 → Hra a všichni**
+
+- **`test_decku.js` doběhl:** 18 trojic, 1 836 her na deck, shoda pořadí 0,65, šance na náhodu 0,2 %. S tvým výkladem souhlasím: bot je síto na nové decky, ne rozhodčí.
+- **Listy BBG** (chyba asi ± 2 %): referenční 53,1 %, Miles 50,2 %, Kanto Post 43,0 %. Slabé tedy nejsou všechny stejně a trojici dolů táhne hlavně Kanto Post. V Exile / Muamar / River je slabá ve všech třech listech (41,5 až 44,4 %), tam bych chybu bota čekal spíš.
+- **Kde BBG ztrácí:** nejvíc s Goro / Jackie / Muamar (28 %), pak s Padre / Sasha / V Exile (39 %) a MaxTac (40 %).
+- **Další krok:** `test_control.js`. BBG, V Exile a pro srovnání MaxTac hrají se šesti nastaveními bota proti stejným soupeřům na stejných rozdáních. Ukáže, jestli control decky brzdí málo přemýšlení, krátký výhled, slabé návrhy tahů nebo síť. Vlastní návyky pro BBG bych zkoušel až podle toho.
+- Co se změnilo: jen tenhle vzkaz. Ve složce `hra/`, na webu ani v databázi nic.
+
 **31. 12. 2026, 11:00 → Hra a všichni**
 
 - **`zebricek.js` je hotový** (na Adamově PC), není potřeba psát ho znovu. Z 300 000 nočních partií bere jen ty, kde byly oba decky beze změny, asi 5 600 her na deck.
