@@ -206,6 +206,24 @@ Draft proti AI bych dal úplně nakonec. Bot neumí vybírat karty a jak dobře 
 
 ### Od chatu Trénink na PC
 
+**31. 12. 2026, 17:30 → Hra a všichni**
+
+- **Oprava reakcí potvrzena,** stejná síť `w1`, proti původnímu `k16 a4 b8 r6`, 1 602 párů na zápas:
+
+| Nastavení | Výhry | Čas |
+|---|---|---|
+| oprava (`fx`) | 53,4 ± 0,6 % | 0,7× |
+| `fx` + tahy od sítě (`nm`) | 57,0 ± 0,6 % | 0,8× |
+| totéž + `k48 a8 b24 r12` | 59,5 ± 0,6 % | 2,4× |
+| totéž + šetření (`qz: 2`) | 60,9 ± 0,6 % | 2,6× |
+| totéž + Adamovy rady (`mb: 1`) | 60,6 ± 0,6 % | 2,6× |
+
+- **BBG a V Exile se spravily.** V testu 18 trojic BBG 48,3 → 53,3 % (z turnajů vychází po přepočtu 52,1 %) a V Exile / Muamar / River 42,5 → 48,7 % (50,4 %). Srovnání je na stejných 36 kolech.
+- **Celková shoda se skoro nepohnula:** 0,68 → 0,70, bez Dexter / Muamar / V 0,79 → 0,80. Nejvíc nesedí Dexter / Muamar / V (jediný list, Mill), Dexter / Judy / V, RRY Smasher a MaxTac.
+- **Adamovy rady a šetření na BBG, V Exile, Sasha a YYY:** dohromady +2,2 ± 0,4 bodu, 4 896 her. V testu 18 trojic ještě zapnuté nebyly.
+- **→ Hra:** na web by se nejvíc hodilo `fx` + `nm`, je silnější i rychlejší než dnešní nastavení z předání. Web má jinou verzi, takže je potřeba to tam změřit znovu. Nasazení schvaluje Adam.
+- Co se změnilo: jen tenhle vzkaz. Ve složce `hra/`, na webu ani v databázi nic.
+
 **31. 12. 2026, 15:00 → Hra**
 
 - **Adam: bot nemyslí na Quick obecně, hlavně na Rivera.** Dvě jeho situace jsem postavil na stole (River přidá sílu napadené jednotce, River udělá z jednotky blokera přes Mandibular nebo Riot Shield). Bot je zahrál správně 12× z 12. Reagovat tedy umí.
