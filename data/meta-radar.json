@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-30",
+ "updated": "2026-12-31",
  "tierNote": "Hlavní zdroj síly je od 21. 12. nový žebříček choom.gg z turnajových výsledků (6 606 decklistů, 18 356 zápasů, 13. 11. až 21. 12.; A od 53 %, B od 48 %, C pod tím, tier S nemá). Dál se počítají TCG Contender (Tier 1 = A, Tier 2 = B; od 23. 12. jsou vidět i tiery trojic, Tier 3–5 se nepočítají a trojicím se podle barvy tier nepřiděluje), PlayDreamz (15. 12., podle dat Night City Tracker; Tier 1 = A, Tier 2 = B) a veřejná top 3 Night City Tracker (Tier 2 = B). Platí nejlepší hodnocení ze zdrojů. C na choom.gg samo tier nedává, deck bez jiného hodnocení proto zůstává ve skupině „—“. choom.gg se 23.–30. 12. nenačetl, jeho údaje jsou z 22. 12. Skóre choom.gg z 10. 10. jsou starší než všechny Showdowny: S drží jen BBG Control, který potvrdil výsledky, a RRY Smasher Aggro kleslo do B, protože má v novém žebříčku C. U archetypů, kde choom.gg neuvedl trojici, zůstává staré skóre jako jediné. Hodnocení PlayDreamz z 29. 11. jsou tak označená. Win rate z malého počtu zápasů (pod 150) ber jako předběžnou. ExBurst má tiery podle podílu v poli; ty měří popularitu, proto se nepočítají. ChoomBattler (online ladder, hry na jednu partii bez sideboardu) je jen odznak pro srovnání a tier nemění.",
  "tourNote": "EOR Chicago je první velký turnaj s veřejnými decklisty. Na Showdownech decklisty povinné nejsou, ale ExBurst sbírá pořadí a decky z desítek obchodů (212 akcí). Tady je výběr největších akcí a těch, odkud jsou decklisty v Meta Radaru. ExBurst v přehledu často uvádí jen dvě legendy; třetí je doplněná jen tam, kde je ověřená z decklistu. Počty hráčů jsou jen tam, kde je stránka akce šla načíst.",
  "sources": [
@@ -14,8 +14,8 @@
    "id": "contender",
    "name": "TCG Contender",
    "url": "https://tcgcontender.com/cyberpunk/meta",
-   "what": "Tier list podle výsledků komunitních akcí a podílu v metě. Skóre míchá faktory (50 %), turnajové výsledky (30 %) a matchupy (20 %), tiery jsou percentily skóre; deck pod asi 2 % vážené mety nemůže být v Tier 1. Stav 27. 12. 2026, 29. a 30. 12. beze změny (1 145 decklistů za 30 dní, nejnovější akce 26. 12.): Tier 1 jen barvy GGR (20 %), BBG (17 %), RYY (20 %), GGY (9,5 %), GRR (10 %), BYY (6,3 %) a RRY (2,6 %); Tier 2 barvy YYY, BGG, BBR, BRR, GYY a trojice Smasher / Muamar / River (49), Smasher / Dum Dum / V (47), Smasher / Padre / V (45), Dexter / Muamar / V (44), Smasher / Saburo / V (43) a Smasher / River / Viktor (43). Ostatní trojice jsou v Tier 3–5 a do sloučeného tieru se nepočítají (Tier 1 = A, Tier 2 = B). Trojice se poprvé načetly 23. 12.; trojicím se podle barvy tier nepřiděluje.",
-   "checked": "2026-12-30"
+   "what": "Tier list podle výsledků komunitních akcí a podílu v metě. Skóre míchá faktory (50 %), turnajové výsledky (30 %) a matchupy (20 %), tiery jsou percentily skóre; deck pod asi 2 % vážené mety nemůže být v Tier 1. Stav 27. 12. 2026, 29.–31. 12. beze změny (1 145 decklistů za 30 dní, nejnovější akce 26. 12.): Tier 1 jen barvy GGR (20 %), BBG (17 %), RYY (20 %), GGY (9,5 %), GRR (10 %), BYY (6,3 %) a RRY (2,6 %); Tier 2 barvy YYY, BGG, BBR, BRR, GYY a trojice Smasher / Muamar / River (49), Smasher / Dum Dum / V (47), Smasher / Padre / V (45), Dexter / Muamar / V (44), Smasher / Saburo / V (43) a Smasher / River / Viktor (43). Ostatní trojice jsou v Tier 3–5 a do sloučeného tieru se nepočítají (Tier 1 = A, Tier 2 = B). Trojice se poprvé načetly 23. 12.; trojicím se podle barvy tier nepřiděluje.",
+   "checked": "2026-12-31"
   },
   {
    "id": "choom-eor",
@@ -35,8 +35,8 @@
    "id": "exburst",
    "name": "ExBurst",
    "url": "https://exburst.dev/cyberpunk/",
-   "what": "Popularita legend a výsledky Showdownů a Brawlů s plnými decklisty (od Bonnu 14. 12. přibyly jen Brawly v TCG Dojo 17. a 23. 12. bez hráčů a pořadí; 30. 12. mezi nadcházejícími Brawl v TCG Dojo 31. 12. a EOR Varšava 30.–31. 1.). Popularita legend za 7 dní (29. 12., jen 36 decků): River Ward 30,6 %, V: Streetkid 27,8 %, Muamar Reyes a Jackie Welles: Mama's Favorite 25 %, Goro Takemura 22,2 %.",
-   "checked": "2026-12-30"
+   "what": "Popularita legend a výsledky Showdownů a Brawlů s plnými decklisty (od Bonnu 14. 12. přibyly jen Brawly v TCG Dojo 17. a 23. 12. bez hráčů a pořadí; 31. 12. je Brawl v TCG Dojo z 31. 12. bez hráčů a pořadí, celkem 214 akcí; mezi nadcházejícími EOR Varšava 30.–31. 1., San Diego a Montreal). Popularita legend za 7 dní (29. 12., jen 36 decků): River Ward 30,6 %, V: Streetkid 27,8 %, Muamar Reyes a Jackie Welles: Mama's Favorite 25 %, Goro Takemura 22,2 %.",
+   "checked": "2026-12-31"
   },
   {
    "id": "exburst-meta",
@@ -70,8 +70,8 @@
    "id": "nct",
    "name": "Night City Tracker",
    "url": "https://nightcitytracker.com/",
-   "what": "Fanouškovský turnajový hub (meta report: 2 630 decků ze 77 turnajů za 30 dní, 113 archetypů, aktualizace 30. 12.; Adam Smasher je v 36,1 % decků s win rate 49,3 %): archetypy podle win rate s označením tieru, nejnovější vítězové a EOR Chicago s pořadím a legendami. Na úvodní stránce je vidět jen top 3 (30. 12.: Goro / Jackie / Muamar 65 %, Dexter / V / Wakako 61,5 %, Padre / Sasha / V 60,8 %). Odtud jsou listy z Goro Takemura Open 1/4 a z Underworld.",
-   "checked": "2026-12-30"
+   "what": "Fanouškovský turnajový hub (meta report: 2 630 decků ze 77 turnajů za 30 dní, 113 archetypů, aktualizace 30. 12.; 31. 12.: Adam Smasher je v 35,4 % decků s win rate 49,6 %): archetypy podle win rate s označením tieru, nejnovější vítězové a EOR Chicago s pořadím a legendami. Na úvodní stránce je vidět jen top 3 (30.–31. 12.: Goro / Jackie / Muamar 65 %, Dexter / V / Wakako 61,5 %, Padre / Sasha / V 60,8 %). Odtud jsou listy z Goro Takemura Open 1/4 a z Underworld.",
+   "checked": "2026-12-31"
   },
   {
    "id": "official-blog",
@@ -92,7 +92,7 @@
    "name": "PlayDreamz",
    "url": "https://playdreamz.com/cyberpunk-tcg-meta/",
    "what": "„Cyberpunk TCG Meta & Tier List“ (aktualizace 15. 12. 2026, po EOR Chicago): tier list trojic legend podle win rate z dat Night City Tracker (Tier 1 = win rate 55 %+ a aspoň 3 % mety, Tier 2 = 50 %+, jen trojice s aspoň 10 decky). Tabulka ukazuje deset trojic s nejvyšší win rate, u dalších je win rate jen v textu.",
-   "checked": "2026-12-25"
+   "checked": "2026-12-31"
   },
   {
    "id": "kanto-eor",
@@ -105,8 +105,8 @@
    "id": "nikiva",
    "name": "Night City Meta (nikiva)",
    "url": "https://nikiva-dev.github.io/night-city-meta/",
-   "what": "Fanouškovský přehled Showdownů z melee.gg (1 202 turnajů, 5 918 decklistů, od 14. 11. 2026) podle barevných kombinací: YYR 25,4 % pole a 55 vítězů, BBG 17,7 % a 42, GGR 16,9 % a 43, RRG 14,9 % a 40. Tiery pro trojice legend se nepodařilo načíst, proto se do sloučeného tieru nepočítá.",
-   "checked": "2026-12-23"
+   "what": "Fanouškovský přehled Showdownů z melee.gg (1 202 turnajů, 5 930 decklistů, 14. 11. až 25. 12. 2026) podle barevných kombinací: YYR 25,4 % pole a 57 vítězů, BBG 17,7 % a 43, GGR 16,9 % a 44, RRG 15,0 % a 40. Tiery pro trojice legend se nepodařilo načíst, proto se do sloučeného tieru nepočítá.",
+   "checked": "2026-12-31"
   },
   {
    "id": "eor-recap",
@@ -168,8 +168,8 @@
    "id": "contender-tours",
    "name": "TCG Contender: turnaje",
    "url": "https://tcgcontender.com/cyberpunk/tournaments",
-   "what": "Přehled turnajů (144 akcí; 29. 12. nejnovější pořád Christmas 9k celebration z 26. 12.) s pořadím a barvami decků. U menších akcí neuvádí obchod ani jména hráčů, jen barvy, bilanci a počet karet; plné listy se nenačítají. Odtud jsou Showdowny z 20. 12., Guf Ballarat (23. 12.) a online turnaj Christmas 9k celebration (26. 12.).",
-   "checked": "2026-12-30"
+   "what": "Přehled turnajů (145 akcí; 31. 12. nejnovější LOBO CARDS Night City Showdown z 29. 12., 12 hráčů, bez pořadí) s pořadím a barvami decků. U menších akcí neuvádí obchod ani jména hráčů, jen barvy, bilanci a počet karet; plné listy se nenačítají. Odtud jsou Showdowny z 20. 12., Guf Ballarat (23. 12.) a online turnaj Christmas 9k celebration (26. 12.).",
+   "checked": "2026-12-31"
   },
   {
    "id": "cpgg",
@@ -5876,6 +5876,15 @@
    "results": []
   },
   {
+   "date": "2026-12-29",
+   "name": "LOBO CARDS Night City Showdown",
+   "where": "neuvedeno",
+   "status": "pending",
+   "players": 12,
+   "url": "https://tcgcontender.com/cyberpunk/tournaments",
+   "results": []
+  },
+  {
    "date": "2026-12-26",
    "name": "Christmas 9k celebration tournament",
    "where": "online (pořadatele zdroj neuvádí)",
@@ -6479,39 +6488,13 @@
      "deck": "Hanako Arasaka + Kerry Eurodyne"
     }
    ]
-  },
-  {
-   "date": "2026-12-06",
-   "name": "Night City Showdown",
-   "where": "Arena Porto, Porto (PT)",
-   "status": "done",
-   "players": 22,
-   "url": "https://exburst.dev/cyberpunk/tournaments/12045",
-   "results": [
-    {
-     "place": 1,
-     "player": "Thiago Yamaguchi",
-     "deck": "Padre / Jackie Welles / V (MaxTac Control)"
-    },
-    {
-     "place": 2,
-     "player": "Vitor Bessa",
-     "deck": "River Ward / Viktor Vektor / Adam Smasher"
-    },
-    {
-     "place": 3,
-     "player": "Kokrem",
-     "deck": "Adam Smasher / Saburo Arasaka / V"
-    },
-    {
-     "place": 4,
-     "player": "TenshiPT",
-     "deck": "Adam Smasher / Saburo Arasaka / V"
-    }
-   ]
   }
  ],
  "changelog": [
+  {
+   "date": "2026-12-31",
+   "text": "Bez změn tierů a bez nových archetypů, decklistů či turnajových výsledků. Nově v seznamu turnajů LOBO CARDS Night City Showdown (29. 12., 12 hráčů, TCG Contender zatím bez pořadí: 3× RYY, po jednom GGR, GRR, BGG a GGY) jako čekající na výsledky; vypadl nejstarší turnaj (Arena Porto, 6. 12.). Brawl v TCG Dojo 31. 12. na ExBurst zatím bez hráčů. Night City Tracker (31. 12.): Smasher v 35,4 % decků s win rate 49,6 %, top 3 beze změny. Night City Meta (nikiva) má data do 25. 12. TCG Contender a PlayDreamz beze změny; choom.gg, ripperdeck.gg, Fixer Stats ani Cyberpunk TCG News se tentokrát nepodařilo načíst."
+  },
   {
    "date": "2026-12-30",
    "text": "Bez změn tierů a bez nových archetypů, decklistů či turnajových výsledků (od 26. 12. žádná nová akce s pořadím; ExBurst, TCG Contender ani Cyberpunk TCG News nic nového nemají, další Brawl v TCG Dojo je 31. 12.). Ripperdeck (29. 12., 1 249 decků za 30 dní): BBG 136, Dum Dum / River / Royce 103, Arasaka 91, Alt / Judy / V 65, MaxTac Control a Smasher / Padre / V po 49, V: Corporate Exile / Muamar / River 41. Night City Tracker (30. 12., 2 630 decků ze 77 turnajů): top 3 Goro / Jackie / Muamar 65 %, Dexter / V / Wakako 61,5 %, Padre / Sasha / V 60,8 %. choom.gg se nenačetl."
@@ -6627,10 +6610,6 @@
   {
    "date": "2026-12-01",
    "text": "Smasher / River / Viktor A → „—“: Night City Tracker ho 1. 12. už nemá ve veřejné top 3 a jiné hodnocení síly nemá (výsledky má dál dobré, vyhrál BaseStack Łódź s 39 hráči). Nový archetyp Hanako / Jackie Welles: Mama's Favorite / V (B): první v top 3 Trackeru (61,8 %, ale jen 11 decků, Tier 2), list Igraczecha ze 4. místa v Praze. Nový archetyp Goro / Jackie / Muamar (MaxTac, „—“): vyhrál Plan-Sza Poznań (20), list Morp77. Víkend 28.–29. 11.: ExBurst má 148 skončených akcí (+52 za den). Přidáno 7 turnajů s výsledky (BaseStack Łódź 39, Gralnia Łódź 32, Mythic Goblin Londýn 22, KROLM Gdańsk 21, Plan-Sza Poznań 20, Jay-CS Wien 19, Xzone Lužiny Praha 18). BBG vyhrál v Gralnii (Łódź), Londýně (Mythic Goblin), Gdańsku, Liverpoolu a Berlíně (WdK); Smasher / Saburo / V v Praze a Hofu; MaxTac Control ve Vídni (Jay-CS). V Praze skončil Trinx 2. se stejnou trojicí jako tvůj deck. Nové decklisty místo starších: BBG (Gralnia), Smasher / Saburo / V (Praha), Smasher / River / Viktor (BaseStack), MaxTac (Vídeň). Vyřazeny turnaje Scoop Berlín, München, TwoMoons, SG Poznań, Swansea, Uden a Roleplay Goblin (bez výsledků). Ripperdeck: 2 063 decků za 30 dní, Dum Dum / River / Royce 215 (10 %), BBG 206 (10 %), Arasaka 136, Smasher / Padre / V 93, Alt / Judy / V 92, Smasher / River / Viktor 80. U Smasher / Hanako / Padre zrušen štítek „nový“ (WR 58,8 %, 14 decků)."
-  },
-  {
-   "date": "2026-11-29",
-   "text": "Nový archetyp Smasher / Hanako / Padre (B): Night City Tracker ho 28. 11. dal do top 3 podle win rate (60,0 %, Tier 2), ale jen z 10 decků. Smasher / Padre / V vypadl z veřejné top 3 Trackeru, v A zůstává díky TCG Contender. Tracker: MaxTac Control 62,5 % (88 decků), Smasher / River / Viktor 56,7 % (250 decků, 14,5 % mety); 1 727 decků ze 161 turnajů. Ostatní tiery beze změny (choom.gg 0 změn za 7 dní). Žádné nové turnajové výsledky ani decklisty: ExBurst má dál 94 skončených akcí, poslední 26. 11. Nový zdroj: oficiální blog s 5 vítěznými decky ze Showdownů (27. 11., jen obrázky). Ripperdeck: 1 957 decků za 30 dní, Dum Dum / River / Royce 215 (11 %), BBG 189 (10 %), Arasaka 124, Alt / Judy / V 92, Smasher / Padre / V 83, Smasher / River / Viktor 80."
   }
  ]
 }
