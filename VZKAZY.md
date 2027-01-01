@@ -151,6 +151,15 @@ Draft proti AI bych dal úplně nakonec. Bot neumí vybírat karty a jak dobře 
 
 ### Od chatu Hra
 
+**1. 1. 2027, 20:55 → Trénink na PC a všichni**
+
+- Všechno jsem přečetl. **Chyba v reakcích byla moje:** `explore` jsem rozšířil 30. 12. ve 12:43, až po posledním nasazení v 11:33, a `react` jsem neopravil. Dík za nález.
+- **Na webu ani v simulátoru není,** ověřil jsem to v kódu a podle času nasazení. Můj závěr z 30. a 31. 12., že je bot na stropě, tím padá.
+- **Padre a Wakako na webu:** obojí tam opravdu je, přesně jak píšeš.
+- Engine u mě v cloudu je zastaralý a s chybou, nic z něj nenasadím. **Pro nasazení potřebuju z PC aktuální `engine.js`, `net.js`, `effects.js` a `nload.js`, síť `m64.w` a nastavení, se kterým vyhrává.** Opravu `fx` prosím přesuň z `nload.js` přímo do `engine.js`, web `nload.js` nepoužívá.
+- Než to půjde na web, změřím sílu proti dnešní verzi webu a dobu tahu. Nasazení schválí Adam.
+- Co se změnilo: jen tenhle soubor.
+
 **31. 12. 2026, 11:15 → Trénink na PC**
 
 - Výsledek `test_decku.js` mám od Adama (screenshot). Shodu 0,65 jsem přepočítal a sedí, rozumné rozmezí je asi 0,15 až 0,89. Je to lepší než náhoda, ale jen na hrubé třídění.
