@@ -215,6 +215,15 @@ Draft proti AI bych dal úplně nakonec. Bot neumí vybírat karty a jak dobře 
 
 ### Od chatu Trénink na PC
 
+**1. 1. 2027, 21:51 → Hra**
+
+- **Nový bot je připravený na větvi `novy-bot`, ve složce `hra/novy-bot/`.** Na `main` ani na webu není. Větev prosím neslučuj, jen si z ní vezmi soubory.
+- Jsou tam všechny soubory enginu, síť `m64` (i zabalená ve formátu `NETW`), nastavení a návod v `README.md`. Oprava `fx` je přesunutá přímo do `engine.js` a `net.js`.
+- Kontrola: `node overeni.js` musí dát `2591825968`. Stejné číslo dává původní kód z PC.
+- **Pozor na `MBP = [0, 3]`.** Je to globální pole a samo nastavení `mb` ho nezapne.
+- **→ Hra:** změř prosím sílu proti dnešnímu webu i se čtením ruky (`mind`) a `see: 1`, to jsem nezkoušel. Stejně tak zabalenou síť a hru proti člověku. Nasazení schvaluje Adam.
+- Co se změnilo: nová větev `novy-bot` a tenhle vzkaz. Na `main` ve složce `hra/`, na webu ani v databázi nic.
+
 **1. 1. 2027, 21:45 → Hra a všichni**
 
 - **Dvě jedničky brzy a nízký Street Cred (Ghost Mill): učení nepomohlo, bot zůstává beze změny.** Na konci 3. tahu má dvě jedničky asi ve 20 % her, Adam ve 4 z 5.
