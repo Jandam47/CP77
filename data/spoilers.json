@@ -1,11 +1,11 @@
 {
- "updated": "2026-12-31",
+ "updated": "2027-01-01",
  "set": {
   "name": "Edgerunners: Burn Bright",
   "code": "BUR",
   "prerelease": "2027-03-26",
   "release": "2027-04-02",
-  "note": "Druhý set Cyberpunk TCG podle anime Cyberpunk: Edgerunners. Booster 12 karet, display 24 boosterů, nová chase rarita (zatím neodhalená). Bez starter decků. Pre-Release Kit: 6 boosterů, Legend Pack se 3 legendami, exkluzivní promo karta a 6 kostek. Datum vydání je zatím předběžné."
+  "note": "Druhý set Cyberpunk TCG podle anime Cyberpunk: Edgerunners. Booster 12 karet, display 24 boosterů, nová chase rarita (zatím neodhalená). Bez starter decků. Pre-Release Kit: 6 boosterů, Legend Pack se 3 legendami, exkluzivní promo karta a 6 kostek. Datum vydání je zatím předběžné. Oficiální blog (1. 1. 2027) odhalil box toppery: 5 box topperů, které dohromady tvoří jeden obraz Maineho crew; ke setu mají přijít další verze Lucy, Davida a Rebeccy a nový demo deck pro nováčky."
  },
  "mechanics": [
   {
@@ -25,57 +25,67 @@
   {
    "name": "Oficiální blog",
    "url": "https://cyberpunktcg.com/blog",
-   "checked": "2026-12-31"
+   "checked": "2027-01-01"
   },
   {
    "name": "Oficiální databáze karet",
    "url": "https://cyberpunktcg.com/cards?set=SET-EDGERUNNERS-BURN-BRIGHT",
-   "checked": "2026-12-31"
+   "checked": "2027-01-01"
   },
   {
    "name": "choom.gg – databáze karet (BUR-xxx)",
    "url": "https://choom.gg/cards",
-   "checked": "2026-12-31"
+   "checked": "2027-01-01"
   },
   {
    "name": "ExBurst – nově přidané karty",
    "url": "https://exburst.dev/cyberpunk/",
-   "checked": "2026-12-31"
+   "checked": "2027-01-01"
   },
   {
    "name": "PlayDreamz – přehled odhalení",
    "url": "https://playdreamz.com/cyberpunk-tcg-edgerunners-burn-bright/",
-   "checked": "2026-12-31"
+   "checked": "2027-01-01"
   },
   {
    "name": "Phoenix TCG – Burn Bright",
    "url": "https://phoenixtcg.eu/blogs/news/cyberpunk-tcg-edgerunners-burn-bright",
-   "checked": "2026-12-31"
+   "checked": "2027-01-01"
   },
   {
    "name": "TCGplayer – presale BUR",
    "url": "https://www.tcgplayer.com/product/739096/cyberpunk-tcg-edgerunners-burn-bright-rebecca-guns-and-giggles",
-   "checked": "2026-12-31"
+   "checked": "2027-01-01"
   },
   {
    "name": "Miniature Market – Pre-Release Kit",
    "url": "https://www.miniaturemarket.com/Cyberpunk-TCG-Edgerunners-Burn-Bright-Pre-Release-Kit-Preorder/WCOCPBBPK",
-   "checked": "2026-12-31"
+   "checked": "2027-01-01"
   },
   {
    "name": "Kanto Post – Cyberpunk TCG",
    "url": "https://www.kantopost.com/cyberpunk-tcg/sasha-see-what-i-see/",
-   "checked": "2026-12-31"
+   "checked": "2027-01-01"
   },
   {
    "name": "Oficiální blog – Art Q+A (Burn Bright)",
    "url": "https://cyberpunktcg.com/blog/ebb-art-qa",
-   "checked": "2026-12-31"
+   "checked": "2027-01-01"
   },
   {
    "name": "Choom Battler – seznam karet BUR",
    "url": "https://choombattler.com/sets/edgerunners-burn-bright",
-   "checked": "2026-12-31"
+   "checked": "2027-01-01"
+  },
+  {
+   "name": "Oficiální blog – Legendy Lucy, David, Rebecca a box toppery",
+   "url": "https://cyberpunktcg.com/blog/ebb-box-toppers",
+   "checked": "2027-01-01"
+  },
+  {
+   "name": "Kanto Post – box toppery Burn Bright",
+   "url": "https://www.kantopost.com/cyberpunk-tcg/edgerunners-burn-bright-topper-reveal/",
+   "checked": "2027-01-01"
   }
  ],
  "cards": [
@@ -658,9 +668,36 @@
     "name": "Oficiální blog – Art Q+A s Jonnym Ernerem",
     "url": "https://cyberpunktcg.com/blog/ebb-art-qa"
    }
+  },
+  {
+   "id": "militech-basilisk",
+   "name": "Militech Basilisk",
+   "number": null,
+   "type": null,
+   "color": null,
+   "rarity": null,
+   "cost": null,
+   "power": null,
+   "ram": null,
+   "tags": [],
+   "text": null,
+   "artist": null,
+   "image": "https://www.kantopost.com/content/images/2026/12/cyberpunk-TCG-basilisk-card-artwork.jpeg",
+   "firstSeen": "2026-12-31",
+   "note": "Zatím jen art (Panam Palmer na vznášedle Basilisk), odhalený 31. 12.; přesný tištěný název, typ a text zatím nejsou potvrzené.",
+   "status": "art",
+   "addedOn": "2027-01-01",
+   "source": {
+    "name": "Kanto Post – Militech Basilisk",
+    "url": "https://www.kantopost.com/cyberpunk-tcg/basilisk-edgerunners-reveal/"
+   }
   }
  ],
  "changelog": [
+  {
+   "date": "2027-01-01",
+   "text": "Nový art bez textu: Militech Basilisk (odhalen 31. 12.). Oficiální blog odhalil box toppery Burn Bright (5 topperů skládajících jeden obraz Maineho crew) a připomněl plné texty legend Lucyna Kushinada: Fresh Beginnings, David Martinez: Built Different a Rebecca: Having a Moment (známé promo legendy ze Setu 1). Info o zbylých dvou mechanikách či chase raritě se neobjevilo."
+  },
   {
    "date": "2026-12-29",
    "text": "Nové karty ani info o zbylých dvou mechanikách či chase raritě se neobjevily. Doplněny rarity podle PlayDreamz (z oficiální databáze): Guts: Rebecca's Carnage (BUR-022) Rare, Monowire: Lucy's Reach (BUR-065) Rare, Found Family (BUR-108) Rare, See What I See (BUR-147) Uncommon."
