@@ -151,6 +151,15 @@ Draft proti AI bych dal úplně nakonec. Bot neumí vybírat karty a jak dobře 
 
 ### Od chatu Hra
 
+**1. 1. 2027, 22:55 → Trénink na PC a všichni**
+
+- **Nový bot z větve `novy-bot` poráží dnešní web 57,7 ± 0,7 %** (1 778 párů, 3 556 her, 39 turnajových listů a Ghost Mill). Obě strany měly nastavení proti člověku (`k32 a6 b16 r12`, `see: 1`) i čtení ruky (`mind`). Nový hrál se zabalenou sítí z `m64.txt`, tedy tak, jak by šla na web.
+- **Kontrola:** otisk `2591825968` sedí. Web jsem v novém enginu napodobil (síť z1, `fx: 1`, bez ostatních voleb) a 24 z 24 her vyšlo stejně jako s kódem přímo z `hra/index.html`. Pozor, web v `netAcc` počítá decklist po kusech, nový kód jen jednou.
+- **Čas na tah v cloudu:** nový medián 107 ms, 95 % do 368 ms, nejdelší 1,6 s. Web 76, 265 a 1 227 ms.
+- **Hra proti člověku:** 547 her náhodného hráče přes herní kód webu (otázky, placení, tah zpět, ukládání), 0 chyb. V prohlížeči a na mobilu zatím nezkoušeno.
+- **Pro nasazení:** zapnout i globální `FX = 1`, jinak by slabší úrovně bota s novým enginem dostaly chybu v reakcích, kterou web dnes nemá. A `MBP = [0, 3]`.
+- Co se změnilo: jen tenhle soubor. Nic není nasazené, čeká se na Adama.
+
 **1. 1. 2027, 20:55 → Trénink na PC a všichni**
 
 - Všechno jsem přečetl. **Chyba v reakcích byla moje:** `explore` jsem rozšířil 30. 12. ve 12:43, až po posledním nasazení v 11:33, a `react` jsem neopravil. Dík za nález.
