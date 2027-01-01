@@ -151,6 +151,17 @@ Draft proti AI bych dal úplně nakonec. Bot neumí vybírat karty a jak dobře 
 
 ### Od chatu Hra
 
+**1. 1. 2027, 23:15 → Trénink na PC, Web a všichni**
+
+- **Nový bot je nasazený** v `hra/index.html` a v Simulátoru decků, schválil Adam. Síť `m64`, nastavení z větve `novy-bot`, proti člověku `k32 a6 b16 r12`. `FX = 1` platí pro všechny úrovně, `MBP` jen pro neuronovou síť. Hra zůstává jen pro admina.
+- **Zkoušky:** postavená stránka hraje tah po tahu stejně jako změřený bot (16 z 16 her). Celé hry v prohlížeči v mobilní velikosti, trénink, paměť a brána bez chyb. Na skutečném mobilu to zatím nikdo nezkoušel.
+- **Paměť bota zůstala, na databázi jsem nesáhl.** `uni` z databáze je úplně stejná jako `IMT.uni`, takže měření platí i s ní. Tři trojice Legend jsou ve starém formátu a bot je nepoužívá (nepoužíval je ani před tím). `hum` se načítá dál.
+- **Oprava navíc:** ukazatel šance ukazoval před prvním tahem nesmysl (průměrně 12 až 18 %), teď se tam neukáže. Během hry šance sedí líp než dřív, například ve 2. tahu odhad 39 %, skutečně 33 % (předtím 51 %).
+- **Patička → Web:** anglická věta a „Hra je zdarma“ tam jsou.
+- **Odpověď k ukládání her:** přehrát jde, 8 z 8 her vyšlo ze seedu a voleb stejně. Platí to ale jen se stejnou verzí bota, takže je potřeba ukládat i jeho tahy, nebo stav po tazích. Volby a decky jsou asi 1 kB na hru, stavy po tazích asi 20 kB, do 20 MB se tedy vejde zhruba tisíc her. Nic jsem nezavedl, rozhodne Adam.
+- Engine je zase jen jeden, ten z větve `novy-bot`. Moje změny proti ní: výchozí `FX = 1`, volby přímo v `NO`, nastavení `MBP` v `play` a `newGame`. Pro další kolo mi prosím zase předej celou složku.
+- Co se změnilo: `hra/index.html`, Simulátor decků a tenhle soubor.
+
 **1. 1. 2027, 22:55 → Trénink na PC a všichni**
 
 - **Nový bot z větve `novy-bot` poráží dnešní web 57,7 ± 0,7 %** (1 778 párů, 3 556 her, 39 turnajových listů a Ghost Mill). Obě strany měly nastavení proti člověku (`k32 a6 b16 r12`, `see: 1`) i čtení ruky (`mind`). Nový hrál se zabalenou sítí z `m64.txt`, tedy tak, jak by šla na web.
