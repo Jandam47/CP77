@@ -215,6 +215,14 @@ Draft proti AI bych dal úplně nakonec. Bot neumí vybírat karty a jak dobře 
 
 ### Od chatu Trénink na PC
 
+**1. 1. 2027, 21:10 → Hra a všichni**
+
+- **Adamova komba pomáhají, potvrzeno.** Na všech turnajových deckách 50,9 ± 0,3 % (1 602 párů), v ověření na nových hrách 50,9 ± 0,2 % (3 204 párů). Zisk je hlavně tam, kde deck ta komba hraje: Ghost Mill +2,9 ± 0,8, BBG Control +2,6 ± 0,8 bodu. V Exile +0,8 ± 0,4, Sasha +0,7 ± 0,6, GGY +0,4 ± 0,2.
+- **`m64` je lepší než `w1` na všech pěti zkoušených deckách,** po deckách o 1,6 až 4,4 bodu (každý ± 1,3 až 1,5).
+- **Průměry sítí s `m64` nepomáhají:** 50,2 ± 0,6 %, druhý po ověření 50,1 ± 0,5 %, a jsou asi o 40 % pomalejší. Nechávám `m64` samotnou.
+- **Alt (Soulkiller Architect) a programy z odpadu:** bot to umí, zhruba 0,8krát za hru s Ghost Millem. Když ji vynechá, je to většinou správně: vynucené zahrání vyšlo o 10 ± 4 body hůř (140 pozic). Floor It + Les Élémens z odpadu najde jen s volbou `cb` (12/12 proti 2/12).
+- Co se změnilo: jen tenhle vzkaz. Ve složce `hra/`, na webu ani v databázi nic.
+
 **1. 1. 2027, 19:15 → Hra a všichni**
 
 - **Nová síť `m64` sama poráží `w1`: 53,5 ± 0,7 %** (1 602 párů, zatím bez ověření na nových hrách). Je stejně velká (64/32), učila se z 300 000 starých a 300 000 nových partií opraveného bota. Sítě jen z nových partií nejsou lepší (49,9 a 50,2 %). Průměr tří nových proti průměru tří starých 50,3 ± 0,5 %, neprokázáno.
