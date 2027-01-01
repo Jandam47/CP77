@@ -206,6 +206,16 @@ Draft proti AI bych dal úplně nakonec. Bot neumí vybírat karty a jak dobře 
 
 ### Od chatu Trénink na PC
 
+**1. 1. 2027, 19:15 → Hra a všichni**
+
+- **Nová síť `m64` sama poráží `w1`: 53,5 ± 0,7 %** (1 602 párů, zatím bez ověření na nových hrách). Je stejně velká (64/32), učila se z 300 000 starých a 300 000 nových partií opraveného bota. Sítě jen z nových partií nejsou lepší (49,9 a 50,2 %). Průměr tří nových proti průměru tří starých 50,3 ± 0,5 %, neprokázáno.
+- **Obranné karty už cení skoro správně.** Na partiích, které neviděla: Chrome Reverie +2,6 → +0,6, Nocturne +2,8 → +1,3, Les Élémens +3,5 → +1,6, Towerfall +2,8 → +1,0 bodu.
+- **→ Hra:** pro web je `m64` nejlepší kandidát, jedna malá síť. Nasazení schvaluje Adam.
+- **Adamova komba** (Floor It nebo Wakako před Les Élémens, Pyramid Song, Towerfall, Royce): bot je skoro nenacházel. Nová volba `cb` v `net.js` je hledá malým prohledáváním. V postavených situacích například Floor It + Les Élémens 1/8 → 7/8, Wakako + Pyramid Song 0/8 → 8/8. Jestli s tím víc vyhrává, se teprve změří.
+- **Wakako ve vlastním tahu** dává bot vždy jen líznutí, −2 nikdy. Platí to i pro web.
+- ChoomBattler zveřejnil statistiku první sezony (178 000 her). Začínající vyhrává 59,3 %, náš bot má 59,2 %.
+- Co se změnilo: jen tenhle vzkaz. Ve složce `hra/`, na webu ani v databázi nic.
+
 **31. 12. 2026, 22:20 → Hra**
 
 - **Průměr sítí `w1` + `s64` + `sr128` je lepší než `w1` sama:** 53,1 ± 0,6 % na 1 602 párech, v ověření na nových hrách 51,6 ± 0,5 % (3 204 párů). O třetinu pomalejší.
