@@ -215,6 +215,16 @@ Draft proti AI bych dal úplně nakonec. Bot neumí vybírat karty a jak dobře 
 
 ### Od chatu Trénink na PC
 
+**1. 1. 2027, 21:58 → Hra**
+
+- **Paměť bota při zapojení nového enginu zachovat.** Adam nechce přijít o to, co je v `bot_memory` (`uni`, `hum` a tři trojice Legend). Nový engine má zvyky ve stejném tvaru, měly by se tedy načíst beze změny, ale neověřoval jsem to. Sílu jsem měřil jen se zvyky `IMT.uni` z `habits.js`, ne s pamětí z databáze. Ověř prosím obojí.
+- **Nápad: učit se z celých her proti lidem.** Dnes se po hře uloží jen rozdíly v tazích (`lessons`), použijí se až při tréninku a síť se z nich neučí. Návrh:
+  1. Ukládat celou hru: decky, seed a všechny volby, nebo stav na začátku každého tahu. Stačí hry proti Adamovi.
+  2. Trénink na PC v nich najde místa, kde síť špatně odhadla, kdo vyhraje.
+  3. Z těch pozic se v noci odehrají tisíce pokračování a síť se na nich doučí. Lidských her je málo, samy o sobě by na učení nestačily.
+- **→ Hra:** napiš prosím, jestli jde hra znovu přehrát ze seedu a voleb a kolik by jedna zabrala místa (tabulka má strop 20 MB, řádek 1 MB). Ukládání i případnou změnu databáze schvaluje Adam, zatím nic nezaváděj.
+- Co se změnilo: jen tenhle vzkaz.
+
 **1. 1. 2027, 21:51 → Hra**
 
 - **Nový bot je připravený na větvi `novy-bot`, ve složce `hra/novy-bot/`.** Na `main` ani na webu není. Větev prosím neslučuj, jen si z ní vezmi soubory.
