@@ -1,0 +1,287 @@
+{
+ "zdroj": "choom.gg přes data/meta-radar.json, stav 2026-12-30",
+ "decky": [
+  {
+   "id": "bbg-control",
+   "jmeno": "BBG Control / Cunningham Econ",
+   "wr": 54.2,
+   "listy": [
+    {
+     "nazev": "Hanako Control (referenční list)",
+     "text": "# Hanako Control (referenční list)\n// Legends (3)\n1 Alt Cunningham: Soulkiller Architect\n1 Hanako Arasaka: Daughter of the Emperor\n1 Jackie Welles: Pour One Out For Me\n// Cards\n3 Jacked-In Voodoo Boy\n3 Pepe Najarro: Working Doubles\n2 Lizzy Wizzy: Delicate Weapon\n3 Maman Brigitte: Spirit of Death\n2 Floor It\n3 Peace Offering\n3 Trust No One\n2 Take Control\n3 Three Mouths, One Desire\n3 Chrome Reverie\n3 Nocturne OP55 N1\n3 Pyramid Song\n2 Memory Relapse\n3 Les Élémens\n2 Towerfall"
+    },
+    {
+     "nazev": "BBG Control-Combo (Kanto Post)",
+     "text": "# BBG Control-Combo (Kanto Post)\n// Legends (3)\n1 Alt Cunningham: Soulkiller Architect\n1 Hanako Arasaka: Daughter of the Emperor\n1 Jackie Welles: Pour One Out For Me\n// Cards\n3 Jacked-In Voodoo Boy\n3 Pepe Najarro: Working Doubles\n3 Valentino Street Racer\n2 Lizzy Wizzy: Delicate Weapon\n2 Maman Brigitte: Spirit of Death\n1 Delamain: Rideshare AI\n3 Les Élémens\n3 Nocturne OP55 N1\n3 Peace Offering\n3 Pyramid Song\n3 Three Mouths, One Desire\n3 Towerfall\n3 Trust No One\n2 Chrome Reverie\n2 Floor It\n2 Take Control"
+    },
+    {
+     "nazev": "1. místo EOR Chicago (Ryan Miles)",
+     "text": "# 1. místo EOR Chicago (Ryan Miles)\n// Legends (3)\n1 Hanako Arasaka: Daughter of the Emperor\n1 Alt Cunningham: Soulkiller Architect\n1 Jackie Welles: Pour One Out For Me\n// Cards\n3 Jacked-In Voodoo Boy\n3 Pepe Najarro: Working Doubles\n2 Valentino Street Racer\n3 Maman Brigitte: Spirit of Death\n1 Riot Shield\n1 NetWatch Netdriver\n3 Floor It\n3 Peace Offering\n3 Trust No One\n2 Take Control\n3 Three Mouths, One Desire\n1 Chrome Reverie\n3 Nocturne OP55 N1\n3 Pyramid Song\n3 Les Élémens\n3 Towerfall"
+    }
+   ]
+  },
+  {
+   "id": "rry-smasher",
+   "jmeno": "RRY Smasher Aggro",
+   "wr": 46.4,
+   "listy": [
+    {
+     "nazev": "Red Aggro od Sapiens26",
+     "text": "# Red Aggro od Sapiens26\n// Legends (3)\n1 Adam Smasher: Ender of Legends\n1 V: Streetkid\n1 Dum Dum: Maelstrom Triggerman\n// Cards\n3 Augmented Negotiators\n3 6th Street Recruits\n3 Rockn' Rockerboy\n3 Animals Wrecker\n3 Yorinobu Arasaka: Steel Dragon\n3 Mantis Blades\n3 Satori: Sword of Saburo\n3 Zetatech Faceplate\n3 All is Lost\n3 Industrial Assembly\n2 Appetite for Destruction\n3 Bonnie and Clyde\n3 Over the Edge\n3 Carnage at the Colosseum"
+    }
+   ]
+  },
+  {
+   "id": "smasher-saburo-v",
+   "jmeno": "Smasher / Saburo / V",
+   "wr": 52.1,
+   "listy": [
+    {
+     "nazev": "1. místo Lost Level Köln (Lele67)",
+     "text": "# 1. místo Lost Level Köln (Lele67)\n// Legends (3)\n1 V: Streetkid\n1 Adam Smasher: Ender of Legends\n1 Saburo Arasaka: Stubborn Patriarch\n// Cards\n2 6th Street Recruits\n3 Meredith Stout: Stone Cold Corpo\n2 Maelstrom Zealots\n3 Pepe Najarro: Working Doubles\n3 Animals Wrecker\n3 Yorinobu Arasaka: Steel Dragon\n3 Mantis Blades\n3 Satori: Sword of Saburo\n2 Riot Shield\n1 Detonate\n3 Industrial Assembly\n1 Peace Offering\n2 Synapse Burnout\n3 Bonnie and Clyde\n3 Memory Relapse\n3 Carnage at the Colosseum"
+    },
+    {
+     "nazev": "1. místo Cornerstone Gaming Newry (Bonezzzino)",
+     "text": "# 1. místo Cornerstone Gaming Newry (Bonezzzino)\n// Legends (3)\n1 V: Streetkid\n1 Adam Smasher: Ender of Legends\n1 Saburo Arasaka: Stubborn Patriarch\n// Cards\n3 Meredith Stout: Stone Cold Corpo\n2 Maelstrom Zealots\n3 Pepe Najarro: Working Doubles\n2 MaxTac AV\n2 Animals Wrecker\n3 Yorinobu Arasaka: Steel Dragon\n3 Mantis Blades\n2 Satori: Sword of Saburo\n2 Riot Shield\n2 Deadman Transmitter\n3 Industrial Assembly\n3 Peace Offering\n2 Synapse Burnout\n2 Bonnie and Clyde\n3 Memory Relapse\n3 Carnage at the Colosseum"
+    },
+    {
+     "nazev": "1. místo Xzone Lužiny Praha (Ondrej Mikes)",
+     "text": "# 1. místo Xzone Lužiny Praha (Ondrej Mikes)\n// Legends (3)\n1 V: Streetkid\n1 Adam Smasher: Ender of Legends\n1 Saburo Arasaka: Stubborn Patriarch\n// Cards\n3 Meredith Stout: Stone Cold Corpo\n3 Pepe Najarro: Working Doubles\n2 MaxTac AV\n3 Animals Wrecker\n3 Yorinobu Arasaka: Steel Dragon\n1 Minotaur\n3 Mantis Blades\n2 Arasaka Emergency Radioport\n2 Satori: Sword of Saburo\n2 Riot Shield\n3 Industrial Assembly\n2 Peace Offering\n2 Synapse Burnout\n3 Bonnie and Clyde\n3 Memory Relapse\n3 Carnage at the Colosseum"
+    }
+   ]
+  },
+  {
+   "id": "smasher-padre-v",
+   "jmeno": "Smasher / Padre / V",
+   "wr": 54.3,
+   "listy": [
+    {
+     "nazev": "1. místo Roll N Play Weymouth (Ra_Wolfbane)",
+     "text": "# 1. místo Roll N Play Weymouth (Ra_Wolfbane)\n// Legends (3)\n1 V: Streetkid\n1 Adam Smasher: Ender of Legends\n1 Padre: Man of the Cross\n// Cards\n2 6th Street Recruits\n2 Meredith Stout: Stone Cold Corpo\n3 Maelstrom Zealots\n3 Pepe Najarro: Working Doubles\n3 Animals Wrecker\n3 Yorinobu Arasaka: Steel Dragon\n3 Mantis Blades\n2 Satori: Sword of Saburo\n2 Riot Shield\n3 Industrial Assembly\n3 Peace Offering\n2 Synapse Burnout\n3 Bonnie and Clyde\n3 Memory Relapse\n3 Carnage at the Colosseum"
+    },
+    {
+     "nazev": "1. místo Excelsior Bristol (freddster1018)",
+     "text": "# 1. místo Excelsior Bristol (freddster1018)\n// Legends (3)\n1 V: Streetkid\n1 Adam Smasher: Ender of Legends\n1 Padre: Man of the Cross\n// Cards\n2 Valentino Street Racer\n3 6th Street Recruits\n3 Meredith Stout: Stone Cold Corpo\n3 Pepe Najarro: Working Doubles\n3 Animals Wrecker\n2 Yorinobu Arasaka: Steel Dragon\n3 Mantis Blades\n3 Satori: Sword of Saburo\n3 Industrial Assembly\n3 Peace Offering\n3 Synapse Burnout\n3 Bonnie and Clyde\n3 Memory Relapse\n3 Carnage at the Colosseum"
+    },
+    {
+     "nazev": "3. místo Goro Takemura Open 1/4 (ohN)",
+     "text": "# 3. místo Goro Takemura Open 1/4 (ohN)\n// Legends (3)\n1 Adam Smasher: Ender of Legends\n1 Padre: Man of the Cross\n1 V: Streetkid\n// Cards\n3 Maelstrom Zealots\n3 Meredith Stout: Stone Cold Corpo\n3 Pepe Najarro: Working Doubles\n3 Animals Wrecker\n3 Yorinobu Arasaka: Steel Dragon\n3 Mantis Blades\n1 Riot Shield\n3 Detonate\n3 Industrial Assembly\n3 Peace Offering\n3 Synapse Burnout\n3 Bonnie and Clyde\n3 Memory Relapse\n3 Carnage at the Colosseum"
+    }
+   ]
+  },
+  {
+   "id": "ryy-river-gear",
+   "jmeno": "RYY River Gear (River's Closet)",
+   "wr": 48.4,
+   "listy": [
+    {
+     "nazev": "River's Closet od KP (verze s Dexterem)",
+     "text": "# River's Closet od KP (verze s Dexterem)\n// Legends (3)\n1 River Ward: Detective on the Hunt\n1 Muamar Reyes: El Capitán\n1 Dexter DeShawn: Off the Grid\n// Cards\n3 Secondhand Bombus\n3 Swordwise Huscle\n3 6th Street Recruits\n3 Meredith Stout: Stone Cold Corpo\n2 Jackie Welles: Ride or Die Choom\n3 Johnny Silverhand: Never Stop Fighting\n3 Mantis Blades\n3 Satori: Sword of Saburo\n3 Zetatech Faceplate\n3 Adrenaline Converter\n3 Gorilla Arms\n3 Live with the Aftermath\n2 Over the Edge\n3 Bootleg Black Sapphire Show"
+    },
+    {
+     "nazev": "1. místo Fumetteria Neotokyo Turín (trmonkey), verze se Smasherem",
+     "text": "# 1. místo Fumetteria Neotokyo Turín (trmonkey), verze se Smasherem\n// Legends (3)\n1 Adam Smasher: Ender of Legends\n1 Muamar Reyes: El Capitán\n1 River Ward: Detective on the Hunt\n// Cards\n3 Secondhand Bombus\n2 Sketchy Ripper\n3 Meredith Stout: Stone Cold Corpo\n3 MaxTac Suppression Team\n1 Rockn' Rockerboy\n3 Johnny Silverhand: Never Stop Fighting\n3 Mantis Blades\n2 Mandibular Upgrade\n3 Satori: Sword of Saburo\n3 Adrenaline Converter\n3 Zetatech Faceplate\n1 Gorilla Arms\n2 Detonate\n2 Safety Override\n3 Live with the Aftermath\n3 Bootleg Black Sapphire Show"
+    },
+    {
+     "nazev": "1. místo Brettspiel-Paradies Friedberg (KylarStern), verze se Smasherem",
+     "text": "# 1. místo Brettspiel-Paradies Friedberg (KylarStern), verze se Smasherem\n// Legends (3)\n1 Adam Smasher: Ender of Legends\n1 Muamar Reyes: El Capitán\n1 River Ward: Detective on the Hunt\n// Cards\n2 Sketchy Ripper\n3 Augmented Negotiators\n3 6th Street Recruits\n2 Offduty Malfini\n3 Rockn' Rockerboy\n1 Heywood Ripperdoc\n3 Johnny Silverhand: Never Stop Fighting\n2 Mandibular Upgrade\n3 Mantis Blades\n3 Adrenaline Converter\n3 Satori: Sword of Saburo\n3 Zetatech Faceplate\n2 Detonate\n2 Safety Override\n2 Live with the Aftermath\n3 Bootleg Black Sapphire Show"
+    }
+   ]
+  },
+  {
+   "id": "yyy-adam",
+   "jmeno": "Tvůj deck: YYY River / Muamar / Rogue",
+   "wr": 42.4,
+   "listy": [
+    {
+     "nazev": "Adamův YYY deck",
+     "text": "# Adamův YYY deck\n// Legends (3)\n1 Muamar Reyes: El Capitán\n1 River Ward: Detective on the Hunt\n1 Rogue Amendiares: Preem Solo\n// Cards\n2 Adam Smasher: Metal Over Meat\n3 Dexter DeShawn: One Last Chance\n3 Hanako Arasaka: In a Gilded Cage\n2 Jackie Welles: Ride or Die Choom\n2 MaxTac Suppression Team\n1 Rockn' Rockerboy\n3 Secondhand Bombus\n3 Adrenaline Converter\n3 Gorilla Arms\n3 Mandibular Upgrade\n2 The Relic: Experimental Biochip\n3 Zetatech Faceplate\n3 Bootleg Black Sapphire Show\n3 Live with the Aftermath\n2 Safety Override\n3 The Heist"
+    },
+    {
+     "nazev": "2. místo Robin's Belfast (Culchie)",
+     "text": "# 2. místo Robin's Belfast (Culchie)\n// Legends (3)\n1 Rogue Amendiares: Preem Solo\n1 Muamar Reyes: El Capitán\n1 River Ward: Detective on the Hunt\n// Cards\n3 Secondhand Bombus\n3 Dexter DeShawn: One Last Chance\n2 Hanako Arasaka: In a Gilded Cage\n3 MaxTac Suppression Team\n3 Rockn' Rockerboy\n2 Adam Smasher: Metal Over Meat\n2 Mandibular Upgrade\n3 Adrenaline Converter\n3 Zetatech Faceplate\n2 Gorilla Arms\n3 Afterparty at Lizzie's\n2 Safety Override\n3 The Heist\n3 Live with the Aftermath\n3 Bootleg Black Sapphire Show"
+    },
+    {
+     "nazev": "3. místo Sant Boi (Kirtasher)",
+     "text": "# 3. místo Sant Boi (Kirtasher)\n// Legends (3)\n1 Rogue Amendiares: Preem Solo\n1 Muamar Reyes: El Capitán\n1 River Ward: Detective on the Hunt\n// Cards\n2 Secondhand Bombus\n2 Sketchy Ripper\n3 Dexter DeShawn: One Last Chance\n2 Hanako Arasaka: In a Gilded Cage\n3 MaxTac Suppression Team\n1 Viktor Vektor: Drop Your Illusions\n1 Jackie Welles: Ride or Die Choom\n2 Adam Smasher: Metal Over Meat\n1 Mandibular Upgrade\n3 Adrenaline Converter\n3 Zetatech Faceplate\n3 Gorilla Arms\n3 The Relic: Experimental Biochip\n2 Safety Override\n3 The Heist\n3 Live with the Aftermath\n3 Bootleg Black Sapphire Show"
+    }
+   ]
+  },
+  {
+   "id": "ggr-hanako-jackie-v",
+   "jmeno": "Hanako / Jackie / V",
+   "wr": 55.1,
+   "listy": [
+    {
+     "nazev": "3. místo Goro Takemura Open 3/4 (Nick Jackson)",
+     "text": "# 3. místo Goro Takemura Open 3/4 (Nick Jackson)\n// Legends (3)\n1 V: Streetkid\n1 Jackie Welles: Mama's Favorite\n1 Hanako Arasaka: Daughter of the Emperor\n// Cards\n2 La Llorona: Ghost of the Past\n3 Meredith Stout: Stone Cold Corpo\n3 Pepe Najarro: Working Doubles\n3 MaxTac AV\n3 Johnny Silverhand: Never Stop Fighting\n2 Sandayu Oda: Hanako's Guardian\n3 Mantis Blades\n3 Sandevistan\n3 Overwatch: Panam's Gift\n2 Zetatech Berserk\n3 Industrial Assembly\n2 Synapse Burnout\n3 Memory Relapse\n2 Wild in the Streets\n3 (Don't Fear) The Reaper"
+    },
+    {
+     "nazev": "1. místo The Gamers Lodge Liverpool (YoJiMbOeXe)",
+     "text": "# 1. místo The Gamers Lodge Liverpool (YoJiMbOeXe)\n// Legends (3)\n1 V: Streetkid\n1 Jackie Welles: Mama's Favorite\n1 Hanako Arasaka: Daughter of the Emperor\n// Cards\n2 La Llorona: Ghost of the Past\n3 Meredith Stout: Stone Cold Corpo\n3 Pepe Najarro: Working Doubles\n3 MaxTac AV\n3 Johnny Silverhand: Never Stop Fighting\n2 Sandayu Oda: Hanako's Guardian\n3 Mantis Blades\n3 Sandevistan\n3 Overwatch: Panam's Gift\n2 Zetatech Berserk\n3 Industrial Assembly\n2 Peace Offering\n3 Memory Relapse\n2 Wild in the Streets\n3 (Don't Fear) The Reaper"
+    },
+    {
+     "nazev": "4. místo Xzone Lužiny Praha (Igraczech)",
+     "text": "# 4. místo Xzone Lužiny Praha (Igraczech)\n// Legends (3)\n1 V: Streetkid\n1 Jackie Welles: Mama's Favorite\n1 Hanako Arasaka: Daughter of the Emperor\n// Cards\n2 La Llorona: Ghost of the Past\n3 Meredith Stout: Stone Cold Corpo\n3 Pepe Najarro: Working Doubles\n3 MaxTac AV\n3 Johnny Silverhand: Never Stop Fighting\n2 Saul Bright: Stormrider\n1 Mantis Blades\n3 Satori: Sword of Saburo\n3 Riot Shield\n3 Sandevistan\n1 Overwatch: Panam's Gift\n2 Detonate\n3 Peace Offering\n3 Synapse Burnout\n3 Memory Relapse\n2 (Don't Fear) The Reaper"
+    }
+   ]
+  },
+  {
+   "id": "rry-dexter-muamar-v",
+   "jmeno": "Dexter / Muamar / V",
+   "wr": 56.5,
+   "listy": [
+    {
+     "nazev": "Mill For Value (Valenetta)",
+     "text": "# Mill For Value (Valenetta)\n// Legends (3)\n1 Dexter DeShawn: Off the Grid\n1 Muamar Reyes: El Capitán\n1 V: Streetkid\n// Cards\n3 La Llorona: Ghost of the Past\n1 Viktor Vektor: You Might Feel a Little Pinch\n1 Kerry Eurodyne: The Last Rockerboy\n3 Meredith Stout: Stone Cold Corpo\n2 V: Roamer of the Badlands\n2 Animals Wrecker\n3 Trauma Team Operatives\n2 Yorinobu Arasaka: Steel Dragon\n3 Mantis Blades\n3 Satori: Sword of Saburo\n3 Zetatech Faceplate\n3 All is Lost\n3 Industrial Assembly\n3 The Heist\n2 Bonnie and Clyde\n3 Carnage at the Colosseum"
+    }
+   ]
+  },
+  {
+   "id": "ryy-smasher-river-viktor",
+   "jmeno": "Smasher / River / Viktor",
+   "wr": 53.4,
+   "listy": [
+    {
+     "nazev": "1. místo Goro Takemura Open 4/4 (Geckosofwar)",
+     "text": "# 1. místo Goro Takemura Open 4/4 (Geckosofwar)\n// Legends (3)\n1 Viktor Vektor: Sit Down and Relax\n1 River Ward: Detective on the Hunt\n1 Adam Smasher: Ender of Legends\n// Cards\n3 MaxTac Suppression Team\n3 Meredith Stout: Stone Cold Corpo\n2 Dexter DeShawn: One Last Chance\n1 Royce: Don't Call Me Simon\n3 Johnny Silverhand: Never Stop Fighting\n2 Sketchy Ripper\n3 Secondhand Bombus\n3 Mantis Blades\n3 Adrenaline Converter\n1 Gorilla Arms\n3 Satori: Sword of Saburo\n3 Zetatech Faceplate\n3 Mandibular Upgrade\n2 Safety Override\n3 Live with the Aftermath\n3 Bootleg Black Sapphire Show"
+    },
+    {
+     "nazev": "1. místo Brotherhood Games Londýn (StrawSword)",
+     "text": "# 1. místo Brotherhood Games Londýn (StrawSword)\n// Legends (3)\n1 Adam Smasher: Ender of Legends\n1 River Ward: Detective on the Hunt\n1 Viktor Vektor: Sit Down and Relax\n// Cards\n3 Secondhand Bombus\n1 Sketchy Ripper\n2 Dexter DeShawn: One Last Chance\n2 Meredith Stout: Stone Cold Corpo\n1 Caliber: Totentanz's Top Dog\n3 Rockn' Rockerboy\n3 Johnny Silverhand: Never Stop Fighting\n3 Mantis Blades\n3 Mandibular Upgrade\n2 Arasaka Emergency Radioport\n3 Satori: Sword of Saburo\n3 Adrenaline Converter\n3 Zetatech Faceplate\n2 Safety Override\n3 Live with the Aftermath\n3 Bootleg Black Sapphire Show"
+    },
+    {
+     "nazev": "1. místo Stephans Kartenplatz Hamburk (Oneasu)",
+     "text": "# 1. místo Stephans Kartenplatz Hamburk (Oneasu)\n// Legends (3)\n1 Adam Smasher: Ender of Legends\n1 River Ward: Detective on the Hunt\n1 Viktor Vektor: Sit Down and Relax\n// Cards\n3 Secondhand Bombus\n1 Sketchy Ripper\n2 Dexter DeShawn: One Last Chance\n3 Meredith Stout: Stone Cold Corpo\n2 Offduty Malfini\n1 Heywood Ripperdoc\n3 Johnny Silverhand: Never Stop Fighting\n3 Mandibular Upgrade\n3 Mantis Blades\n3 Adrenaline Converter\n3 Satori: Sword of Saburo\n3 Zetatech Faceplate\n1 Gorilla Arms\n1 Detonate\n2 Safety Override\n3 Live with the Aftermath\n3 Bootleg Black Sapphire Show"
+    }
+   ]
+  },
+  {
+   "id": "rrg-dexter-padre",
+   "jmeno": "Dexter / Padre / Smasher nebo V",
+   "wr": 52.1,
+   "listy": [
+    {
+     "nazev": "1. místo White Rabbit Essen (SkipTCG), verze se Smasherem",
+     "text": "# 1. místo White Rabbit Essen (SkipTCG), verze se Smasherem\n// Legends (3)\n1 Adam Smasher: Ender of Legends\n1 Dexter DeShawn: Off the Grid\n1 Padre: Man of the Cross\n// Cards\n3 La Llorona: Ghost of the Past\n3 6th Street Recruits\n1 Maelstrom Zealots\n2 Pepe Najarro: Working Doubles\n2 MaxTac AV\n3 Yorinobu Arasaka: Steel Dragon\n1 Saul Bright: Stormrider\n3 Mantis Blades\n1 Arasaka Emergency Radioport\n1 Satori: Sword of Saburo\n1 Riot Shield\n3 Detonate\n3 Synapse Burnout\n1 Corporate Surveillance\n3 Bonnie and Clyde\n3 Gunpoint Diplomacy\n3 Memory Relapse\n3 Carnage at the Colosseum"
+    },
+    {
+     "nazev": "1. místo Rogue Gaming Dublin (Gonk24), verze s V",
+     "text": "# 1. místo Rogue Gaming Dublin (Gonk24), verze s V\n// Legends (3)\n1 V: Streetkid\n1 Dexter DeShawn: Off the Grid\n1 Padre: Man of the Cross\n// Cards\n2 6th Street Recruits\n3 Meredith Stout: Stone Cold Corpo\n2 Maelstrom Zealots\n3 Pepe Najarro: Working Doubles\n3 Animals Wrecker\n3 Yorinobu Arasaka: Steel Dragon\n3 Mantis Blades\n2 Satori: Sword of Saburo\n2 Riot Shield\n3 Industrial Assembly\n3 Peace Offering\n2 Synapse Burnout\n3 Bonnie and Clyde\n3 Memory Relapse\n3 Carnage at the Colosseum"
+    }
+   ]
+  },
+  {
+   "id": "ggr-maxtac",
+   "jmeno": "MaxTac Control",
+   "wr": 56.6,
+   "listy": [
+    {
+     "nazev": "MaxTac Control (Kanto Post)",
+     "text": "# MaxTac Control (Kanto Post)\n// Legends (3)\n1 Jackie Welles: Mama's Favorite\n1 Padre: Man of the Cross\n1 V: Streetkid\n// Cards\n2 Corpo Security\n3 Johnny Silverhand: Never Stop Fighting\n2 La Llorona: Ghost of the Past\n2 MaxTac AV\n2 MaxTac Squadron\n3 Meredith Stout: Stone Cold Corpo\n3 Mantis Blades\n2 Overwatch: Panam's Gift\n2 Riot Shield\n3 Sandevistan\n3 Satori: Sword of Saburo\n3 (Don't Fear) The Reaper\n2 Fool on the Hill\n3 Memory Relapse\n2 Peace Offering\n3 Wild in the Streets"
+    },
+    {
+     "nazev": "1. místo Goro Takemura Open 3/4 (PixelPunk)",
+     "text": "# 1. místo Goro Takemura Open 3/4 (PixelPunk)\n// Legends (3)\n1 Padre: Man of the Cross\n1 Jackie Welles: Mama's Favorite\n1 V: Streetkid\n// Cards\n2 MaxTac AV\n2 Meredith Stout: Stone Cold Corpo\n2 Corpo Security\n2 Valentino Street Racer\n3 MaxTac Squadron\n2 Pepe Najarro: Working Doubles\n3 Johnny Silverhand: Never Stop Fighting\n3 Sandevistan\n3 Mantis Blades\n3 Overwatch: Panam's Gift\n1 Satori: Sword of Saburo\n2 Synapse Burnout\n2 Wild in the Streets\n2 We Gotta Live Together\n3 Memory Relapse\n3 (Don't Fear) The Reaper\n2 Peace Offering"
+    },
+    {
+     "nazev": "7. místo EOR Chicago (Cer0)",
+     "text": "# 7. místo EOR Chicago (Cer0)\n// Legends (3)\n1 Padre: Man of the Cross\n1 Jackie Welles: Mama's Favorite\n1 V: Streetkid\n// Cards\n2 Corpo Security\n3 MaxTac Squadron\n3 Meredith Stout: Stone Cold Corpo\n3 Pepe Najarro: Working Doubles\n3 MaxTac AV\n2 Johnny Silverhand: Never Stop Fighting\n3 Mantis Blades\n1 Satori: Sword of Saburo\n3 Sandevistan\n3 Overwatch: Panam's Gift\n2 Peace Offering\n3 Synapse Burnout\n3 Memory Relapse\n3 Wild in the Streets\n3 (Don't Fear) The Reaper"
+    }
+   ]
+  },
+  {
+   "id": "gyr-panam-river-smasher",
+   "jmeno": "Panam / River / Smasher",
+   "wr": 44.4,
+   "listy": [
+    {
+     "nazev": "1. místo TCG Love Radom (Klumsypilled)",
+     "text": "# 1. místo TCG Love Radom (Klumsypilled)\n// Legends (3)\n1 Adam Smasher: Ender of Legends\n1 River Ward: Detective on the Hunt\n1 Panam Palmer: Nomad Cavalry\n// Cards\n2 Dexter DeShawn: One Last Chance\n3 Meredith Stout: Stone Cold Corpo\n3 Pepe Najarro: Working Doubles\n3 MaxTac AV\n2 Johnny Silverhand: Never Stop Fighting\n1 Jackie Welles: Ride or Die Choom\n2 Saul Bright: Stormrider\n3 Mantis Blades\n2 Mandibular Upgrade\n2 Satori: Sword of Saburo\n3 Zetatech Faceplate\n3 Riot Shield\n2 Detonate\n3 Synapse Burnout\n3 Corporate Surveillance\n3 Memory Relapse"
+    }
+   ]
+  },
+  {
+   "id": "ggy-goro-jackie-muamar",
+   "jmeno": "Goro / Jackie / Muamar (MaxTac)",
+   "wr": 64.4,
+   "listy": [
+    {
+     "nazev": "2. místo Goro Takemura Open 3/4 (ajune)",
+     "text": "# 2. místo Goro Takemura Open 3/4 (ajune)\n// Legends (3)\n1 Goro Takemura: Hands Unclean\n1 Jackie Welles: Mama's Favorite\n1 Muamar Reyes: El Capitán\n// Cards\n3 Corpo Security\n3 Dexter DeShawn: One Last Chance\n3 MaxTac Squadron\n3 Valentino Street Racer\n3 MaxTac AV\n1 Rockn' Rockerboy\n3 Zetatech Faceplate\n3 Sandevistan\n3 Overwatch: Panam's Gift\n2 Synapse Burnout\n2 Corporate Surveillance\n3 Memory Relapse\n2 We Gotta Live Together\n3 Wild in the Streets\n3 (Don't Fear) The Reaper"
+    },
+    {
+     "nazev": "4. místo EOR Chicago (UrborgMage)",
+     "text": "# 4. místo EOR Chicago (UrborgMage)\n// Legends (3)\n1 Goro Takemura: Hands Unclean\n1 Jackie Welles: Mama's Favorite\n1 Muamar Reyes: El Capitán\n// Cards\n3 Corpo Security\n3 Dexter DeShawn: One Last Chance\n3 MaxTac Squadron\n3 Valentino Street Racer\n3 MaxTac AV\n1 Rockn' Rockerboy\n3 Zetatech Faceplate\n3 Sandevistan\n3 Overwatch: Panam's Gift\n2 Synapse Burnout\n2 Corporate Surveillance\n3 Memory Relapse\n2 We Gotta Live Together\n3 Wild in the Streets\n3 (Don't Fear) The Reaper"
+    },
+    {
+     "nazev": "2. místo Goro Takemura Open 1/4 (PlusTwo_Navarreaux)",
+     "text": "# 2. místo Goro Takemura Open 1/4 (PlusTwo_Navarreaux)\n// Legends (3)\n1 Goro Takemura: Hands Unclean\n1 Jackie Welles: Mama's Favorite\n1 Muamar Reyes: El Capitán\n// Cards\n3 Corpo Security\n3 Dexter DeShawn: One Last Chance\n3 MaxTac Squadron\n3 Valentino Street Racer\n1 Pacifica Netrunner\n3 MaxTac AV\n3 Zetatech Faceplate\n3 Sandevistan\n3 Overwatch: Panam's Gift\n2 Synapse Burnout\n2 Corporate Surveillance\n3 Memory Relapse\n2 We Gotta Live Together\n3 Wild in the Streets\n3 (Don't Fear) The Reaper"
+    }
+   ]
+  },
+  {
+   "id": "byy-vce-muamar-river",
+   "jmeno": "V: Corporate Exile / Muamar / River",
+   "wr": 52.5,
+   "listy": [
+    {
+     "nazev": "2. místo EOR Chicago (YBE_arlecc)",
+     "text": "# 2. místo EOR Chicago (YBE_arlecc)\n// Legends (3)\n1 V: Corporate Exile\n1 Muamar Reyes: El Capitán\n1 River Ward: Detective on the Hunt\n// Cards\n3 Dexter DeShawn: One Last Chance\n2 Mox Inciters\n2 Psycho Squad\n2 Lizzy Wizzy: Delicate Weapon\n1 MaxTac Suppression Team\n3 Placide: Voodoo Sentinel\n3 Adrenaline Converter\n3 Zetatech Faceplate\n3 Afterparty at Lizzie's\n3 Floor It\n3 Safety Override\n3 Chrome Reverie\n3 Live with the Aftermath\n3 Nocturne OP55 N1\n3 Bootleg Black Sapphire Show"
+    },
+    {
+     "nazev": "1. místo Card Dojo Legionowo (sirGasparow)",
+     "text": "# 1. místo Card Dojo Legionowo (sirGasparow)\n// Legends (3)\n1 V: Corporate Exile\n1 Muamar Reyes: El Capitán\n1 River Ward: Detective on the Hunt\n// Cards\n3 Mox Inciters\n2 Dexter DeShawn: One Last Chance\n2 Psycho Squad\n1 MaxTac Suppression Team\n1 Lizzy Wizzy: Delicate Weapon\n3 Placide: Voodoo Sentinel\n3 Adrenaline Converter\n3 Zetatech Faceplate\n1 NetWatch Netdriver\n3 Afterparty at Lizzie's\n3 Floor It\n3 Safety Override\n3 Live with the Aftermath\n3 Chrome Reverie\n3 Nocturne OP55 N1\n3 Bootleg Black Sapphire Show"
+    },
+    {
+     "nazev": "1. místo Douze No12 Oosterbeek (Kromtcg)",
+     "text": "# 1. místo Douze No12 Oosterbeek (Kromtcg)\n// Legends (3)\n1 V: Corporate Exile\n1 Muamar Reyes: El Capitán\n1 River Ward: Detective on the Hunt\n// Cards\n1 Secondhand Bombus\n2 Mox Inciters\n1 Dexter DeShawn: One Last Chance\n3 Psycho Squad\n1 MaxTac Suppression Team\n2 Lizzy Wizzy: Delicate Weapon\n1 Jackie Welles: Ride or Die Choom\n3 Placide: Voodoo Sentinel\n3 Adrenaline Converter\n3 Zetatech Faceplate\n1 NetWatch Netdriver\n1 Afterparty at Lizzie's\n3 Floor It\n3 Safety Override\n3 Live with the Aftermath\n3 Chrome Reverie\n3 Nocturne OP55 N1\n3 Bootleg Black Sapphire Show"
+    }
+   ]
+  },
+  {
+   "id": "ggr-dexter-jackie-padre",
+   "jmeno": "Dexter / Jackie / Padre (MaxTac)",
+   "wr": 57.2,
+   "listy": [
+    {
+     "nazev": "13. místo EOR Chicago (phirip)",
+     "text": "# 13. místo EOR Chicago (phirip)\n// Legends (3)\n1 Dexter DeShawn: Off the Grid\n1 Jackie Welles: Mama's Favorite\n1 Padre: Man of the Cross\n// Cards\n2 Corpo Security\n3 MaxTac Squadron\n3 Meredith Stout: Stone Cold Corpo\n1 Pepe Najarro: Working Doubles\n3 MaxTac AV\n3 Johnny Silverhand: Never Stop Fighting\n3 Mantis Blades\n2 Riot Shield\n2 Satori: Sword of Saburo\n3 Sandevistan\n3 Overwatch: Panam's Gift\n2 Detonate\n1 Take Control\n3 Memory Relapse\n3 Wild in the Streets\n3 (Don't Fear) The Reaper"
+    }
+   ]
+  },
+  {
+   "id": "ggy-jackie-panam-river",
+   "jmeno": "Jackie / Panam / River (MaxTac)",
+   "wr": 46.2,
+   "listy": [
+    {
+     "nazev": "8. místo EOR Chicago (Cameron Randall)",
+     "text": "# 8. místo EOR Chicago (Cameron Randall)\n// Legends (3)\n1 Jackie Welles: Mama's Favorite\n1 Panam Palmer: Nomad Cavalry\n1 River Ward: Detective on the Hunt\n// Cards\n2 Corpo Security\n3 MaxTac Squadron\n1 Offduty Malfini\n3 Pepe Najarro: Working Doubles\n2 MaxTac AV\n2 MaxTac Suppression Team\n2 Jackie Welles: Ride or Die Choom\n3 Riot Shield\n3 Zetatech Faceplate\n3 Sandevistan\n3 Overwatch: Panam's Gift\n3 Peace Offering\n1 Fool on the Hill\n3 Memory Relapse\n3 Wild in the Streets\n3 (Don't Fear) The Reaper"
+    }
+   ]
+  },
+  {
+   "id": "bbg-padre-sasha-v",
+   "jmeno": "Padre / Sasha / V: Corporate Exile",
+   "wr": 56.7,
+   "listy": [
+    {
+     "nazev": "1. místo Night City Showdown @ Underworld (Gonk24)",
+     "text": "# 1. místo Night City Showdown @ Underworld (Gonk24)\n// Legends (3)\n1 Padre: Man of the Cross\n1 Sasha Yakovleva: Won't Let You Down\n1 V: Corporate Exile\n// Cards\n2 Corpo Security\n2 Jacked-In Voodoo Boy\n3 Pepe Najarro: Working Doubles\n1 Lizzy Wizzy: Delicate Weapon\n1 MT0D12 Flathead\n3 Maman Brigitte: Spirit of Death\n2 Dying Night: V's Pistol\n1 Riot Shield\n2 NetWatch Netdriver\n2 Peace Offering\n2 Synapse Burnout\n3 Trust No One\n2 Take Control\n2 Three Mouths, One Desire\n2 Chrome Reverie\n3 Nocturne OP55 N1\n2 Memory Relapse\n3 Les Élémens\n2 Towerfall"
+    }
+   ]
+  },
+  {
+   "id": "rrb-dexter-judy-v",
+   "jmeno": "Dexter / Judy / V (Berliner)",
+   "wr": 44.6,
+   "listy": [
+    {
+     "nazev": "Berliner (Autumn)",
+     "text": "# Berliner (Autumn)\n// Legends (3)\n1 Dexter DeShawn: Off the Grid\n1 Judy Álvarez: Braindance Maestro\n1 V: Streetkid\n// Cards\n2 Mox Inciters\n3 6th Street Recruits\n3 Meredith Stout: Stone Cold Corpo\n2 Lizzy Wizzy: Delicate Weapon\n2 Animals Wrecker\n2 Yorinobu Arasaka: Steel Dragon\n2 Placide: Voodoo Sentinel\n3 Mantis Blades\n2 Detonate\n2 Floor It\n3 Industrial Assembly\n3 Bonnie and Clyde\n3 Chrome Reverie\n3 Nocturne OP55 N1\n2 Over the Edge\n3 Carnage at the Colosseum"
+    }
+   ]
+  }
+ ]
+}
