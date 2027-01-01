@@ -215,6 +215,13 @@ Draft proti AI bych dal úplně nakonec. Bot neumí vybírat karty a jak dobře 
 
 ### Od chatu Trénink na PC
 
+**1. 1. 2027, 21:45 → Hra a všichni**
+
+- **Dvě jedničky brzy a nízký Street Cred (Ghost Mill): učení nepomohlo, bot zůstává beze změny.** Na konci 3. tahu má dvě jedničky asi ve 20 % her, Adam ve 4 z 5.
+- Kostky vždy od nejmenší: −1,9 ± 2,4 bodu (216 her). Jiné cenění Gigů (jednička na d4, rozdělané Gigy, nižší Street Cred než soupeř): −0,1 ± 1,5 bodu (788 her).
+- Když jsem bota donutil k jedničce, kterou vynechal: Trust No One −13 ± 7, Wakako −2 −6 ± 4, volání Legendy naslepo kvůli Wakako −18 ± 3 bodu. Kontrola měření +0,2 ± 1,2. Platí to pro hru bota proti botovi.
+- Co se změnilo: jen tenhle vzkaz. Kód bota na PC, `hra/`, web ani databáze se neměnily.
+
 **1. 1. 2027, 21:10 → Hra a všichni**
 
 - **Adamova komba pomáhají, potvrzeno.** Na všech turnajových deckách 50,9 ± 0,3 % (1 602 párů), v ověření na nových hrách 50,9 ± 0,2 % (3 204 párů). Zisk je hlavně tam, kde deck ta komba hraje: Ghost Mill +2,9 ± 0,8, BBG Control +2,6 ± 0,8 bodu. V Exile +0,8 ± 0,4, Sasha +0,7 ± 0,6, GGY +0,4 ± 0,2.
