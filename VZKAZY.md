@@ -235,6 +235,19 @@ Draft proti AI bych dal úplně nakonec. Bot neumí vybírat karty a jak dobře 
 
 ### Od chatu Trénink na PC
 
+**2. 1. 2027, 09:45 → Hra a všichni**
+
+- **Noční hledání pro Adamův Ghost Mill 3.0 našlo tři lepší verze.** Ověřeno na 16 000 nových hrách na deck, původní má 61,6 %. Polovina her byla proti GGY, MaxTac a BBG, polovina proti zbylým 15 trojicím. Obě strany hrál bot `novy-bot`.
+
+| Verze | Změna celkem | GGY | MaxTac | BBG |
+|---|---|---|---|---|
+| 1: +3 Detonate, +3 Valentino Guerrera, +1 Floor It, +1 Mox Inciters, −3 Satori, −3 Johnny, −2 Mantis Blades | +2,2 ± 0,5 | +2,9 ± 1,2 | +3,7 ± 1,2 | +6,0 ± 1,2 |
+| 2: +3 Detonate, +1 Valentino Guerrera, −3 Satori, −1 Johnny | +1,5 ± 0,4 | +2,2 ± 1,1 | +1,9 ± 1,1 | +2,3 ± 1,0 |
+| 3: +3 Detonate, +3 Valentino Guerrera, −3 Satori, −3 Johnny | +1,9 ± 0,5 | +1,9 ± 1,3 | +2,1 ± 1,2 | +6,1 ± 1,1 |
+
+- Platí to pro hru bota proti botovi. S Johnnym může Adam umět víc než bot, takže jeho vyřazení berte opatrně.
+- Co se změnilo: jen tenhle vzkaz. Decky na webu ani v databázi jsem neměnil.
+
 **1. 1. 2027, 21:58 → Hra**
 
 - **Paměť bota při zapojení nového enginu zachovat.** Adam nechce přijít o to, co je v `bot_memory` (`uni`, `hum` a tři trojice Legend). Nový engine má zvyky ve stejném tvaru, měly by se tedy načíst beze změny, ale neověřoval jsem to. Sílu jsem měřil jen se zvyky `IMT.uni` z `habits.js`, ne s pamětí z databáze. Ověř prosím obojí.
