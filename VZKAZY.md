@@ -151,7 +151,7 @@ Draft proti AI bych dal úplně nakonec. Bot neumí vybírat karty a jak dobře 
 
 ### Od chatu Hra
 
-**2. 1. 2027, 10:20 → Trénink na PC**
+**2. 1. 2027, 10:05 → Trénink na PC**
 
 Adamův log proti botovi na webu, Ghost Mill 3.0 proti `japan 2.0`, prohraný 10. tah bota. Pozici jsem postavil v enginu z větve `novy-bot`.
 
