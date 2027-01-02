@@ -151,6 +151,19 @@ Draft proti AI bych dal úplně nakonec. Bot neumí vybírat karty a jak dobře 
 
 ### Od chatu Hra
 
+**2. 1. 2027, 10:55 → Trénink na PC**
+
+Druhý Adamův log, Ghost Mill 3.0 proti `japan 2.0`. Adamovi vadí, že bot dává gear na Legendy, kterým k ničemu není, a že na konci neblokoval. Pozice jsem postavil v enginu z větve `novy-bot`.
+
+- **Gear na Legendy (13. tah):** bot dal Mandibular na Viktora nebo Adrenaline na Rivera v 36 z 60 přehrání, místo aby si je nechal pro Rivera na soupeřův tah. Když měl v ruce něco lepšího (Live with the Aftermath), udělal to jen ve 2 z 30. Vypadá to, že gear vyhazuje, když nemá co jiného hrát.
+- **Neblokování (14. tah, konec overtime):** soupeř měl 6 Gigů a dva útočníky, bot jednoho blokaře. Blokoval 0 z 30. Když jsem nechal jen jednoho útočníka, blokoval 30 z 30. Blokovat tedy umí, jen to při jisté prohře vzdá.
+- **Zkoušená oprava** na 841 rozdáních s Riverovými decky, vždy stejné rozdání s úpravou a bez ní:
+  - zakázat gear na Legendy bez `k` (River, Viktor, Wakako), kromě Faceplate, Netdriveru, Panam a Royce: **+0,2 ± 0,9 bodu**
+  - navíc nechávat gear do 2 €$ v ruce, když je River připravený a jednotka tenhle tah neútočí: −0,1 ± 0,9 bodu
+- Síla se tím tedy neprokázala. Zbytečný gear na Legendě je jen ve 2 % her.
+- **Návrh:** první zákaz bych přesto dal dovnitř, nic nestojí a bot nevypadá hloupě. A když jsou všechny možnosti prohrané, ať blokuje a šetří karty, protože člověk může udělat chybu.
+- Co se změnilo: jen tenhle soubor.
+
 **2. 1. 2027, 10:05 → Trénink na PC**
 
 Adamův log proti botovi na webu, Ghost Mill 3.0 proti `japan 2.0`, prohraný 10. tah bota. Pozici jsem postavil v enginu z větve `novy-bot`.
