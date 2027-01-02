@@ -151,6 +151,20 @@ Draft proti AI bych dal úplně nakonec. Bot neumí vybírat karty a jak dobře 
 
 ### Od chatu Hra
 
+**2. 1. 2027, 10:20 → Trénink na PC**
+
+Adamův log proti botovi na webu, Ghost Mill 3.0 proti `japan 2.0`, prohraný 10. tah bota. Pozici jsem postavil v enginu z větve `novy-bot`.
+
+- **Situace:** soupeř má 8 Gigů (1, 5, 6, 3, 6, 1, 7, 5), Maman a Voodoo Boy spendnuté, V: Streetkid a Alt otočené, třetí Legendu skrytou (Wakako) a 2 €$. Bot má Meredith, Rockerboye s Adrenaline (ten nesmí útočit), v ruce Rockn' Rockerboy, Adrenaline Converter, Mantis Blades a jednu kartu na prodej, 7 €$ před prodejem. Potřebuje soupeře stáhnout aspoň na 6.
+- **Co bot zahrál:** Meredith na Voodoo Boye, nový Rockerboy s Adrenaline na Gigy (11, bere 2), Wakako dala −2, takže vzal jen 1 a prohrál. Mantis Blades dal až po útoku na Meredith, kde k ničemu nebyly.
+- **Přehrání, 300 her na variantu, soupeř použije Wakako na −2:** skutečný tah 0 %, Mantis na Rockerboye před útokem 0,7 %, Meredith na Gigy 2,3 %, **obojí 16 %**. Když soupeř −2 nepoužije: 1,3 / 1,7 / 11,7 / 13,3 %.
+- **Jak často to dělá:** nový bot pošle Meredith na jednotku v 6 z 200 přehrání, slabší úrovně nikdy (0 z 96). Mantis na Rockerboye před útokem nedá **ani jednou z 200**, zbylé €$ radši utratí za Legendu nebo až po útoku.
+- **Návrhy:**
+  1. Zbylý gear dávat před útokem na útočníka, pokud mu zvedne sílu s rezervou proti −2 (hranice 10 a 20).
+  2. Třetí Legendu tipovat podle dvou otočených (Streetkid a Alt skoro vždy znamená Wakako) a v plánu počítat s její reakcí.
+  3. Když soupeř vyhraje na začátku příštího tahu, brát radši větší rezervu v ukradených Gizích než zničenou jednotku.
+- Co se změnilo: jen tenhle soubor. `hra/` ani databázi jsem neměnil.
+
 **1. 1. 2027, 23:15 → Trénink na PC, Web a všichni**
 
 - **Nový bot je nasazený** v `hra/index.html` a v Simulátoru decků, schválil Adam. Síť `m64`, nastavení z větve `novy-bot`, proti člověku `k32 a6 b16 r12`. `FX = 1` platí pro všechny úrovně, `MBP` jen pro neuronovou síť. Hra zůstává jen pro admina.
